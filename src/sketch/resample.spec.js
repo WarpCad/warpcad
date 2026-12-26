@@ -2,7 +2,7 @@
 // @ts-nocheck — fixture outlines are plain literals; the module under test types them.
 import { describe, expect, it } from 'vitest'
 
-import { loftRings, normalizeCcw, resampleClosed, rotateToPlusX } from './resample.js'
+import { loftRings, normalizeCcw, onStraightSide, resampleClosed, rotateToPlusX } from './resample.js'
 import { signedAreaMm2 } from './profile.js'
 
 /** @param {number[][]} points */
@@ -350,13 +350,6 @@ describe('loftRings joins matching corners, whatever the proportions (TODO/core-
     expect(loft([rect(20, 10), doubled])).toEqual(loft([rect(20, 10), rect(16, 6)]))
   })
 
-  it('a point in the middle of a straight side on one outline only keeps the by-distance pairing', () => {
-    const [a, b] = loft([[[-10, -5], [0, -5], [10, -5], [10, 5], [-10, 5]], rect(16, 6)])
-    expect(a).toHaveLength(b.length)
-    expect(a.length).toBeGreaterThan(5)
-    for (const corner of rect(16, 6)) expect(hasPoint(b, corner, 1e-12)).toBe(true)
-  })
-
   it('the same count with corners in different places is not forced into order', () => {
     // A mid-side point below on one, above on the other: in order, corners would join mid-sides.
     const [a, b] = loft([
@@ -453,5 +446,271 @@ describe('loftRings joins matching corners, whatever the proportions (TODO/core-
       const upper = rect(16, 6).map(([x, y], index) => [x + noise * (index % 2), y - noise * (index % 3)])
       expect(volume(loft([rect(20, 10), upper])), `${noise}`).toBeCloseTo(872, 3)
     }
+  })
+})
+
+describe('loftRings looks past points on a straight side when it matches corners (TODO/core-172)', () => {
+  const roll = (ring, by) => [...ring.slice(by), ...ring.slice(0, by)]
+  const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
+  const oval = (n, rx, ry) =>
+    Array.from({ length: n }, (_, index) => [rx * Math.cos((2 * Math.PI * index) / n), ry * Math.sin((2 * Math.PI * index) / n)])
+  /** `ring` with points added `share` of the way along sides. @param {[number, number][]} extras side, share: ascending */
+  const withPoints = (ring, extras) =>
+    ring.flatMap((point, side) => {
+      const next = ring[(side + 1) % ring.length]
+      return [point, ...extras.filter(([at]) => at === side).map(([, t]) => [point[0] + (next[0] - point[0]) * t, point[1] + (next[1] - point[1]) * t])]
+    })
+  const loft = (outlines, resolution = 0) =>
+    loftRings(outlines.map((pointsMm, index) => ({ zMm: 6 * index, pointsMm })), resolution).map((ring) => ring.pointsMm)
+  const volume = (rings) => {
+    let total = 0
+    for (let index = 1; index < rings.length; index += 1) {
+      const [a, b] = [rings[index - 1], rings[index]]
+      const middle = a.map((point, i) => [(point[0] + b[i][0]) / 2, (point[1] + b[i][1]) / 2])
+      total += signedAreaMm2(a) + 4 * signedAreaMm2(middle) + signedAreaMm2(b)
+    }
+    return total
+  }
+  /** Every wall between neighbouring rings is flat and none leans to another side. */
+  const expectFlatWalls = (rings, label) => {
+    for (let level = 1; level < rings.length; level += 1) {
+      const [a, b] = [rings[level - 1], rings[level]]
+      a.forEach((point, index) => {
+        const next = (index + 1) % a.length
+        const u = [a[next][0] - point[0], a[next][1] - point[1]]
+        const v = [b[next][0] - b[index][0], b[next][1] - b[index][1]]
+        expect(Math.abs(u[0] * v[1] - u[1] * v[0]), `${label} step ${index}`).toBeLessThan(1e-9)
+        expect(u[0] * v[0] + u[1] * v[1], `${label} step ${index}`).toBeGreaterThan(0)
+      })
+    }
+  }
+  const expectKept = (rings, outlines) =>
+    outlines.forEach((outline, level) => {
+      for (const point of outline) expect(hasPoint(rings[level], point, 1e-12), `${level}: ${point}`).toBe(true)
+    })
+
+  describe('onStraightSide', () => {
+    const flags = (ring) => onStraightSide(ring).map(Number).join('')
+
+    it('finds the points in line with their side, wherever the list starts and whichever way it runs', () => {
+      const ring = withPoints(rect(16, 6), [[0, 0.5], [2, 0.1], [2, 0.7], [3, 0.5]])
+      expect(flags(ring)).toBe('01001101')
+      for (let by = 0; by < ring.length; by += 1) {
+        expect(flags(roll(ring, by)), `${by}`).toBe(roll([...'01001101'], by).join(''))
+        expect(flags(roll(ring, by).reverse()), `${by}`).toBe(roll([...'01001101'], by).reverse().join(''))
+      }
+    })
+
+    it('allows a thousandth of the side, at any size and any angle, and no more', () => {
+      for (const sizeMm of [1e-3, 1, 1e4]) {
+        for (const turnRad of [0, 0.7, 2]) {
+          for (const [share, side] of [[0.5, 1], [0.5, -1], [0.1, 1], [0.93, -1]]) {
+            // One side is 20 × sizeMm long; the point stands `off` of that away from it.
+            const at = (off) =>
+              flags(
+                [[-10, -5], [-10 + 20 * share, -5 + side * 20 * off], [10, -5], [10, 5], [-10, 5]].map(([x, y]) => [
+                  sizeMm * (x * Math.cos(turnRad) - y * Math.sin(turnRad)),
+                  sizeMm * (x * Math.sin(turnRad) + y * Math.cos(turnRad)),
+                ])
+              )
+            expect(at(0.99e-3), `${sizeMm} ${turnRad} ${share}`).toBe('01000')
+            expect(at(1.01e-3), `${sizeMm} ${turnRad} ${share}`).toBe('00000')
+          }
+        }
+      }
+    })
+
+    it('a bend made of many small steps is not a straight side, however small each step is', () => {
+      // Each point is well inside the tolerance of its own neighbours; the bow as a whole is not.
+      const bow = Array.from({ length: 41 }, (_, i) => [-10 + i / 2, -5 - 0.5 * Math.sin((Math.PI * i) / 40)])
+      const found = onStraightSide([...bow, [10, 5], [-10, 5]])
+      expect(found.some(Boolean)).toBe(false)
+    })
+
+    it('every point of a circle, an ellipse, a rounded rectangle and an airfoil is a corner', async () => {
+      const { naca4 } = await import('./curves.js')
+      const rounded = (steps) =>
+        [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sy], quarter) =>
+          Array.from({ length: steps + 1 }, (_, step) => {
+            const angle = ((quarter + step / steps) * Math.PI) / 2
+            return [sx * 8 + 2 * Math.cos(angle), sy * 3 + 2 * Math.sin(angle)]
+          })
+        )
+      for (const count of [3, 7, 8, 15, 64, 256]) expect(flags(oval(count, 10, 10)), `${count}`).not.toContain('1')
+      for (const count of [64, 256]) expect(flags(oval(count, 100, 1)), `${count}`).not.toContain('1')
+      for (const steps of [1, 2, 8, 32]) expect(flags(rounded(steps)), `${steps}`).not.toContain('1')
+      for (const code of ['0012', '2412', '4415', '6409', '0006', '2406']) {
+        for (const points of [8, 9, 12, 20, 40, 80, 161, 256]) {
+          expect(flags(naca4(code, 120, { points })), `${code} ${points}`).not.toContain('1')
+        }
+      }
+      // A section with a dead flat underside, its points exactly in line.
+      const flatBottomed = [...Array.from({ length: 21 }, (_, i) => [5 * i, 0]), ...Array.from({ length: 39 }, (_, i) => [97.5 - 2.5 * i, 12 * Math.sin((Math.PI * (i + 1)) / 40)])]
+      expect(flags(flatBottomed)).not.toContain('1')
+    })
+
+    it('a gentle corner stays a corner, and does not stop the points on the other sides being found', () => {
+      // The top turns by 11° at (0, 6). Eight points and more, but only five corners.
+      const house = [[-10, -5], [10, -5], [10, 5], [0, 6], [-10, 5]]
+      for (const count of [1, 2, 3, 6]) {
+        const ring = withPoints(house, Array.from({ length: count }, (_, i) => [0, (i + 1) / (count + 1)]))
+        expect(flags(ring), `${count}`).toBe(`0${'1'.repeat(count)}0000`)
+      }
+    })
+
+    it('a side that goes back along itself turns round: its ends are corners', () => {
+      // Out to 10 and back to 4 along the bottom, then on to the corner.
+      expect(flags([[-10, -5], [6, -5], [0, -5], [10, -5], [10, 5], [-10, 5]])).toBe('000000')
+      // A spike standing out of a side, there and back.
+      expect(flags([[-10, -5], [0, -5], [0, -9], [0, -5], [10, -5], [10, 5], [-10, 5]])).toBe('0000000')
+    })
+
+    it('never leaves fewer than three corners: a sliver keeps all of its points', () => {
+      expect(flags([[-10, 0], [10, 0], [0, 0.005]])).toBe('000')
+      expect(flags([[-10, 0], [0, 0], [10, 0], [0, 0.005]])).toBe('0000')
+      // A 0.05 mm foil, 100 mm long, still has four corners, and the point in its long side is found.
+      expect(flags(withPoints(rect(100, 0.05), [[0, 0.5]]))).toBe('01000')
+      // Three corners are enough.
+      expect(flags(withPoints([[0, 0], [20, 0], [5, 12]], [[0, 0.5], [1, 0.25], [2, 0.5]]))).toBe('010101')
+    })
+  })
+
+  it('16 × 6 with a point on one side over 20 × 10: the exact block, 872 mm³, nothing lost', () => {
+    const upper = withPoints(rect(16, 6), [[0, 0.5]])
+    const rings = loft([rect(20, 10), upper])
+    expect(rings.map((ring) => ring.length)).toEqual([5, 5])
+    expectKept(rings, [rect(20, 10), upper])
+    expect(hasPoint(rings[0], [0, -5], 1e-12)).toBe(true)
+    expectFlatWalls(rings, '')
+    expect(volume(rings)).toBeCloseTo(872, 9)
+  })
+
+  it('on any side, at any share, from any first point, either way round, on either slice', () => {
+    for (let side = 0; side < 4; side += 1) {
+      for (const share of [1e-6, 1e-3, 0.02, 0.5, 0.81, 0.9999]) {
+        const five = withPoints(rect(16, 6), [[side, share]])
+        for (let first = 0; first < 5; first += 1) {
+          for (const outline of [roll(five, first), roll(five, first).reverse()]) {
+            const label = `${side} ${share} ${first}`
+            for (const outlines of [[rect(20, 10), outline], [outline, rect(20, 10)]]) {
+              const rings = loft(outlines)
+              expect(rings[0], label).toHaveLength(5)
+              expectKept(rings, outlines)
+              expectFlatWalls(rings, label)
+              expect(volume(rings), label).toBeCloseTo(872, 6)
+            }
+          }
+        }
+      }
+    }
+  })
+
+  it('several on one side, on several sides, and on both outlines', () => {
+    for (const [below, above, count] of [
+      [[], [[0, 0.2], [0, 0.5], [0, 0.9]], 7],
+      [[[1, 0.5]], [[0, 0.3], [3, 0.5]], 7],
+      [[[0, 0.5]], [[0, 0.5], [2, 0.5]], 6],
+      [[[0, 0.25], [2, 0.5]], [[0, 0.75]], 7],
+      [[], [[0, 0.5], [1, 0.5], [2, 0.5], [3, 0.5]], 8],
+      [[], Array.from({ length: 40 }, (_, i) => [i >> 3 & 3, ((i % 8) + 1) / 10]).filter(([s], i) => i < 32 && s < 4), 36],
+    ]) {
+      const outlines = [withPoints(rect(20, 10), below), withPoints(rect(16, 6), above)]
+      const rings = loft(outlines)
+      const label = JSON.stringify([below, above])
+      expect(rings[0], label).toHaveLength(count)
+      expectKept(rings, outlines)
+      expectFlatWalls(rings, label)
+      expect(volume(rings), label).toBeCloseTo(872, 6)
+    }
+  })
+
+  it('three slices, whichever carries the points', () => {
+    const plain = [rect(20, 10), rect(16, 6), rect(10, 20)]
+    for (let carrier = 0; carrier < 3; carrier += 1) {
+      const outlines = plain.map((ring, level) => (level === carrier ? withPoints(ring, [[1, 0.4], [3, 0.5]]) : ring))
+      const rings = loft(outlines)
+      expect(rings.map((ring) => ring.length), `${carrier}`).toEqual([6, 6, 6])
+      expectKept(rings, outlines)
+      expectFlatWalls(rings, `${carrier}`)
+      expect(volume(rings), `${carrier}`).toBeCloseTo(872 + 972, 6)
+    }
+  })
+
+  it('a slice of another shape in the same Loft does not undo it', () => {
+    const five = withPoints(rect(16, 6), [[0, 0.5]])
+    for (const outlines of [
+      [rect(20, 10), five, oval(16, 5, 5)],
+      [oval(16, 5, 5), rect(20, 10), five],
+    ]) {
+      const rings = loft(outlines)
+      const lower = outlines.indexOf(five) - 1
+      expect(new Set(rings.map((ring) => ring.length)).size).toBe(1)
+      expect(volume(rings.slice(lower, lower + 2))).toBeCloseTo(872, 6)
+      expectKept(rings, outlines)
+    }
+  })
+
+  it('a triangle and an L, whose concave corner is a corner too', () => {
+    const triangle = (w, h) => [[0, 0], [w, 0], [w / 4, h]]
+    const ell = (w, h, t) => [[0, 0], [w, 0], [w, t], [t, t], [t, h], [0, h]]
+    for (const [lower, upper] of [
+      [triangle(20, 12), triangle(9, 14)],
+      [ell(20, 30, 5), ell(30, 20, 8)],
+    ]) {
+      const exact = volume(loft([lower, upper]))
+      const rings = loft([lower, withPoints(upper, [[1, 0.5], [lower.length - 1, 0.5]])])
+      expect(rings[0]).toHaveLength(lower.length + 2)
+      expect(volume(rings)).toBeCloseTo(exact, 6)
+    }
+  })
+
+  it('a repeated point beside the extra one changes nothing', () => {
+    const upper = [[-8, -3], [0, -3], [0, -3], [8, -3], [8, -3], [8, 3], [-8, 3]]
+    expect(loft([rect(20, 10), upper])).toEqual(loft([rect(20, 10), withPoints(rect(16, 6), [[0, 0.5]])]))
+  })
+
+  it('a point typed a little off the line counts, keeps its place, and scales with the drawing', () => {
+    const off = (mm) => [[-8, -3], [0, -3 - mm], [8, -3], [8, 3], [-8, 3]]
+    const near = loft([rect(20, 10), off(0.01)])
+    expect(near[0]).toHaveLength(5)
+    expect(hasPoint(near[1], [0, -3.01], 1e-12)).toBe(true)
+    // The bulge is a triangle 0.01 mm high on the 16 mm top side, and half as high on the 18 mm middle.
+    expect(volume(near)).toBeCloseTo(872 + (0.01 * 16) / 2 + (4 * 0.005 * 18) / 2, 6)
+    expect(loft([rect(20, 10), off(0.1)])[0].length).toBeGreaterThan(5)
+    const scaled = (ring, by) => ring.map(([x, y]) => [x * by, y * by])
+    for (const by of [1 / 1024, 1024]) {
+      for (const mm of [0.0159, 0.0161]) {
+        expect(loft([scaled(rect(20, 10), by), scaled(off(mm), by)])[0].length, `${by} ${mm}`).toBe(loft([rect(20, 10), off(mm)])[0].length)
+      }
+    }
+  })
+
+  it('more points than asked for by the outlines keep every wall flat', () => {
+    for (const resolution of [3, 6, 17, 64, 256]) {
+      const rings = loft([rect(20, 10), withPoints(rect(16, 6), [[0, 0.3]])], resolution)
+      expect(rings[0]).toHaveLength(Math.max(5, resolution))
+      expectFlatWalls(rings, `${resolution}`)
+      expect(volume(rings), `${resolution}`).toBeCloseTo(872, 6)
+    }
+  })
+
+  it('outlines whose corners still differ in number are joined by distance, as before', () => {
+    // A rectangle with a mid-side point to a hexagon and to a circle: the extra point changes nothing
+    // about how the corners are joined.
+    const five = withPoints(rect(20, 10), [[0, 0.5]])
+    for (const upper of [oval(6, 8, 8), oval(24, 8, 8)]) {
+      const rings = loft([five, upper])
+      expectKept(rings, [five, upper])
+      expect(volume(rings)).toBeGreaterThan(0)
+    }
+  })
+
+  it('a joint that already ran corner to corner is never lost to another slice', () => {
+    // Five points below and in the middle, joined in order today; the rectangle on top must not
+    // make the lower joint fall back to distance.
+    const house = [[-10, -5], [10, -5], [10, 5], [0, 9], [-10, 5]]
+    const five = withPoints(rect(16, 6), [[2, 0.5]])
+    const alone = volume(loft([house, five]))
+    expect(volume(loft([house, five, rect(12, 9)]).slice(0, 2))).toBeCloseTo(alone, 6)
   })
 })

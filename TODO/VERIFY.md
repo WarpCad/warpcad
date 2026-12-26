@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-172 — points in the middle of a straight side (2026-12-26 14:49)
+
+Driven by script on a production build, Chromium laptop 1440x900 and phone 390x844 (touch): a typed 20 x 10 mm
+rectangle and a Line outline of 16 x 6 mm with a fifth point, lofted. Not tried on a real device.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Volume, flat sides from two angles, save to a file and open it, export STL | OK | 872.000 mm3 before and after reopening; STL 16 triangles in 6 planes, no open edges; no console errors. A very faint shade band shows on one long side on the phone, though the side is one plane. |
+
 ### core-171: curved Loft walls (2026-12-26 04:40)
 
 Driven on a production build, `chromium` 1440x900 and `webkit` 390x844: the rectangle-to-rhombus Loft (800 mm3) from

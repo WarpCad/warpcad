@@ -13,6 +13,9 @@ status: open
 
 In 40 of 300 random pairs of outlines, `loftRings` matched different corners on the mirror image than on the original, so the two solids are not mirror images. Near `core-173` (the starting corner slipping under Twist); do them together if it helps.
 
+**After `core-172` (2026-12-26):** not fixed. Plain outlines are unchanged (34 of 600 random pairs differ in volume when
+mirrored). Pairs with extra points on straight sides improved from 516 to 84 of 600.
+
 ## Affected files
 
 - `src/sketch/resample.js` (`loftRings`, `rotateToMatch`) and `resample.spec.js`

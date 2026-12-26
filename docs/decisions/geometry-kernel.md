@@ -392,6 +392,38 @@ Limits and measurements:
 - A rim Fillet on a rectangle-to-rhombus-to-rectangle Loft was accepted at 0.2 and 0.5 mm only because of how the
   diagonal leaned; it is now refused as "not prismatic". Rim Fillet already refused almost every warped Loft.
 
+## Loft corner matching (`core-168`, `core-172`, 2026-12-26)
+
+Neighbouring outlines with the same number of points are joined vertex by vertex when that gives clearly flatter walls
+than joining by distance round the outline (`core-168`). The full rules are in the comments of `src/sketch/resample.js`.
+
+When the slices have **different** numbers of points (`core-172`), points that only lie along a straight side are not
+counted as corners. The outlines are matched on the corners, and each side point goes the same share along the matching
+side of every other ring, so no drawn point is lost.
+
+- A point is on a side when it lies within **1/1000 of the side's length** of the straight line between the side's ends,
+  turns less than 25 degrees, and does not run backwards. All points between two corners are checked against the final
+  side.
+- Curves are left whole: points are only looked past if what remains is a polygon by the existing rule (fewer than 8
+  corners, or every corner at least 25 degrees). Never fewer than 3 corners.
+- The new matching is used only if it joins some pair corner to corner that was not before and no pair loses that.
+  Otherwise the previous matching runs unchanged.
+
+| Rejected | Why |
+|---|---|
+| An absolute distance | The answer changes with the drawing's scale |
+| A bare angle | A point 0.01 mm off line turns 0.1 degrees in the middle of a side but about 45 degrees beside a corner |
+| Distance alone, without the 25 degree limit | Drops real corners of a foil 0.05 mm thick and 100 mm long |
+
+Limits and measurements:
+
+- **Equal point counts are built exactly as before**, so 5 points over 5 points with the extra points on different sides
+  still gives 869.576 mm3 where 872 is right.
+- Rounded rectangles with a point in the middle of a side are not improved: they count as curves.
+- The tolerance is a step: on a 16 mm side, a point 0.0159 mm off gives 872.413 mm3 and 0.0161 mm off gives 870.007.
+- Matching 40 slices of 250 and 251 points, mostly in line, takes about 84 ms where it took 52 ms (laptop, Node). Outlines
+  of 8 and 9 points stay near 1 ms.
+
 ## Hinges (`core-095`, 2026-11-29)
 
 `hinge.butt` and `hinge.clevis` are composites built from cylinders, boxes, cones and booleans: no new native op.

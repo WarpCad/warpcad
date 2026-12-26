@@ -14,7 +14,8 @@
  *    skin does not twist (`TODO/sketch-008`; see the correspondence note further down);
  * 3. resamples to N points — **keeping every original vertex**, at stations shared by all the
  *    rings, so index i corresponds on each: the same fraction of the way round, or, between
- *    two outlines with matching corners, the same place on the same side (`TODO/core-168`). A
+ *    two outlines with matching corners, the same place on the same side (`TODO/core-168`),
+ *    looking past points that only lie along a straight side (`TODO/core-172`). A
  *    corner is never rounded off by the resample, and a requested N below what keeps every
  *    vertex is raised to it rather than honoured by dropping corners.
  *
@@ -318,26 +319,30 @@ function cleanRing(pointsMm) {
 /**
  * The shared stations: every ring's vertex fractions, merged where two *different* rings put
  * a vertex at (nearly) the same fraction. Each station records, per ring, which of that ring's
- * vertices sits there, or `-1`.
+ * vertices sits there, or `-1`. A corner never shares a station with a point on a straight side:
+ * with one just before a corner, the other ring's corner would be joined to it.
  *
  * @param {readonly number[][]} fractionsByRing
+ * @param {readonly SideFlags[]} [sideFlags] Per ring, its points on a straight side.
  * @returns {{ fraction: number, vertexOf: number[] }[]}
  */
-function sharedStations(fractionsByRing) {
+function sharedStations(fractionsByRing, sideFlags = []) {
   const all = fractionsByRing
-    .flatMap((fractions, ring) => fractions.map((fraction, vertex) => ({ fraction, ring, vertex })))
+    .flatMap((fractions, ring) => fractions.map((fraction, vertex) => ({ fraction, ring, vertex, along: sideFlags[ring]?.[vertex] ?? false })))
     .sort((a, b) => a.fraction - b.fraction || a.ring - b.ring)
   /** @type {{ fraction: number, vertexOf: number[] }[]} */
   const stations = []
+  let lastAlong = false
   for (const entry of all) {
     const last = stations[stations.length - 1]
-    if (last && entry.fraction - last.fraction < SHARED_STATION_EPS && last.vertexOf[entry.ring] === -1) {
+    if (last && entry.along === lastAlong && entry.fraction - last.fraction < SHARED_STATION_EPS && last.vertexOf[entry.ring] === -1) {
       last.vertexOf[entry.ring] = entry.vertex
       continue
     }
     const vertexOf = fractionsByRing.map(() => -1)
     vertexOf[entry.ring] = entry.vertex
     stations.push({ fraction: entry.fraction, vertexOf })
+    lastAlong = entry.along
   }
   return stations
 }
@@ -390,6 +395,22 @@ const OTHER_CORNER_RAD = Math.PI / 4
 const UNTURNED_RAD = Math.PI / 8
 
 /**
+ * How sharply the outline turns at `point`, either way: 0 straight on, π straight back.
+ *
+ * @param {Vec2Mm} before
+ * @param {Vec2Mm} point
+ * @param {Vec2Mm} after
+ * @returns {number}
+ */
+function turnRadAt(before, point, after) {
+  const inX = point[0] - before[0]
+  const inY = point[1] - before[1]
+  const outX = after[0] - point[0]
+  const outY = after[1] - point[1]
+  return Math.abs(Math.atan2(inX * outY - inY * outX, inX * outX + inY * outY))
+}
+
+/**
  * Whether a ring is made of real corners, convex or concave, rather than points along a curve.
  *
  * @param {readonly Vec2Mm[]} ring
@@ -400,11 +421,7 @@ function isPolygon(ring) {
   return ring.every((point, index) => {
     const before = ring[(index + ring.length - 1) % ring.length]
     const after = ring[(index + 1) % ring.length]
-    const inX = point[0] - before[0]
-    const inY = point[1] - before[1]
-    const outX = after[0] - point[0]
-    const outY = after[1] - point[1]
-    return Math.abs(Math.atan2(inX * outY - inY * outX, inX * outX + inY * outY)) >= CORNER_TURN_RAD
+    return turnRadAt(before, point, after) >= CORNER_TURN_RAD
   })
 }
 
@@ -490,32 +507,136 @@ function lineUpShift(lower, upper) {
 }
 
 /**
+ * How two neighbouring rings are joined.
+ *
+ * @typedef {object} Joint
+ * @property {number | null} shift How many vertices further on the upper ring should start to be
+ *   joined vertex by vertex, or `null` to join by distance.
+ * @property {boolean} matched Whether corner meets corner. By distance it can too, when the
+ *   proportions agree.
+ */
+
+/**
  * Whether two neighbouring rings should be joined vertex by vertex, in order, rather than by
  * distance round the outline (see the note above), and from which vertex of the upper one.
  *
  * @param {readonly Vec2Mm[]} lower
  * @param {readonly Vec2Mm[]} upper Started at the vertex corresponding to `lower`'s first.
- * @returns {number | null} How many vertices further on `upper` should start, or `null` to
- *   join by distance.
+ * @returns {Joint}
  */
-function inOrderShift(lower, upper) {
+function jointBetween(lower, upper) {
   const count = lower.length
-  if (upper.length !== count) return null
+  if (upper.length !== count) return { shift: null, matched: false }
   const lowerFractions = vertexFractions(lower)
   const upperFractions = vertexFractions(upper)
   const stations = sharedStations([lowerFractions, upperFractions])
   // Already vertex to vertex: distance and order agree, so leave the rings exactly as they are.
-  if (stations.length === count) return null
+  if (stations.length === count) return { shift: null, matched: true }
   /** @param {readonly Vec2Mm[]} ring @param {readonly number[]} fractions @param {number} which */
   const at = (ring, fractions, which) =>
     stations.map(({ fraction, vertexOf }) =>
       vertexOf[which] >= 0 ? ring[vertexOf[which]] : pointAtFraction(ring, fractions, fraction)
     )
   const byDistance = wallWarp(at(lower, lowerFractions, 0), at(upper, upperFractions, 1)).warp
-  if (byDistance <= FLAT_WARP) return null
+  if (byDistance <= FLAT_WARP) return { shift: null, matched: true }
   const shift = lineUpShift(lower, upper)
   const ratio = isPolygon(lower) && isPolygon(upper) ? IN_ORDER_WARP_RATIO_CORNERS : IN_ORDER_WARP_RATIO
-  return wallWarp(lower, upper, shift).warp <= ratio * byDistance ? shift : null
+  const inOrder = wallWarp(lower, upper, shift).warp <= ratio * byDistance
+  return { shift: inOrder ? shift : null, matched: inOrder }
+}
+
+// --- points on a straight side (TODO/core-172) -------------------------------
+//
+// A point in the middle of a straight side is not a corner, but it is counted as one above, so a
+// rectangle drawn with 5 points was joined to one of 4 by distance and lost its edges. Such points
+// are found first, the outlines are matched on what is left, and each point then goes the same
+// share of the way along the matching side of every other ring. All of them stay in the outline.
+//
+// A point is on a side when it lies within a thousandth of the side's length from the straight
+// line between the side's ends. A share of the *side* because neither an absolute distance nor an
+// angle will do: the first changes with the drawing's scale, and a point 0.01 mm off line turns
+// the outline by 0.1° in the middle of a side and by 45° just beside its end. The narrowest corner
+// of the finest circle ({@link MAX_LOFT_POINTS} points) stands six times farther out.
+//
+// Smooth outlines are left whole. An airfoil's underside or a flat ellipse can pass that test
+// point after point, and there the points are samples of a curve, which distance matches better.
+// So the points are only looked past when what is left is a polygon by {@link isPolygon}'s rule:
+// fewer than {@link MIN_CURVE_POINTS} corners, or real ones all round.
+
+/**
+ * Per vertex of a ring, whether it is a point on a straight side instead of a corner.
+ *
+ * @typedef {readonly boolean[]} SideFlags
+ */
+
+/** How far off its side's straight line a point may be, as a share of the side's length. */
+const STRAIGHT_SIDE_RATIO = 1e-3
+
+/**
+ * Which vertices only lie along a straight side. All `false` for an outline that is a curve, and
+ * for one that would be left with fewer than three corners.
+ *
+ * @param {readonly Vec2Mm[]} ring Without zero-length edges, in either winding.
+ * @returns {boolean[]}
+ */
+export function onStraightSide(ring) {
+  const count = ring.length
+  const none = ring.map(() => false)
+  const flags = [...none]
+  /** The nearest vertex still held to be a corner. @param {number} from @param {1 | -1} step */
+  const corner = (from, step) => {
+    let index = from
+    do index = (index + step + count) % count
+    while (flags[index])
+    return index
+  }
+  /**
+   * How far off the line the points of the side that would run through `index` lie, as a share of
+   * its length. Infinity when `index` really turns, or when the side would run back on itself.
+   *
+   * @param {number} index
+   */
+  const offSide = (index) => {
+    const start = corner(index, -1)
+    const end = corner(index, 1)
+    if (turnRadAt(ring[start], ring[index], ring[end]) >= CORNER_TURN_RAD) return Infinity
+    const dx = ring[end][0] - ring[start][0]
+    const dy = ring[end][1] - ring[start][1]
+    const lengthSq = dx * dx + dy * dy
+    let worst = 0
+    let reached = 0
+    for (let at = (start + 1) % count; at !== end; at = (at + 1) % count) {
+      const x = ring[at][0] - ring[start][0]
+      const y = ring[at][1] - ring[start][1]
+      const along = (x * dx + y * dy) / lengthSq
+      if (!(along > reached && along < 1)) return Infinity
+      reached = along
+      worst = Math.max(worst, Math.abs(x * dy - y * dx) / lengthSq)
+    }
+    return worst
+  }
+  // The straightest point first, so the answer does not depend on where the list starts.
+  let corners = count
+  for (;;) {
+    let straightest = -1
+    let least = STRAIGHT_SIDE_RATIO
+    for (let index = 0; index < count; index += 1) {
+      const off = flags[index] ? Infinity : offSide(index)
+      if (off < least) {
+        least = off
+        straightest = index
+      }
+    }
+    if (straightest < 0) break
+    if (corners === 3) return none
+    flags[straightest] = true
+    corners -= 1
+  }
+  if (corners < MIN_CURVE_POINTS) return flags
+  const allCorners = ring.every(
+    (point, index) => flags[index] || turnRadAt(ring[corner(index, -1)], point, ring[corner(index, 1)]) >= CORNER_TURN_RAD
+  )
+  return allCorners ? flags : none
 }
 
 /**
@@ -543,16 +664,19 @@ function carry(from, to, value) {
 /**
  * Where each of a ring's vertices sits on the shared scale. A vertex within
  * {@link SHARED_STATION_EPS} of a knot lands on it: the scale can stretch a side, which would
- * otherwise pull apart two vertices that distance counts as one station.
+ * otherwise pull apart two vertices that distance counts as one station. A point on a straight side
+ * never does, since the knots are corners.
  *
  * @param {RingScale} scale
  * @param {readonly number[]} fractions {@link vertexFractions} of the ring.
+ * @param {SideFlags} sideFlags
  * @returns {number[]}
  */
-function toShared(scale, fractions) {
+function toShared(scale, fractions, sideFlags) {
   if (scale === null) return [...fractions]
   let used = -1
-  return fractions.map((fraction) => {
+  return fractions.map((fraction, vertex) => {
+    if (sideFlags[vertex]) return carry(scale.own, scale.shared, fraction)
     const knot = scale.own.findIndex((own, index) => index > used && Math.abs(own - fraction) < SHARED_STATION_EPS)
     if (knot < 0) return carry(scale.own, scale.shared, fraction)
     used = knot
@@ -561,10 +685,100 @@ function toShared(scale, fractions) {
 }
 
 /**
+ * Every ring started at its corresponding vertex, and where its vertices sit on the shared scale.
+ *
+ * @typedef {object} LoftPlan
+ * @property {Vec2Mm[][]} started
+ * @property {SideFlags[]} sideFlags Per started ring; empty lists when every vertex is a corner.
+ * @property {RingScale[]} scales
+ * @property {{ fraction: number, vertexOf: number[] }[]} stations
+ * @property {Joint[]} joints One per neighbouring pair, from the bottom.
+ */
+
+/**
+ * Start and join the rings, matching them on their corners only: the vertices not flagged.
+ *
+ * @param {readonly Vec2Mm[][]} rings Clean, counter-clockwise, ascending Z.
+ * @param {readonly SideFlags[]} [flagsByRing] {@link onStraightSide} of each; omitted, every
+ *   vertex is a corner.
+ * @returns {LoftPlan}
+ */
+function planLoft(rings, flagsByRing = []) {
+  /** @type {Vec2Mm[][]} */
+  const started = []
+  /** @type {SideFlags[]} */
+  const sideFlags = []
+  /** @type {Joint[]} */
+  const joints = []
+  // Each ring's vertices on the shared scale. By distance that is their fraction of the way
+  // round; a ring joined in order takes the positions of the ring below, corner for corner. A
+  // ring above that keeps the scale of the one it stands on, so its own joint is still exactly
+  // by distance, whatever happened further down.
+  /** @type {RingScale[]} */
+  const scales = []
+  /** @type {number[][]} */
+  const positions = []
+  /** @template T @param {readonly T[]} perVertex @param {SideFlags} flags */
+  const atCorners = (perVertex, flags) => perVertex.filter((_, vertex) => !flags[vertex])
+  /** @type {Vec2Mm[]} */
+  let below = []
+  rings.forEach((ring, level) => {
+    const flags = flagsByRing[level] ?? []
+    let corners = atCorners(ring, flags)
+    /** @type {Joint | null} */
+    let joint = null
+    if (level === 0) {
+      corners = rotateToFarthestPlusX(corners)
+    } else {
+      const matched = rotateToMatch(below, corners)
+      joint = jointBetween(below, matched)
+      joints.push(joint)
+      const start = joint.shift ?? 0
+      corners = [...matched.slice(start), ...matched.slice(0, start)]
+    }
+    const first = ring.indexOf(corners[0])
+    started.push([...ring.slice(first), ...ring.slice(0, first)])
+    sideFlags.push([...flags.slice(first), ...flags.slice(0, first)])
+    const fractions = vertexFractions(started[level])
+    if (joint === null) scales.push(null)
+    else if (joint.shift === null) scales.push(scales[level - 1])
+    else {
+      scales.push({
+        own: atCorners(fractions, sideFlags[level]),
+        shared: atCorners(positions[level - 1], sideFlags[level - 1]),
+      })
+    }
+    positions.push(toShared(scales[level], fractions, sideFlags[level]))
+    below = corners
+  })
+  return { started, sideFlags, scales, stations: sharedStations(positions, sideFlags), joints }
+}
+
+/**
+ * The plan to build: matched on corners alone when that joins a pair corner to corner which
+ * counting every vertex does not, and otherwise exactly the plan with every vertex counted.
+ *
+ * Outlines with equal numbers of points are always taken as they are (`TODO/core-172`).
+ *
+ * @param {readonly Vec2Mm[][]} rings Clean, counter-clockwise, ascending Z.
+ * @returns {LoftPlan}
+ */
+function chooseLoftPlan(rings) {
+  const plan = planLoft(rings)
+  if (rings.every((ring) => ring.length === rings[0].length)) return plan
+  const flagsByRing = rings.map(onStraightSide)
+  if (!flagsByRing.some((flags) => flags.includes(true))) return plan
+  const onCorners = planLoft(rings, flagsByRing)
+  const mends = onCorners.joints.some(({ shift }, index) => shift !== null && !plan.joints[index].matched)
+  const loses = onCorners.joints.some(({ matched }, index) => !matched && plan.joints[index].matched)
+  return mends && !loses && onCorners.stations.length <= MAX_LOFT_POINTS ? onCorners : plan
+}
+
+/**
  * Every Loft slice's outline, ready to wall: sorted by Z, CCW, started at corresponding
  * vertices, and resampled to one shared count so index i is the same station on every ring
  * (see the correspondence notes above). Neighbours whose corners match are joined corner to
- * corner; the rest by distance round the outline.
+ * corner, whatever points lie along their straight sides; the rest by distance round the outline.
  *
  * @param {readonly LoftRing[]} rings One outline per slice, in any order.
  * @param {number} resolution Wanted points per ring; `0` means automatic (as few as keep
@@ -585,38 +799,8 @@ export function loftRings(rings, resolution) {
     throw new Error(`resample: a Loft outline has ${largest} points — the limit is ${MAX_LOFT_POINTS}`)
   }
 
-  /** @type {Vec2Mm[][]} */
-  const started = []
-  // Each ring's vertices on the shared scale. By distance that is their fraction of the way
-  // round; a ring joined in order takes the positions of the ring below, vertex for vertex. A
-  // ring above that keeps the scale of the one it stands on, so its own joint is still exactly
-  // by distance, whatever happened further down.
-  /** @type {RingScale[]} */
-  const scales = []
-  /** @type {number[][]} */
-  const positions = []
-  for (const ring of sorted) {
-    const clean = cleanRing(normalizeCcw(ring.pointsMm))
-    if (started.length === 0) {
-      started.push(rotateToFarthestPlusX(clean))
-      scales.push(null)
-    } else {
-      const below = started[started.length - 1]
-      const matched = rotateToMatch(below, clean)
-      const shift = inOrderShift(below, matched)
-      const start = shift ?? 0
-      started.push([...matched.slice(start), ...matched.slice(0, start)])
-      scales.push(
-        shift === null
-          ? scales[scales.length - 1]
-          : { own: vertexFractions(started[started.length - 1]), shared: positions[positions.length - 1] }
-      )
-    }
-    positions.push(toShared(scales[scales.length - 1], vertexFractions(started[started.length - 1])))
-  }
-
+  const { started, scales, stations } = chooseLoftPlan(sorted.map((ring) => cleanRing(normalizeCcw(ring.pointsMm))))
   const fractionsByRing = started.map(vertexFractions)
-  const stations = sharedStations(positions)
   const wanted = Math.min(MAX_LOFT_POINTS, Math.max(resolution > 0 ? resolution : 0, stations.length))
   if (stations.length > MAX_LOFT_POINTS) {
     // Too many distinct stations to share: each ring keeps its own vertices and is topped up

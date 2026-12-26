@@ -411,6 +411,49 @@ test('Loft from a rectangle to a rhombus has the smooth walls’ volume: 800 mm�
   await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-loft-rhombus.png`) })
 })
 
+test('Loft looks past a Line outline’s point in the middle of a side: 872 mm³ (TODO/core-172)', async ({ page }) => {
+  await openNewSketch(page)
+  await drawExactRect(page, 20, 10)
+  await page.getByTestId('sketch-slices-toggle').click()
+  await page.getByTestId('sketch-slice-add').click()
+  await expect(page.getByTestId('sketch-slice-row-1')).toHaveAttribute('data-active', 'true')
+  const z = page.getByTestId('sketch-slice-z-1')
+  await z.fill('6')
+  await z.press('Enter')
+  await page.getByTestId('sketch-slices-toggle').click()
+  // Five clicks and one back on the first, drawn large so that no point snaps to another; then
+  // each point's X and Y typed. The second point is the middle of the bottom side.
+  await armLine(page)
+  await clickPoints(page, [[-40, -20], [0, -30], [40, -20], [40, 20], [-40, 20], [-40, -20]])
+  await expect(page.locator('[data-testid^="sketch-profile-"][data-closed="true"]')).toHaveCount(1)
+  await page.getByTestId('sketch-tool-select').click()
+  const { cx, cy, pxPerMm } = await sketchScreen(page)
+  await page.mouse.click(cx + 40 * pxPerMm, cy - 8 * pxPerMm)
+  await expect(page.getByTestId('sketch-vertex-handles')).toHaveAttribute('data-vertex-count', '5')
+  for (const [index, xMm, yMm] of [[0, -8, -3], [1, 0, -3], [2, 8, -3], [3, 8, 3], [4, -8, 3]]) {
+    const dot = await centreOf(page, `sketch-vertex-${index}`)
+    await page.mouse.click(dot.x, dot.y)
+    await expect(page.getByTestId(`sketch-vertex-${index}`)).toHaveAttribute('data-selected', 'true')
+    await inInspector(page, async () => {
+      for (const [axis, value] of [['x', xMm], ['y', yMm]]) {
+        const input = page.getByTestId(`inspector-sketch-vertex-${axis}`)
+        await input.fill(String(value))
+        await input.press('Enter')
+      }
+    })
+    expect(await vertexMm(page, index)).toEqual([xMm, yMm])
+  }
+  await extrude(page, 'loft')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-preview', 'ok')
+  await page.getByTestId('sketch-done').click()
+
+  const bodies = await sceneBodies(page)
+  expect(bodies).toHaveLength(1)
+  expect(bodies[0].bounds[5] - bodies[0].bounds[2]).toBeCloseTo(6, 3)
+  // The same block as two rectangles make. Joined by distance round the outline it was 869.6.
+  expect(bodies[0].volume).toBeCloseTo(872, 1)
+})
+
 test('a press on a drawn outline still draws — the overlay never swallows the gesture (ui-020 finding #1)', async ({ page }) => {
   await openNewSketch(page)
   await drawCircle(page, 20)

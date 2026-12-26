@@ -6371,3 +6371,12 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** rectangle to rhombus 800 mm3 -> e2e/sketch-primitive.e2e.js, green in the landing run, and a production-build drive; 600 before -> the same spec's red run; twisted square 6,309 / 8,976 -> 7,643 -> TODO/done/core-171 file (7,642.7 also read in the app); saved Lofts and rim Fillet -> TODO/done/core-171 file
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-26T15:05:00Z — Loft looks past a point in the middle of a straight side (core-172)
+
+**Post:** In WarpCad, one extra point halfway along a straight side could make a Loft cut its corners off. Fixed when the slices have different point counts: a 16 x 6 mm top with such a point over 20 x 10 mm now builds 872 mm³. Equal counts aren't covered yet. Built with Claude Code. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 872 mm³ → unit, e2e and hand-scripted drive this session; corners cut off (869.6 mm³ before) → RED e2e run and TODO/core-172; equal counts not covered → diff (`chooseLoftPlan`) and TODO/core-180
+**To Add:** screenshot of the block

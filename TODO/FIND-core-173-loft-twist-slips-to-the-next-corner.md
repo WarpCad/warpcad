@@ -22,6 +22,10 @@ before core-168 too. Since `core-171` the built solid has the smooth walls' volu
 | Smooth walls, before | 677.1 mm3 | 775.6 mm3 | 98.5 mm3 |
 | Smooth walls, after | 712.1 mm3 | 935.6 mm3 | 223.5 mm3 |
 
+**Since `core-172`, this reaches more Lofts.** With one extra point in the middle of a side on the upper rectangle, the
+Twist sweep used to be smooth (913.0 mm3 at 64 degrees, 913.1 at 65) and now jumps from 714.7 to 936.4 like the 4-point
+Loft. The starting corner is now chosen in `planLoft`.
+
 ## Affected files
 
 - `src/sketch/resample.js` (`rotateToMatch`, `lineUpShift`) and `resample.spec.js`
@@ -33,7 +37,8 @@ turn afterwards, or pass the twist in as the expected turn. Keep `sketch-010` (t
 
 ## Testing
 
-- **Unit:** the sweep from 0 to 90 degrees has no step above a stated tolerance; 0 degrees stays 872 mm3.
+- **Unit:** the sweep from 0 to 90 degrees has no step above a stated tolerance; 0 degrees stays 872 mm3. Run the sweep again with a fifth point in the middle of a side of
+  the upper outline.
 - **E2E spec:** `e2e/sketch-primitive.e2e.js`, two Twist values either side of 64.65.
 - **Viewports and engines:** laptop; all three engines.
 - **Acceptance scenarios this could break:** 9, 17, 38.

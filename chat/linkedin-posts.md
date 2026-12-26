@@ -9228,3 +9228,18 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** rectangle to rhombus 800 mm3 -> e2e/sketch-primitive.e2e.js, green in the landing run, and a production-build drive; 600 before -> the same spec's red run; twisted square 6,309 / 8,976 -> 7,643 -> TODO/done/core-171 file (7,642.7 also read in the app); saved Lofts and rim Fillet -> TODO/done/core-171 file
 **To Add:** repo URL once public, docs site URL once it exists, a picture of the faceted walls
+
+## 2026-12-26T15:05:00Z — Loft looks past a point in the middle of a straight side (core-172)
+
+**Post:** A Loft in WarpCad joins one outline to the next corner to corner. A single extra point in the middle of a straight side broke that: the point counts no longer matched, the outlines were paired by distance, and the corners were cut off.
+
+When the slices have different numbers of points, such a point is now left out of corner matching and then placed at the same share along the matching side of the other outlines. Nothing you drew is removed. A 16 x 6 mm outline with one of these points, 6 mm above a 20 x 10 mm rectangle, now builds 872 mm³ where it built 869.6 before.
+
+Two limits. Slices with the same number of points are built as before, and saved Lofts of the fixed kind change size the next time you open them.
+
+Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 872 and 869.6 mm³ → unit and e2e runs this session; no points removed → `resample.spec.js` and the 3,155-pair comparison in TODO/done/core-172; equal counts unchanged → diff
+**To Add:** screenshot of the block

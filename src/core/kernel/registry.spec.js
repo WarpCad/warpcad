@@ -2009,6 +2009,50 @@ describe('primitive.sketch — a sketch is a primitive that always extrudes to a
     })
   })
 
+  describe('Loft looks past points on a straight side (TODO/core-172)', () => {
+    /** @typedef {[number, number][]} Ring */
+    /** @param {Ring[]} rings @param {number} [resolution] */
+    const lofted = (rings, resolution = 0) =>
+      sketch({
+        slices: rings.map((pointsMm, index) => ({
+          id: `s${index}`,
+          zMm: 6 * index,
+          profiles: [{ id: `p${index}`, kind: 'polyline', role: 'solid', closed: true, pointsMm }],
+        })),
+        extrusion: { method: 'loft', resolution },
+      })
+    /** @type {Ring} */
+    const base = [[-10, -5], [10, -5], [10, 5], [-10, 5]]
+    /** @type {Ring} */
+    const five = [[-8, -3], [0, -3], [8, -3], [8, 3], [-8, 3]]
+    /** @type {Ring} */
+    const top = [[-5, -10], [5, -10], [5, 10], [-5, 10]]
+    /** @type {Ring} */
+    const rhombus = [[-10, 0], [-5, -2.5], [0, -5], [10, 0], [0, 5]]
+
+    /** @type {[string, Ring[], number, number][]} */
+    const rows = [
+      ['a point on one side above', [base, five], 0, 872],
+      ['a point on one side below', [five, base], 0, 872],
+      ['three slices, the point in the middle one', [base, five, top], 0, 872 + 972],
+      ['more points than corners', [base, five], 32, 872],
+      ['warped walls: to a rhombus with a point on one side', [base, rhombus], 0, 800],
+    ]
+    it.each(rows)('%s: the exact volume, closed, and still closed after a cut and a union', async (_label, rings, resolution, exactMm3) => {
+      const { makeWatertight, openEdgesOf } = await import('./watertight.js')
+      const solid = lofted(rings, resolution)
+      const { booleans, primitives } = modeling
+      expect(measurements.measureVolume(solid)).toBeCloseTo(exactMm3, 6)
+      const drill = primitives.cylinder({ radius: 1, height: 60, segments: 24, center: [0.3, -2.9, 0] })
+      const peg = primitives.cuboid({ size: [4, 30, 2], center: [0.5, 0, 3] })
+      const cut = booleans.subtract(solid, drill)
+      const joined = booleans.union(solid, peg)
+      for (const result of [solid, cut, joined]) expect(openEdgesOf(makeWatertight(/** @type {any} */ (result))).openEdges).toBe(0)
+      expect(measurements.measureVolume(cut)).toBeLessThan(exactMm3)
+      expect(measurements.measureVolume(joined)).toBeGreaterThan(exactMm3)
+    })
+  })
+
   describe('Loft builds warped walls on the smooth surface (TODO/core-171)', () => {
     /** @typedef {[number, number][]} Ring */
     /** @param {Ring[]} rings @param {{ stepMm?: number, resolution?: number }} [options] */

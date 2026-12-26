@@ -24,14 +24,17 @@ Figures: rectangle to rhombus 600 to 800 mm3, square to diamond 1,200 to 1,600 m
 unchanged. One thing can stop building: a rim Fillet on a rectangle-to-rhombus-to-rectangle Loft was accepted at 0.2
 and 0.5 mm only because of how the diagonal leaned, and is now refused as "not prismatic".
 
-**For the release notes** (`CHANGELOG.md` is generated from commit subjects). This paragraph covers `core-168` too, so
-paste this one only:
+**For the release notes** (`CHANGELOG.md` is generated from commit subjects). This paragraph covers `core-168` and
+`core-172` too, so paste this one only. Every "from" figure is what the last release, v1.36.0, builds:
 
 > A saved Loft can change size when next opened. Outlines with the same number of corners and different proportions are
 > now joined corner to corner (a 20 x 10 to 16 x 6 mm block, 6 mm tall, goes from 867.2 to 872.0 mm3), and curved walls
 > are now built with the smooth surface's volume (a 20 x 10 mm rectangle to a rhombus goes from 716.7 to 800 mm3; a
 > two-slice wing with washout is about 0.2 to 0.3 % lighter; a 20 mm square twisted 30 degrees is 7,643 mm3 whichever
-> way it turns). A rim Fillet on a Loft with curved walls may now be refused.
+> way it turns). Points in the middle of a straight side no longer stop a Loft joining corner to corner when the slices
+> have different numbers of points (a 16 x 6 mm outline with one such point over 20 x 10 mm, 6 mm tall, goes from 867.2
+> to 872 mm3; a rhombus with one such point over the rectangle goes from 729.2 to 800 mm3). A rim Fillet on a Loft with
+> curved walls may now be refused.
 
 ## Problem
 
