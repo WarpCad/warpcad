@@ -1706,6 +1706,52 @@ against the rule: a filter radius of 3.5 mm, smoother sharpening, adaptive step 
 (which hides a 1e-9 difference and does nothing at 1e-7). Not tried: a symmetric starting layout, longer runs, and a
 second, damped layout only when the first fails the check.
 
+### The second attempt: a move limit for each density (2026-12-27, `core-182`)
+
+Nothing was kept: `src/` is as it was. The best candidate passed on `choose` and failed one clause on new held-out parts.
+
+**Cause.** The optimality-criteria update overshoots once the penalty has climbed. On `held-out-push` at step 40, 49 % of
+the densities reversed direction from one step to the next. With a move limit for each density, 19 % did.
+
+**The rule** is the one above, with `confirm` in place of `held`: five new parts (`block-55`, `slab-90`, `push-45`,
+`corner-55`, `side-50`), run once on the one candidate that wins on `choose`, and never tuned on. Added: a change that only
+rounds the load, the part or the densities is not eligible. "Winner = the passing candidate with the lowest mean spread"
+was fixed after four candidates had run and before the fifth. `corner-55` replaced a `corner-6` with 6 mm walls after the
+baseline and before any candidate ran on `confirm`: `corner-6`'s mesh was 8.9 % off its volume, so every run was refused.
+
+All measured in Node 24 on an Apple M4 Pro, 2026-12-26 and 27. A part's cell is median over, % / spread, points / runs
+landing of 7. In candidate 2's limit, a density that turned back gets 0.7 of it and one that went on 1.2, held between 0.005
+and 0.05. `p` is the penalty.
+
+| `choose` | long-z | slab-edge | held-out-push | corner | Mean median | Mean spread | Lands of 28 | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| Baseline | 6.2/21.4/5 | 26.4/68.4/3 | −1.6/6.6/7 | 2.4/30.7/6 | 8.4 | 31.8 | 21 | |
+| 1, exponent min(0.5, 1/(1+p)) | −15.5/14.4/7 | −18.9/37.2/6 | 2.5/1.1/7 | −4.3/10.5/7 | −9.1 | 15.8 | 27 | fails: held-out-push +4.0 |
+| 2, a move limit per density | −3.7/36.3/5 | −18.7/2.1/7 | 0.3/1.3/7 | −11.7/0.0/7 | −8.4 | 9.9 | 26 | passes, the winner |
+| 3, a second layout at exponent 0.35 only when the first fails the check | 0.8/18.1/7 | −18.3/20.7/7 | −1.6/6.6/7 | 1.9/11.1/7 | −4.3 | 14.1 | 28 | passes |
+| 4, 1 and 2 together | −8.5/1.3/7 | −20.9/0.1/7 | 4.6/0.3/7 | −0.6/2.5/7 | −6.3 | 1.0 | 28 | fails: held-out-push +6.2 |
+| 5, 2 with exponent min(0.5, 1.5/(1+p)) | −3.5/1.3/7 | −18.8/1.6/7 | −1.3/31.1/6 | 1.9/10.6/7 | −5.4 | 11.1 | 27 | passes |
+
+For candidate 3 only the seven failing cases were run; the other 21 rows are the baseline's. Speed was not timed for 3 or 5.
+
+| `confirm`, candidate 2 only | Baseline | Candidate 2 |
+|---|---|---|
+| block-55 | −3.2/14.0/7 | −17.3/1.5/7 |
+| slab-90 | −36.5/0.0/7 | −36.4/0.1/7 |
+| push-45 | −29.4/2.2/7 | **−25.2**/1.5/7 |
+| corner-55 | −2.6/52.8/6 | −2.8/0.1/7 |
+| side-50 | −31.0/3.6/7 | −34.8/2.0/7 |
+| Mean median / mean spread / lands of 35 | −20.5 / 14.5 / 34 | −23.3 / 1.0 / 35 |
+
+**It fails on `push-45` alone**: its median rose 4.2 points, where the rule allows 2. `confirm` has now been looked at.
+
+**Time**, candidate 2 against the baseline, tilt 0 of each `choose` part run one at a time: 326.7 s in total against
+269.1 s (21 % more). `corner`, the two-axis part, took 222.5 s against 162.3 s (37 % more). `confirm` was not timed this way.
+
+Candidate 2 was not run in browsers. It broke three existing spec cases (the `core-167` and `core-169` bit-identity cases,
+whose [24, 6, 12] slab splits in two at 40 steps, and the phase-order case in `asPockets.spec.js`). The unkept patch changes
+their fixtures, and that, with its new test, was never run under Vitest.
+
 ## Tasks filed
 
 Filed parked, unparked 2026-12-22 as `FIND-…`. The run order is in `TODO/ROADMAP.md`, Next up, rows 241–268.

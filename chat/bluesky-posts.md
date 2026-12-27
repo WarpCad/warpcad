@@ -6643,3 +6643,14 @@ Built with Claude Code.
 **Evidence:** fallback and row text: diff; 150 degree example: TODO/done/ui-230; 479 of 482 and 663 of 748: a measuring script this session; unchanged solids: same ring lists for 1,500 random Lofts, this session
 **Not checked:** no phone or tablet hardware; no screen reader; nothing printed
 **To Add:** a screenshot of the Slices card
+
+## [2026-12-27T09:02:08Z] — A steadier Lighten layout that was not kept
+
+**Post:** WarpCad's Lighten pockets can change when the load changes by a billionth. A per-density step limit made them far steadier in tests, but one part broke a rule set beforehand, so it was not kept. The app is unchanged.
+
+Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** billionth load change → TODO/FIND-core-182 Problem section (1e-9); spread 14.5 to 1.0, and one part's rule failure → docs/decisions/3d-print-analysis.md 'The second attempt' tables (Node 24, Apple M4 Pro, 2026-12-26 and 27); app unchanged → staged diff has no src/ file
+**To Add:** none needed

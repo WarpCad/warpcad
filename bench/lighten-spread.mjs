@@ -25,7 +25,26 @@
  * median from 0 to 11 %). `held` has been looked at now: a next change needs parts of its own to be confirmed on. The
  * fixed arithmetic of `topopt/sameMaths.js` is kept under another rule, `bench/lighten-engines.mjs`'s.
  *
- * Usage: node bench/lighten-spread.mjs [--parts choose|held|all|long-z,corner,…] [--jobs 6] [--tilts 7]
+ * ## The second attempt, fixed before any candidate was run (2026-12-26, `TODO/FIND-core-182`)
+ *
+ * The same rule, with `confirm` in place of `held`: five new parts, run once on the one candidate that wins on `choose`,
+ * and never tuned on. Added:
+ *
+ * - A change that only rounds the load, the part or the densities is not a candidate. It gives the seven tilts one
+ *   answer by hiding them, and says nothing about a load turned by a little more.
+ * - `corner-55` took the place of a `corner-6` with 6 mm walls after the baseline and before any candidate ran on `confirm`:
+ *   its mesh was 9 % off its volume on the check's cells, so every run was refused whatever the pockets were.
+ * - "Slower" is timed with nothing else of ours running: tilt 0 of every `choose` part, one at a time.
+ *
+ * ### What came of it
+ *
+ * Nothing is kept. The winner on `choose` gave each density a move limit of its own: 0.7 of it after the density turned back,
+ * 1.2 after it went on, from 0.005 to 0.05. On `choose`: mean spread 31.8 to 9.9, 21 to 26 of 28 landing, 21 % slower (the
+ * two-axis corner 37 %). On `confirm`: mean spread 14.5 to 1.0, 34 to 35 of 35 landing, the mean median 2.7 points lower.
+ * But push-45's median rose from -29.4 to -25.2 %, and the rule allows no part more than 2 points. `confirm` has been
+ * looked at now, so a next change needs parts of its own again.
+ *
+ * Usage: node bench/lighten-spread.mjs [--parts choose|held|confirm|all|long-z,corner,…] [--jobs 6] [--tilts 7]
  *   [--root <a checkout>] [--cache <dir>] [--json <file>] [--limit 600]
  *   `--root` runs another copy of `src/` on the same cached meshes. `--limit` is seconds a run.
  *
@@ -97,9 +116,19 @@ export const PARTS = {
   },
   // The firm one: 3 pockets, far under the mesh.
   block: { ...long, records: box([60, 20, 30]), held: 'plusY', loaded: 'minusY', keep: ['plusY', 'plusZ'], forceN: down(50 * LB_N), tilt: [0, 1, 0] },
+  // Held out for `core-182`: chosen by shape alone, before any of them was run.
+  'block-55': { ...long, records: box([55, 20, 28]), forceN: down(180) },
+  'slab-90': { ...long, records: box([90, 12, 45]), forceN: down(500), build: [0, 1, 0] },
+  'push-45': { ...long, records: box([45, 18, 32]), forceN: [-80, 0, -160], tilt: [0, 0, 1] },
+  'corner-55': {
+    ...long,
+    records: union(cuboid('back', [5, 45, 45], [2.5, 22.5, 22.5]), cuboid('floor', [55, 45, 5], [27.5, 22.5, 2.5]), cuboid('cheek', [55, 5, 45], [27.5, 2.5, 22.5])),
+    forceN: down(150),
+  },
+  'side-50': { ...long, records: box([50, 24, 30]), held: 'plusY', loaded: 'minusY', keep: ['plusY', 'plusZ'], forceN: down(200), tilt: [0, 1, 0] },
 }
 /** The sets the criterion above names. */
-export const SETS = { choose: ['long-z', 'slab-edge', 'held-out-push', 'corner'], held: ['held-out-tall', 'held-out', 'pull', 'post', 'block'] }
+export const SETS = { choose: ['long-z', 'slab-edge', 'held-out-push', 'corner'], held: ['held-out-tall', 'held-out', 'pull', 'post', 'block'], confirm: ['block-55', 'slab-90', 'push-45', 'corner-55', 'side-50'] }
 
 /**
  * The problem the shipped tool hands its pocket search, taken from the message to the worker.
@@ -249,7 +278,7 @@ async function main() {
 
   const asked = flagOf('parts', 'choose')
   const names = asked === 'all' ? Object.values(SETS).flat() : (SETS[/** @type {keyof typeof SETS} */ (asked)] ?? asked.split(','))
-  for (const name of names) if (PARTS[name] === undefined) throw new Error(`no part ${name}: ${Object.keys(PARTS).join(', ')}, choose, held or all`)
+  for (const name of names) if (PARTS[name] === undefined) throw new Error(`no part ${name}: ${Object.keys(PARTS).join(', ')}, choose, held, confirm or all`)
   const limitS = Number(flagOf('limit', '600'))
   const tilts = TILTS.slice(0, Number(flagOf('tilts', String(TILTS.length))))
   /** @type {Record<string, any[]>} */

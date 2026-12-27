@@ -9628,3 +9628,16 @@ The solid itself is unchanged. Built with Claude Code.
 **Evidence:** fallback and row text: diff; 150 degree example: TODO/done/ui-230; 479 of 482 and 663 of 748: a measuring script this session; unchanged solids: same ring lists for 1,500 random Lofts, this session
 **Not checked:** no phone or tablet hardware; no screen reader; nothing printed
 **To Add:** a screenshot of the Slices card
+
+## [2026-12-27T09:02:08Z] — A steadier Lighten layout that was not kept
+
+**Post:** WarpCad's Lighten tool cuts pockets into a part, and the layout it picks can change when the load is turned by a billionth of its size. The optimiser overshoots once its penalty has climbed: on one test part at step 40, 49 % of the densities reversed direction from one step to the next. Giving each density its own step limit brought that to 19 %.
+
+On five test parts kept aside for confirmation, the run-to-run spread fell from 14.5 to 1.0 points, measured in Node. One of the five still failed a rule written before any candidate ran: its median stress against the mesh rose 4.2 points where 2 were allowed, though it stayed 25 % under. On the earlier test parts it also took about a fifth longer. So the change was not kept, and the app works as it did.
+
+The tables, the test parts and the rule are written up in the project. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 49 % reversed at step 40, 19 % with a per-density limit → docs/decisions/3d-print-analysis.md 'The second attempt' (held-out-push row and 'Cause' paragraph); spread 14.5 to 1.0 on five parts → same section, confirm table (Node 24, Apple M4 Pro, 2026-12-26 and 27); push-45 median rose 4.2 points where 2 allowed, stayed 25 % under → same section, 'It fails on push-45 alone'; about a fifth longer → same section, 'Time' paragraph (326.7 s vs 269.1 s on the choose parts, 21 %); app unchanged → staged diff has no src/ file
+**To Add:** none needed

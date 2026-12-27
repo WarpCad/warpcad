@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 225 (numbers between Q16 and Q328, with gaps; 91 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 226 (numbers between Q16 and Q329, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 20 + 15 | ~65 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q329 · Let a steadier Lighten raise one part's stress, if it stays well under the mesh (core-182)?
+
+**Question:** Lighten's pockets can change completely when the load changes by a billionth. A fix made them much steadier, but it was not kept: the rule fixed beforehand says no test part's stress may rise more than 2 points, and one rose 4. That part's pockets went from 29 % under the mesh's peak stress to 25 % under; pockets are only refused at 10 % over. Should the rule stop binding parts that stay well under the mesh?
+
+**Background:** Measured in Node, not in a browser. On five new parts the run-to-run spread fell from 14.5 to 1.0 points on average and 35 of 35 runs got pockets instead of 34. The price is waiting: about a fifth longer to lay out pockets, and about 37 % longer for the one test part cut along two axes (162 to 223 s). This is your call because relaxing a rule after seeing the result is how a test stops meaning anything. Nothing in the app has changed.
+
+**Options:**
+- **Relax it, then retest (Recommended):** the new clause is written down first, the fix runs on new test parts, and it lands only if it passes. A follow-up run for an agent.
+- **Keep the rule and close it:** no more work. Pockets stay as sensitive as they are today.
+- **Explain more**
+
+**Follow-up:** Relax: move `core-182` back into the Findings table and Next up, ▶ Ready. Keep: retire the finding to `TODO/done/` as not fixed, with its ledger rows.
+
+**If deferred:** the finding stays held and nothing changes.
 
 #### Q328 · Keep saved Lofts with points along straight sides changing shape (core-180, core-181)?
 
