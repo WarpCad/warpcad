@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { loftRings, normalizeCcw, onStraightSide, resampleClosed, rotateToPlusX } from './resample.js'
+import { wallsCross } from './loftWalls.js'
 import { signedAreaMm2 } from './profile.js'
 
 /** @param {number[][]} points */
@@ -1283,6 +1284,189 @@ describe('loftRings joins a mirrored Loft as the mirror image of the original (T
       const [start] = loft([{ ring: lower }, { ring: upper }])[0]
       expect(start[0]).toBeCloseTo(first[0], 6)
       expect(start[1]).toBeCloseTo(first[1], 6)
+    }
+  })
+})
+
+describe('loftRings joins the same corners whichever way both outlines face (TODO/core-191)', () => {
+  /** A seeded generator (mulberry32), so a failure names a pair that can be made again. */
+  const seeded = (seed) => {
+    let state = seed >>> 0
+    return () => {
+      state = (state + 0x6d2b79f5) | 0
+      let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+      mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
+    }
+  }
+  const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
+  const ell = (w, h, t) => [[0, 0], [w, 0], [w, t], [t, t], [t, h], [0, h]]
+  const regular = (n, radius) =>
+    Array.from({ length: n }, (_, index) => [radius * Math.cos((2 * Math.PI * index) / n), radius * Math.sin((2 * Math.PI * index) / n)])
+  /** A gear-like outline: every corner real, and one tooth tip in two on its hull. */
+  const toothed = (teeth, radius) =>
+    Array.from({ length: 2 * teeth }, (_, index) => {
+      const angle = (Math.PI * index) / teeth
+      const reach = index % 2 ? 0.6 * radius : radius
+      return [reach * Math.cos(angle), reach * Math.sin(angle)]
+    })
+  const turn = (ring, deg) => {
+    const r = (deg * Math.PI) / 180
+    return ring.map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)])
+  }
+  /** `ring` mirrored in a line through the origin at `deg` to X. */
+  const mirrorAt = (ring, deg) => turn(ring.map(([x, y]) => [x, -y]), 2 * deg)
+  const scaled = (ring, by) => ring.map(([x, y]) => [by * x, by * y])
+  const irregular = (random, n) => {
+    const from = 2 * Math.PI * random()
+    const [w, h] = [6 + 10 * random(), 6 + 10 * random()]
+    return Array.from({ length: n }, (_, index) => {
+      const angle = from + ((index + 0.1 + 0.8 * random()) * 2 * Math.PI) / n
+      const reach = 0.5 + 0.5 * random()
+      return [w * reach * Math.cos(angle), h * reach * Math.sin(angle)]
+    })
+  }
+  const withMiddle = (ring, side) => {
+    const [a, b] = [ring[side], ring[(side + 1) % ring.length]]
+    return [...ring.slice(0, side + 1), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ...ring.slice(side + 1)]
+  }
+  const corners = (random) => 3 + Math.floor(random() * 7)
+
+  /** @param {{ ring: number[][], deg?: number }[]} outlines */
+  const loft = (outlines) =>
+    loftRings(
+      outlines.map(({ ring, deg }, index) => ({ zMm: 6 * index, pointsMm: deg ? turn(ring, deg) : ring, ...(deg ? { untwistedMm: ring } : {}) })),
+      0,
+    ).map((ring) => ring.pointsMm)
+  /** How both outlines are moved together, with the Twist the move leaves them. */
+  const MOVES = {
+    'turned 90°': { ring: (ring) => turn(ring, 90), twist: 1 },
+    'turned 33°': { ring: (ring) => turn(ring, 33), twist: 1 },
+    'mirrored in a line at 45°': { ring: (ring) => mirrorAt(ring, 45), twist: -1 },
+    'mirrored in a line at 17°': { ring: (ring) => mirrorAt(ring, 17), twist: -1 },
+  }
+  const moved = (outlines, move) => outlines.map(({ ring, deg }) => ({ ring: move.ring(ring), deg: deg ? move.twist * deg : 0 }))
+  const sameJoins = (one, other) => {
+    const joins = (rings) => rings[0].map((_, index) => rings.flatMap((ring) => ring[index]))
+    const [a, b] = [joins(one), joins(other)]
+    const within = (join, list) => list.some((item) => item.every((value, axis) => Math.abs(value - join[axis]) < 1e-6))
+    return a.length === b.length && a.every((join) => within(join, b)) && b.every((join) => within(join, a))
+  }
+  const volume = ([a, b]) => {
+    const middle = a.map((point, i) => [(point[0] + b[i][0]) / 2, (point[1] + b[i][1]) / 2])
+    return signedAreaMm2(a) + 4 * signedAreaMm2(middle) + signedAreaMm2(b)
+  }
+
+  const PAIRS = {
+    'equal counts': (random) => {
+      const n = corners(random)
+      return [{ ring: irregular(random, n) }, { ring: irregular(random, n) }]
+    },
+    'different counts': (random) => [{ ring: irregular(random, corners(random)) }, { ring: irregular(random, corners(random)) }],
+    'points on straight sides': (random) => [
+      { ring: withMiddle(irregular(random, corners(random)), 1) },
+      { ring: withMiddle(irregular(random, corners(random)), 0) },
+    ],
+    'a Twist': (random) => [
+      { ring: irregular(random, corners(random)) },
+      { ring: irregular(random, corners(random)), deg: 360 * random() - 180 },
+    ],
+    'a rectangle below': (random) => [{ ring: rect(8 + 12 * random(), 8 + 12 * random()) }, { ring: irregular(random, corners(random)) }],
+    'a square below': (random) => [{ ring: rect(12, 12) }, { ring: irregular(random, corners(random)) }],
+    'an L drawn turned over the same L': (random) => {
+      const lower = ell(12 + 18 * random(), 12 + 18 * random(), 3 + 5 * random())
+      return [{ ring: lower }, { ring: turn(scaled(lower, 0.7), 360 * random() - 180) }]
+    },
+  }
+  for (const [name, move] of Object.entries(MOVES)) {
+    it.each(Object.entries(PAIRS))(`random pairs ${name}: %s`, (_label, make) => {
+      const random = seeded(191)
+      let missed = 0
+      for (let index = 0; index < 100; index += 1) {
+        const outlines = make(random)
+        if (!sameJoins(loft(outlines).map(move.ring), loft(moved(outlines, move)))) missed += 1
+      }
+      expect(missed).toBe(0)
+    })
+  }
+
+  it('a wing starts at its trailing edge whichever way it points', async () => {
+    const { naca4 } = await import('./curves.js')
+    for (const closedTrailingEdge of [true, false]) {
+      const outlines = [
+        { ring: naca4('2412', 120, { points: 60, closedTrailingEdge }) },
+        { ring: naca4('0012', 70, { points: 47, closedTrailingEdge }), deg: -2 },
+      ]
+      const built = loft(outlines)
+      for (const [name, move] of Object.entries(MOVES)) {
+        const other = loft(moved(outlines, move))
+        // By volume: where two points nearly share a station, which of them merge can differ.
+        expect(Math.abs(volume(other) / volume(built) - 1), name).toBeLessThan(1e-5)
+        const [edge] = move.ring([[120, 0]])
+        // Within the blunt edge's half thickness, 0.15 mm.
+        expect(Math.hypot(other[0][0][0] - edge[0], other[0][0][1] - edge[1]), name).toBeLessThan(0.2)
+      }
+    }
+  })
+
+  it('a drawn turn is not settled by rounding where the steps of two Ls cancel out', () => {
+    // Joined three corners on, an L's steps cancel exactly, so no turn fits them best.
+    for (const [w, h, t, deg, exactMm3] of [[14, 12, 4, -120, 374.3], [14, 12, 6, 120, 477.2], [14, 15, 4, -130, 408.45]]) {
+      const lower = ell(w, h, t)
+      const upper = turn(scaled(lower, 0.7), deg)
+      for (const facing of [0, 33, 90, 127, 180, 200, 300]) {
+        const rings = loft([{ ring: turn(lower, facing) }, { ring: turn(upper, facing) }])
+        expect(volume(rings), `${w} × ${h} × ${t} at ${facing}°`).toBeCloseTo(exactMm3, 0)
+        expect(wallsCross(rings[0], rings[1]), `${w} × ${h} × ${t} at ${facing}°`).toBe(false)
+      }
+    }
+  })
+
+  it('passes over a start whose walls would cross for one whose walls do not', () => {
+    // Sound before there were more starts to choose from: the least travel of them all crosses.
+    for (const [w, h, t, deg] of [[20, 22, 6, -110], [22, 20, 6, 110], [12, 12, 8, 130], [20, 26, 4, -120]]) {
+      const lower = ell(w, h, t)
+      const [a, b] = loft([{ ring: lower }, { ring: turn(scaled(lower, 0.7), deg) }])
+      expect(wallsCross(a, b), `${w} × ${h} × ${t}`).toBe(false)
+    }
+  })
+
+  it('a point in the middle of a side is never taken for a corner, at an angle either', () => {
+    const upper = [{ ring: ell(12, 9, 3) }]
+    for (let side = 0; side < 4; side += 1) {
+      const lower = withMiddle(rect(20, 10), side)
+      const built = volume(loft([{ ring: lower }, ...upper]))
+      for (const deg of [33, 90, 127]) {
+        const other = loft([{ ring: turn(lower, deg) }, { ring: turn(upper[0].ring, deg) }])
+        expect(volume(other), `side ${side} at ${deg}°`).toBeCloseTo(built, 6)
+      }
+    }
+  })
+
+  it('symmetric outlines, where starts tie exactly, enclose the same volume at any angle', () => {
+    for (const [lower, upper] of [[rect(20, 10), rect(16, 6)], [rect(20, 10), regular(48, 6)], [rect(20, 20), regular(6, 8)]]) {
+      const built = volume(loft([{ ring: lower }, { ring: upper }]))
+      for (const deg of [33, 90, 127]) {
+        expect(volume(loft([{ ring: turn(lower, deg) }, { ring: turn(upper, deg) }])), `${deg}°`).toBeCloseTo(built, 6)
+      }
+    }
+  })
+
+  // Every corner of these is as good a place to start as the next, so they keep the start they had.
+  it('regular polygons, rounded rectangles and gears keep their start, so their Lofts are as they were', () => {
+    const roundedRect = [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sy], quarter) =>
+      Array.from({ length: 5 }, (_, step) => {
+        const angle = ((quarter + step / 4) * Math.PI) / 2
+        return [8 * sx + 2 * Math.cos(angle), 3 * sy + 2 * Math.sin(angle)]
+      }),
+    )
+    const farRight = (ring) => Math.max(...ring.map(([x]) => x))
+    const farLeft = (ring) => Math.min(...ring.map(([x]) => x))
+    for (const lower of [regular(5, 8), regular(6, 8), regular(48, 8), roundedRect, toothed(30, 20)]) {
+      for (const upper of [rect(14, 9), ell(12, 9, 3)]) {
+        const [first] = loft([{ ring: lower }, { ring: upper }])[0]
+        expect([farRight(lower), farLeft(lower)].some((x) => Math.abs(first[0] - x) < 1e-9)).toBe(true)
+      }
     }
   })
 })

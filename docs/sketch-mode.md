@@ -397,8 +397,11 @@ Step by step, an L that rises into a rectangle:
 The solid is 6 mm tall and holds 703 mm³. Type the six X values with their signs changed, so the
 L faces the other way, and it still holds 703 mm³.
 
-A shape that depends on which way the outlines face can still change if you turn all of them by a
-quarter turn or mirror them in a slanting line.
+Most shapes stay the same however you turn or mirror all of the outlines together. The exceptions are
+Lofts whose bottom outline is a circle, an ellipse, a rounded rectangle, a regular polygon of five
+or more sides, or something with many corners, such as a gear. For example, a circle of 5 mm radius
+under a 16 x 6 mm rectangle, 6 mm up, holds 515 mm³. Turn the rectangle so it is 6 x 16 mm, which
+is the whole Loft turned by a quarter turn, and it holds 424 mm³.
 
 ### How much a Loft can twist between two slices
 

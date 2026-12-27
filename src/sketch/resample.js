@@ -9,8 +9,8 @@
  * slice's single Solid outline this module:
  *
  * 1. normalizes the winding to counter-clockwise;
- * 2. rotates the vertex list to a **corresponding** start — the first ring at whichever end of
- *    it makes the walls lean least (`TODO/core-178`), every later one at the vertex that best
+ * 2. rotates the vertex list to a **corresponding** start — the first ring at whichever outer
+ *    corner of it makes the walls lean least (`TODO/core-178`), every later one at the vertex that best
  *    matches the ring below — so the skin does not twist (`TODO/sketch-008`; see the
  *    correspondence note further down);
  * 3. resamples to N points — **keeping every original vertex**, at stations shared by all the
@@ -145,8 +145,8 @@ export function resampleClosed(pointsMm, count) {
 // up to N on its own, put index i at different chord stations — 16 % of chord apart for an
 // 80-point root and a 61-point tip. The skin then runs diagonally and the wing's volume drifts.
 //
-// Now: ring 0 starts at its **farthest +X vertex** (an airfoil's trailing edge; still a
-// circle's or a regular polygon's +X vertex), or its farthest −X one (see below). Each later
+// Now: ring 0 starts at an airfoil's trailing edge, a circle's or a regular polygon's farthest +X
+// or −X vertex, or whichever outer corner of any other polygon suits best (see below). Each later
 // ring starts at whichever vertex makes it **match the ring below best** (shape compared at even
 // arc-length steps, after removing position and size), so a swept, tapered or washed-out tip still
 // pairs trailing edge to trailing edge, however its point list happened to start. Then every ring
@@ -161,8 +161,17 @@ export function resampleClosed(pointsMm, count) {
 // farthest +X **and** −X sides are all tried, and the one whose walls carry the outline sideways
 // least ({@link wallTravel}) is kept: an L of 15 × 20 mm under a 16 × 6 mm rectangle makes 703 mm³
 // where it was pinched to 450. An exact tie, as between two outlines that are each their own mirror
-// image, still goes to the old start. Turning both outlines together by anything but a half turn,
-// or mirroring them in a slanting line, can still change the solid.
+// image, still goes to the old start.
+//
+// The ends of the +X and −X sides are other corners once both outlines are turned, so the solid still
+// depended on how they faced (TODO/core-191). Now a polygon tries the ends of its farthest side in
+// **every** direction, which are the corners of its convex hull, and a curve with a sharp far end, as
+// a wing section has, starts there whichever way it points. The plane's axis still decides for the
+// others, and turning both outlines, or mirroring them in a slanting line, can still change those
+// solids: circles and regular polygons of five corners or more, left alone because trying every
+// corner changed Lofts to a rectangle by up to a quarter; smooth outlines without a sharp far end
+// (rounded rectangles, ellipses); and outlines of more than {@link MAX_HULL_STARTS} hull corners,
+// such as gears.
 
 /** Below this fraction of a perimeter, two rings' vertices count as the same station. */
 const SHARED_STATION_EPS = 1e-3
@@ -170,6 +179,11 @@ const SHARED_STATION_EPS = 1e-3
 const MATCH_SAMPLES = 64
 /** Two starts of the bottom ring this close, as a share of what is compared, are equally good. */
 const START_TIE_RATIO = 1e-6
+/**
+ * The most hull corners the bottom ring is tried from: all that a convex outline of real corners
+ * can have ({@link CORNER_TURN_RAD} each). Every start is a whole plan, and a gear has a hundred.
+ */
+const MAX_HULL_STARTS = 14
 /** Below this {@link wallTravel}, joined points sit exactly over each other. */
 const NO_TRAVEL = 1e-12
 /**
@@ -227,17 +241,14 @@ function pointAtFraction(ring, fractions, fraction) {
 }
 
 /**
- * The vertices the bottom ring may start at: the ends of its farthest +X side and of its farthest
- * −X one, or the single vertex there. The one it starts at when nothing tells them apart comes
- * first: farthest +X, and of several level ones the nearest to their middle, then first in the list.
- *
- * On a curve only the ends farthest from the middle count. An airfoil's trailing edge always lies
- * farther out than its leading edge, whichever way the section points.
+ * The ends of a ring's farthest +X side and of its farthest −X one, or the single vertex there. The
+ * one the bottom ring starts at when nothing tells them apart comes first: farthest +X, and of
+ * several level ones the nearest to their middle, then first in the list.
  *
  * @param {readonly Vec2Mm[]} ring Counter-clockwise.
  * @returns {number[]} Indexes into `ring`, each once.
  */
-function startCandidates(ring) {
+function sideEnds(ring) {
   const xs = ring.map((point) => point[0])
   const maxX = Math.max(...xs)
   const minX = Math.min(...xs)
@@ -253,12 +264,80 @@ function startCandidates(ring) {
   const starts = [...new Set([...ends(right), ...ends(left)])]
   // Stable, so only the usual start moves.
   starts.sort((a, b) => Number(b === usual) - Number(a === usual))
-  const indexes = starts.map((point) => ring.indexOf(point))
-  if (isPolygon(ring)) return indexes
-  const [cx, cy] = centroidMm(ring)
-  const reach = starts.map((point) => Math.hypot(point[0] - cx, point[1] - cy))
+  return starts.map((point) => ring.indexOf(point))
+}
+
+/**
+ * The corners of a ring's convex hull, leaving out points along its sides, or none when there are
+ * more than {@link MAX_HULL_STARTS}.
+ *
+ * @param {readonly Vec2Mm[]} ring
+ * @param {readonly number[]} reach How far each vertex lies from one point inside the hull.
+ * @returns {number[]} Indexes into `ring`, each once.
+ */
+function hullCorners(ring, reach) {
+  // The vertex farthest from anywhere is a corner of the hull. From there, each next corner is the
+  // one with every other vertex to its left, and of several in line the last.
   const farthest = Math.max(...reach)
-  return indexes.filter((_, at) => reach[at] >= farthest * (1 - START_TIE_RATIO))
+  const first = reach.indexOf(farthest)
+  const level = farthest * farthest * 1e-9
+  /** @type {number[]} */
+  const hull = []
+  let at = first
+  do {
+    if (hull.length === MAX_HULL_STARTS) return []
+    hull.push(at)
+    const [x, y] = ring[at]
+    let next = -1
+    let dx = 0
+    let dy = 0
+    ring.forEach((point, index) => {
+      if (index === at) return
+      const px = point[0] - x
+      const py = point[1] - y
+      const left = dx * py - dy * px
+      if (next < 0 || left < -level || (left <= level && Math.hypot(px, py) > Math.hypot(dx, dy))) {
+        next = index
+        dx = px
+        dy = py
+      }
+    })
+    at = next
+  } while (at !== first)
+  return hull
+}
+
+/**
+ * The vertices the bottom ring may start at, the one that keeps an exact tie first. {@link sideEnds}
+ * depend on how the ring faces; what is added to them, or put in their place, does not.
+ *
+ * On a curve only the ends farthest from the middle count. An airfoil's trailing edge always lies
+ * farther out than its leading edge, whichever way the section points.
+ *
+ * @param {readonly Vec2Mm[]} ring Counter-clockwise.
+ * @returns {number[][]} Indexes into `ring`, in groups: the next is for when the walls from every
+ *   start in those before it would cross.
+ */
+function startCandidates(ring) {
+  const ends = sideEnds(ring)
+  const [cx, cy] = centroidMm(ring)
+  const reach = ring.map((point) => Math.hypot(point[0] - cx, point[1] - cy))
+  if (isPolygon(ring)) {
+    // A square is a rectangle first, and those start right from any corner.
+    return [ring.length > 4 && isRegular(ring) ? ends : [...new Set([...ends, ...hullCorners(ring, reach)])]]
+  }
+  /** @param {readonly number[]} vertices */
+  const outermost = (vertices) => {
+    const farthest = Math.max(...vertices.map((vertex) => reach[vertex]))
+    return vertices.filter((vertex) => reach[vertex] >= farthest * (1 - START_TIE_RATIO))
+  }
+  const count = ring.length
+  const far = outermost(ring.map((_, vertex) => vertex))
+  const oneEnd = far.length === 1 || (far.length === 2 && [1, count - 1].includes(far[1] - far[0]))
+  const sharp = far.every((at) => turnRadAt(ring[(at + count - 1) % count], ring[at], ring[(at + 1) % count]) >= CORNER_TURN_RAD)
+  if (!oneEnd || !sharp) return [outermost(ends)]
+  const others = hullCorners(ring, reach)
+  return others.length > 0 ? [far, others] : [far]
 }
 
 /**
@@ -468,6 +547,8 @@ const MIN_CURVE_POINTS = 8
 const OTHER_CORNER_RAD = Math.PI / 4
 /** A start on another corner is right only if it leaves the outline turned less than this. */
 const UNTURNED_RAD = Math.PI / 8
+/** Below this share of the steps' lengths, what is left of them all fits no turn. */
+const NO_FIT_RATIO = 1e-9
 
 /**
  * How sharply the outline turns at `point`, either way: 0 straight on, π straight back.
@@ -504,12 +585,14 @@ function isPolygon(ring) {
  * How far the walls between two rings, joined index to index, join unlike directions: the mean
  * |sine| of the angle between each lower step and the upper one, weighted by both lengths,
  * about the single turn that fits all of them best. `0` when every wall is flat, at most `1`.
- * That turn comes back too, since a rectangle joined to its next corner is flat but turned 90°.
+ * That turn comes back too, since a rectangle joined to its next corner is flat but turned 90°. It is
+ * `null`, and the warp 1, when none fits better than another: an L joined to itself three corners on
+ * has steps that cancel out, and the angle of what rounding leaves is no turn (`TODO/core-191`).
  *
  * @param {readonly Vec2Mm[]} lower
  * @param {readonly Vec2Mm[]} upper The same length as `lower`.
  * @param {number} [shift] Join `lower[i]` to `upper[i + shift]`, wrapping round; 0 or more.
- * @returns {{ warp: number, turnRad: number }}
+ * @returns {{ warp: number, turnRad: number | null }}
  */
 function wallWarp(lower, upper, shift = 0) {
   const count = lower.length
@@ -535,8 +618,9 @@ function wallWarp(lower, upper, shift = 0) {
     weight += Math.hypot(ax, ay) * Math.hypot(bx, by)
   }
   const fit = Math.hypot(dot, cross)
-  const cos = fit > 0 ? dot / fit : 1
-  const sin = fit > 0 ? cross / fit : 0
+  if (fit <= weight * NO_FIT_RATIO) return { warp: 1, turnRad: null }
+  const cos = dot / fit
+  const sin = cross / fit
   const warp = steps.reduce((sum, [along, across]) => sum + Math.abs(across * cos - along * sin), 0) / weight
   return { warp, turnRad: Math.atan2(sin, cos) }
 }
@@ -545,7 +629,7 @@ function wallWarp(lower, upper, shift = 0) {
  * How many vertices further on `upper` should start so that its points, taken in order, lie
  * nearest to `lower`'s once both are centred. `0` keeps the start {@link rotateToMatch} found,
  * and so does any answer that would undo a real twist: another corner is taken only when the
- * outline is hardly turned from there.
+ * outline is hardly turned from there. So does one where either start has no turn to go by.
  *
  * @param {readonly Vec2Mm[]} lower
  * @param {readonly Vec2Mm[]} upper The same length as `lower`.
@@ -577,6 +661,7 @@ function lineUpShift(lower, upper) {
   if (best === 0) return 0
   const { turnRad } = wallWarp(lower, upper, best)
   const { turnRad: startTurnRad } = wallWarp(lower, upper)
+  if (turnRad === null || startTurnRad === null) return 0
   const otherCorner = Math.cos(turnRad - startTurnRad) < Math.cos(OTHER_CORNER_RAD)
   return otherCorner && Math.abs(turnRad) > UNTURNED_RAD ? 0 : best
 }
@@ -837,7 +922,16 @@ const ROUND_RATIO = 1e-3
  * @returns {boolean}
  */
 function isRound(ring) {
-  if (ring.length < MIN_ROUND_POINTS) return false
+  return ring.length >= MIN_ROUND_POINTS && isRegular(ring)
+}
+
+/**
+ * Whether a ring's points are evenly spaced and all as far from the centre.
+ *
+ * @param {readonly Vec2Mm[]} ring
+ * @returns {boolean}
+ */
+function isRegular(ring) {
   let cx = 0
   let cy = 0
   for (const point of ring) {
@@ -999,6 +1093,38 @@ function meanProduct(one, other, shares) {
 }
 
 /**
+ * One ring of a plan at every station, as built or as it was before its twist.
+ *
+ * @param {LoftPlan} plan
+ * @param {number} level Which ring, from the bottom.
+ * @param {'built' | 'untwisted'} view
+ * @returns {Vec2Mm[]}
+ */
+function ringAtStations({ turned, scales, stations }, level, view) {
+  const fractions = vertexFractions(turned[level].built)
+  return stations.map(({ fraction, vertexOf }) =>
+    pointAtStation(turned[level][view], fractions, scales[level], fraction, vertexOf[level])
+  )
+}
+
+/**
+ * Whether any walls of a plan would cross. A Twist is left out, as it is when corners are matched, so
+ * that no start is chosen for the sake of one; {@link loftRings} looks at the twisted walls. With more
+ * stations than {@link MAX_LOFT_POINTS} the rings are not built from them, so there is nothing to see.
+ *
+ * @param {LoftPlan} plan
+ * @param {readonly boolean[]} asTheyStand {@link planLoftFrom}'s.
+ * @returns {boolean}
+ */
+function planCrosses(plan, asTheyStand) {
+  if (plan.stations.length > MAX_LOFT_POINTS) return false
+  return asTheyStand.some((stands, index) => {
+    const view = stands ? 'built' : 'untwisted'
+    return wallsCross(ringAtStations(plan, index, view), ringAtStations(plan, index + 1, view))
+  })
+}
+
+/**
  * How far the walls carry the outline sideways from each ring to the next: the mean square distance
  * between joined points once both rings are centred and brought to one size, added up over the
  * pairs. `0` when every ring is the same shape, joined to itself.
@@ -1012,20 +1138,15 @@ function meanProduct(one, other, shares) {
  * @param {readonly boolean[]} asTheyStand {@link planLoftFrom}'s.
  * @returns {number}
  */
-function wallTravel({ turned, scales, stations, joints }, asTheyStand) {
-  const fractionsByRing = turned.map(({ built }) => vertexFractions(built))
+function wallTravel(plan, asTheyStand) {
   /** @param {number} level @param {'built' | 'untwisted'} view */
   const centred = (level, view) => {
-    const ring = turned[level][view]
-    const [cx, cy] = centroidMm(ring)
-    const offsets = stations.map(({ fraction, vertexOf }) => {
-      const [x, y] = pointAtStation(ring, fractionsByRing[level], scales[level], fraction, vertexOf[level])
-      return /** @type {Vec2Mm} */ ([x - cx, y - cy])
-    })
+    const [cx, cy] = centroidMm(plan.turned[level][view])
+    const offsets = ringAtStations(plan, level, view).map(([x, y]) => /** @type {Vec2Mm} */ ([x - cx, y - cy]))
     const from = vertexFractions(offsets)
     return { offsets, shares: from.map((start, index) => (index + 1 < from.length ? from[index + 1] : 1) - start) }
   }
-  return joints.reduce((total, { matched }, index) => {
+  return plan.joints.reduce((total, { matched }, index) => {
     const view = asTheyStand[index] ? 'built' : 'untwisted'
     const lower = centred(index, view)
     const upper = centred(index + 1, view)
@@ -1038,7 +1159,9 @@ function wallTravel({ turned, scales, stations, joints }, asTheyStand) {
 }
 
 /**
- * Start and join the rings from the bottom start whose walls travel least.
+ * Start and join the rings from the bottom start whose walls travel least. One whose walls cross is
+ * passed over while there is another whose walls do not (`TODO/core-191`): more starts to choose
+ * from must not pinch a Loft that was sound.
  *
  * @param {readonly TwistedRing[]} rings Ascending Z.
  * @param {readonly boolean[]} asTheyStand {@link planLoftFrom}'s.
@@ -1049,21 +1172,29 @@ function planLoft(rings, asTheyStand, flagsByRing = []) {
   // The bottom ring starts by the same rule as the pair it belongs to.
   const bottom = rings[0][asTheyStand[0] ? 'built' : 'untwisted']
   const corners = bottom.filter((_, vertex) => !flagsByRing[0]?.[vertex])
-  const starts = startCandidates(corners).map((corner) => bottom.indexOf(corners[corner]))
-  let plan = planLoftFrom(rings, asTheyStand, flagsByRing, starts[0])
-  if (starts.length === 1) return plan
-  let least = wallTravel(plan, asTheyStand)
-  for (const start of starts.slice(1)) {
-    // The same shape all the way up: nothing can beat it, and it saves matching a circle twice.
-    if (least <= NO_TRAVEL) break
-    const other = planLoftFrom(rings, asTheyStand, flagsByRing, start)
-    const travel = wallTravel(other, asTheyStand)
-    if (travel < least * (1 - START_TIE_RATIO)) {
-      plan = other
-      least = travel
+  /** @type {LoftPlan | null} */
+  let usual = null
+  const groups = startCandidates(corners)
+  for (const group of groups) {
+    /** @type {{ plan: LoftPlan, travel: number }[]} */
+    let tried = []
+    for (const corner of group) {
+      const plan = planLoftFrom(rings, asTheyStand, flagsByRing, bottom.indexOf(corners[corner]))
+      const travel = wallTravel(plan, asTheyStand)
+      tried.push({ plan, travel })
+      // The same shape all the way up: nothing can beat it, and it saves matching a circle twice.
+      if (travel <= NO_TRAVEL) break
+    }
+    while (tried.length > 0) {
+      // The first that no other beats by more than a tie.
+      const { plan } = tried.reduce((best, other) => (other.travel < best.travel * (1 - START_TIE_RATIO) ? other : best))
+      const only = usual === null && tried.length === 1 && group === groups[groups.length - 1]
+      if (only || !planCrosses(plan, asTheyStand)) return plan
+      usual ??= plan
+      tried = tried.filter((other) => other.plan !== plan)
     }
   }
-  return plan
+  return /** @type {LoftPlan} */ (usual)
 }
 
 /**

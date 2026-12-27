@@ -551,13 +551,64 @@ rectangle to rhombus, sharp-edged wings, and the Loft fixtures (bit-identical).
 
 Limits:
 
-- A Loft still depends on which way both outlines face on the plane: turning them together, or mirroring in a slanting
-  line, can change it. This includes 2 of 500 tapered Ls drawn turned about 127 degrees.
+- Closed in part by `core-191`, below: a Loft depending on which way both outlines face on the plane.
 - Outlines that are each their own mirror image can lean one way, with no difference in volume.
 - Three slices still differ from their mirror image in 41 to 103 of 600, by at most 0.0094 % of volume.
 
 Time, before and after (laptop, Node): 40 circles by 200 points 48 and 49 ms; a 40-slice twisted wing 66 and 66 ms; the
 worst case, 40 irregular outlines of 250 and 251 points, 69 and 154 ms.
+
+### Facing on the plane (`core-191`)
+
+`core-178` tried only the ends of the farthest +X and -X sides, so turning both outlines together, or mirroring both in a
+slanting line, still changed the solid. What the bottom outline is now decides where it may start, and none of the
+choices reads the plane's axes:
+
+- A polygon is tried from every corner of its convex hull, and `wallTravel` picks. An exact tie keeps the old start.
+- A curve with one sharp far end (a wing section) starts there whichever way it points.
+- A start whose walls cross is passed over when another start's walls do not. Without this the extra starts newly pinched
+  5 of 18,000 fuzzed pairs.
+- Where the steps of an L cancel exactly, `wallWarp` returned the angle of rounding noise. "No turn fits" now gives a
+  warp of 1 and keeps the start.
+
+| Rejected | Why |
+|:---|:---|
+| Trying the hull on regular polygons too | Changed 38 of 72 regular-polygon-under-rectangle Lofts, by up to 24.5 % |
+| Trying every far point of a curve with no sharp end | Changed 24 of 45 rounded-rectangle Lofts |
+| No cap on hull corners (the cap is 14) | 20 gear slices went from 53 ms to 3.1 s |
+| Taking the other corner when no turn fits | About 90 to 107 newly pinched Lofts per 1,500 tapered Ls |
+
+Of 600 random pairs with different corner counts, turned 90 degrees: 535 changed before, 0 after; turned 33 degrees: 328
+and 0; mirrored in a line at 17 degrees: 312 and 0. Tapered Ls drawn turned, against their mirror image (4 runs of 500):
+12, 10, 14 and 10 before, 0 after. Wings mirrored in a slanting line match to 6 parts per million of volume, not exactly.
+
+**Saved Lofts between irregular outlines change shape.** Changed, median and largest change in volume, bottom under top:
+L under rectangle 7 of 100 (0.79 %, 2.31 %); rhombus under rectangle, circle, hexagon and L 2 of 10 (most 24.5 %); plus
+sign under the same 4 of 10 (11.1 %, 16.8 %); chamfered rectangle 4 of 10 (5.4 %); trapezoid 4 of 10 (3.0 %, 5.5 %);
+random with equal counts 41 of 300 (0.76 %, 12.2 %); random with different counts 155 of 300 (1.06 %, 19.9 %); the same
+with a Twist 159 of 300 (3.99 %, 128 %); random with side points 140 of 300 (0.98 %, 20 %); random under circle 148 of
+300 (0.02 %, 1.46 %). Bit-identical: rectangle and circle pairs in any order, regular polygons with each other, circle to
+ellipse, L to L, trapezoid to trapezoid and to rectangle, rectangle to rhombus, rounded rectangles, 600 wings, the 738
+Lofts the kernel, fillet, wing, gear, export and AI-tool specs build, and both tugboat hulls. No run on the final code
+(18,000 fuzzed pairs and 5,000 multi-slice or twisted Lofts) left a Loft newly open or newly pinched.
+
+Tapered Ls drawn turned changed in 530 of 1,500 (median 15.3 %, most 63.7 % in a run of 300), and tapered-L crossings
+fell from 509 to 96. Of the 530, 302 had not depended on facing at the 120 angles tried. 301 of those already ran
+through themselves; one was sound (about 24.6 x 28.1 x 7.4 mm with a 0.7 copy turned -118 degrees, 1455 to 1329 mm3,
+sound both ways).
+
+Limits:
+
+- The bottom outline still depends on facing when it is a circle, an ellipse, a rounded rectangle, a regular polygon of
+  five or more corners, or has more than 14 hull corners (a gear). A 5 mm radius circle under a 16 x 6 mm rectangle, 6 mm
+  up, is 515 mm3, and 424 mm3 with the rectangle turned a quarter turn (`core-212`).
+- Three slices with a small Twist can still depend on facing, by at most 7.6 % (142 % before); other multi-slice cases by
+  at most 0.034 %.
+- The crossing test is skipped for Lofts that need more than 256 shared stations.
+
+Planning time, before and after (Node, ms): a 250 and 251-point pair 2.97 and 3.00; 40 such slices 81.7 and 87.9; a
+40-slice twisted wing 25.4 and 24.2; 20 gear slices 51.3 and 51.8; 18 slices of unrelated jagged outlines of 13 and 14
+corners 0.62 and 32.1, the slowest ratio.
 
 ### Equal point counts (`core-180`)
 

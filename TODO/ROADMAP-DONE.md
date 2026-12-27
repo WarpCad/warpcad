@@ -1317,6 +1317,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-236` | From 481 to 1099 px in a window under 700 px tall, the Assistant's message box and **Send** stay inside the sheet: the composer is held at its foot, Half is at least 256 px and Tall 320 px. Filed `ui-240`. [`done/ui-236`](done/ui-236-assistant-half-sheet-is-shorter-than-its-contents-in-a-short-window.md) | S |
 | ✅ `core-187` | A Fillet or Chamfer on leaning, twisted or bulging walls is refused in plain words instead of building the wrong shape. Saved projects with such a step no longer open. Filed `core-204` to `core-206`. [`done/core-187`](done/core-187-rim-on-oblique-walls-builds-a-wrong-solid.md) | Finding | `core-176` ✅ | 9 |
 | ✅ `core-188` | A Fillet or Chamfer that reaches past a step or floor says how far in it is and that the radius must be less, in place of kernel text. Filed `core-210` and `core-211`. [`done/core-188`](done/core-188-plain-refusal-for-a-step-inside-the-rim.md) | Finding | S |
+| ✅ `core-191` | A Loft between irregular outlines, or with a sharp wing section at the bottom, is the same solid whichever way both outlines face on the plane. Some saved Lofts change shape. Filed `core-212`. [`done/core-191`](done/core-191-loft-depends-on-how-outlines-face-on-the-plane.md) | Finding | `core-178` ✅ | 9, 17, 38 |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2175,9 +2176,10 @@ convention going forward.
 | `core-186` | 2026-12-27 17:30 | about 2h20m from claim at 15:08 UTC, most of it waiting: for `core-185` to land (it held `asPockets.js`), for the shared test slot and for the landing turn. Sonnet built, drove and tested it. |
 | `ui-234` | 2026-12-27 18:26 | about 1h01m from the preflight at 17:25 UTC to this row, most of it queued behind other lanes for the test slot; the landing run not yet run. Sonnet built, drove and tested it. |
 | `perf-017` | 2026-12-27 19:05 | about 2h40m from the start at 16:23 UTC to this row, much of it queued behind other lanes for the build slot, the test slot and the landing turn. Opus built the change and its specs; Sonnet timed it in the app, documented and landed it. |
-| `ui-236` | 2026-12-27 19:44 | about 44m from the preflight at 19:00 UTC to this row, most of it queued behind other lanes for the test slot. Landed after a second run (a race in the `io-054` lock test failed the first): unit 15984/0, e2e 1867/0 on chromium-tablet + webkit-laptop, dev 151/0. Sonnet measured, built, drove and tested it. |
+| `ui-236` | 2026-12-27 20:32 | about 1h 32m from the preflight at 19:00 UTC to the landing. Landed after a second run (a race in the `io-054` lock test failed the first): unit 15984/0, e2e 1867/0 on chromium-tablet + webkit-laptop, dev 151/0. Sonnet measured, built, drove and tested it. |
 | `core-187` | 2026-12-27 20:35 | from about 19:33 UTC (the Sonnet half) to this row, much of it queued behind `ui-236` for the landing turn; the Opus half that wrote the code and tests is not timed here. Sonnet drove, documented and landed it. |
 | `core-189` | 2026-12-27 21:10 | about 1h50m from the start of the Sonnet half at 19:22 UTC to this row, most of it queued behind other lanes for the slots and the landing turn; the Opus half that confirmed the cause and built the change is not timed here. Sonnet drove it, filed `core-207` to `core-209` and landed it. Unit 16005/0, e2e 1791/0 on `webkit-phone` + `firefox-tablet`, dev 149/0. |
 | `core-188` | 2026-12-27 21:32 | about 40m from the preflight at 20:52 UTC to this row, about 10 of them queued behind `core-189` for the test slot |
+| `core-191` | 2026-12-27 22:11 | from about 21:15 UTC (the Sonnet half) to this row, much of it queued behind other lanes for the test slot; the Opus half that wrote the code and unit tests is not timed here. Sonnet drove, documented and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

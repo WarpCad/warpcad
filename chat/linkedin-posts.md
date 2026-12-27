@@ -1,5 +1,20 @@
 # LinkedIn Posts
 
+## [2026-12-27T21:34:00Z] — Which way it faces should not matter
+
+**Post:** A WarpCad Loft could give a different solid if you turned both of its outlines by a quarter turn. A 16 x 8 mm rhombus under a 15 x 20 mm L came out at 484 or 603 mm3, depending on the way they faced.
+
+The cause was where matching began: the outline's farthest point along the X axis, which belongs to the drawing plane and not to the shape. Irregular outlines now try each outer corner, and a wing section starts at its own trailing edge. In the app the same pair is now 603 mm3 at all four quarter turns.
+
+It is not every outline. A circle, a regular polygon, a rounded rectangle, an ellipse or a gear at the bottom can still depend on facing, and that is filed. Some saved Lofts between irregular outlines change shape when opened.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #JavaScript
+**Disclosure:** Built with Claude Code.
+**Evidence:** scripted drives of a production build (Chromium at 1440x900, WebKit at 390x844); random shapes measured by script
+**Not checked:** nothing was sliced or printed; no real phone or tablet
+
 ## [2026-12-27T05:58:00Z] — Is that point a corner, or part of a curve?
 
 **Post:** A WarpCad Loft could not tell. Put a point partway along a straight side of a rounded rectangle, and the whole outline counted as a curve, so the point was matched like any other and the walls were pinched: 60 x 20 to 20 x 20 mm came out at 4547 mm3 instead of 4753.

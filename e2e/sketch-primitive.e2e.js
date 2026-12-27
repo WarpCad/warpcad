@@ -649,6 +649,40 @@ for (const [side, mirror] of /** @type {[string, number][]} */ ([['as drawn', 1]
   })
 }
 
+// A 16 × 8 mm rhombus under a 15 × 20 mm L, then both turned a quarter turn. Before, the two came out
+// as different solids: 484 or 603 mm³ by which way they faced.
+for (const degrees of [0, 90]) {
+  test(`Loft from a rhombus to an L makes the same 603 mm³ with both turned ${degrees}° (TODO/core-191)`, async ({ page }, info) => {
+    const turned = (/** @type {number[]} */ [x, y]) => (degrees ? [0 - y, x] : [x, y])
+    await openNewSketch(page)
+    await typedOutline(page, [[25, 0], [0, 25], [-25, 0], [0, -25]], [[8, 0], [0, 4], [-8, 0], [0, -4]].map(turned), [12.5, 12.5])
+    await page.getByTestId('sketch-slices-toggle').click()
+    await page.getByTestId('sketch-slice-add').click()
+    await expect(page.getByTestId('sketch-slice-row-1')).toHaveAttribute('data-active', 'true')
+    const z = page.getByTestId('sketch-slice-z-1')
+    await z.fill('6')
+    await z.press('Enter')
+    await page.getByTestId('sketch-slices-toggle').click()
+    // Drawn large, then typed: 15 × 20 mm with arms 4 mm wide.
+    await typedOutline(
+      page,
+      [[-25, -30], [25, -30], [25, -15], [-10, -15], [-10, 30], [-25, 30]],
+      [[-7.5, -10], [7.5, -10], [7.5, -6], [-3.5, -6], [-3.5, 10], [-7.5, 10]].map(turned),
+      [0, -30],
+    )
+    await extrude(page, 'loft')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-preview', 'ok')
+    await page.getByTestId('sketch-done').click()
+
+    const bodies = await sceneBodies(page)
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0].bounds[5] - bodies[0].bounds[2]).toBeCloseTo(6, 3)
+    expect(bodies[0].volume).toBeCloseTo(602.6, 0)
+    mkdirSync(SNAPSHOT_DIR, { recursive: true })
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-loft-rhombus-l-${degrees}.png`) })
+  })
+}
+
 test('a press on a drawn outline still draws — the overlay never swallows the gesture (ui-020 finding #1)', async ({ page }) => {
   await openNewSketch(page)
   await drawCircle(page, 20)
@@ -1034,6 +1068,41 @@ test('an old project holding ui-020 sketch.line records opens, skipping each one
 })
 
 // --- vertex editing (TODO/sketch-002) ----------------------------------------------------
+
+/**
+ * A closed Line outline drawn by real clicks, then each point's X and Y typed in the Inspector.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {number[][]} clicksMm where to click, far enough apart that no point snaps to another
+ * @param {number[][]} cornersMm what to type, one per click
+ * @param {number[]} onEdgeMm a point on an edge of the clicked outline, to pick it by
+ */
+async function typedOutline(page, clicksMm, cornersMm, onEdgeMm) {
+  await armLine(page)
+  // A press made at once after arming Line on a second slice can be dropped (TODO/testing-081).
+  await expect(async () => {
+    await clickPoints(page, [clicksMm[0]])
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-chain-points', '1', { timeout: 250 })
+  }).toPass({ timeout: 10_000 })
+  await clickPoints(page, [...clicksMm.slice(1), clicksMm[0]])
+  await page.getByTestId('sketch-tool-select').click()
+  const { cx, cy, pxPerMm } = await sketchScreen(page)
+  await page.mouse.click(cx + onEdgeMm[0] * pxPerMm, cy - onEdgeMm[1] * pxPerMm)
+  await expect(page.getByTestId('sketch-vertex-handles')).toHaveAttribute('data-vertex-count', String(clicksMm.length))
+  for (const [index, [xMm, yMm]] of cornersMm.entries()) {
+    const dot = await centreOf(page, `sketch-vertex-${index}`)
+    await page.mouse.click(dot.x, dot.y)
+    await expect(page.getByTestId(`sketch-vertex-${index}`)).toHaveAttribute('data-selected', 'true')
+    await inInspector(page, async () => {
+      for (const [axis, value] of [['x', xMm], ['y', yMm]]) {
+        const input = page.getByTestId(`inspector-sketch-vertex-${axis}`)
+        await input.fill(String(value))
+        await input.press('Enter')
+      }
+    })
+    expect(await vertexMm(page, index)).toEqual([xMm, yMm])
+  }
+}
 
 /**
  * Open the Inspector sheet if it is a closed bottom sheet (phone), run `body`, and close it

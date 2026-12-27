@@ -1,5 +1,16 @@
 # BlueSky Posts
 
+## [2026-12-27T21:34:00Z] — Turn the outlines, get the same solid
+
+**Post:** Turning both outlines of a WarpCad Loft could change the solid: a rhombus under an L made 484 or 603 mm3. Irregular outlines and wing sections now come out the same either way. Some saved Lofts change shape. #CAD #OpenSource
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** scripted drives of a production build (Chromium at 1440x900, WebKit at 390x844); random shapes measured by script
+**Not checked:** nothing was sliced or printed; no real phone or tablet
+
 ## [2026-12-27T05:58:00Z] — A rounded corner, a stray point
 
 **Post:** A rare WarpCad Loft bug: a point partway along a straight side of a rounded rectangle pinched the walls. 60x20 to 20x20 mm came out at 4547 mm3, now 4753. Some saved Lofts will change shape. #CAD #OpenSource

@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-191 — A Loft is the same solid whichever way both outlines face (2026-12-27 22:11 UTC)
+
+Scenarios 9, 17 and 38 were re-driven. The rhombus-under-L and plus-sign Lofts were built by script on a production
+build (Chromium 1440x900; the rhombus also in WebKit at 390x844). The volumes before the change were measured by script;
+a project saved by the earlier code was not opened in the new build.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Some saved Lofts between irregular outlines change shape when opened | Owner | → `TODO/OWNER.md` Q337. |
+
 ### core-187 — Fillet and Chamfer refuse walls the sweep would build wrongly (2026-12-27)
 
 Scenario 9 was re-driven. This records the upgrade path for saved projects, driven by building the earlier code and then
