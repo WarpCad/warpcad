@@ -21,6 +21,10 @@
  * cells shrink, so it is reported and never judged. A layout can look right and hinge at a joint, so nothing is given
  * unchecked: whatever cannot be compared is refused, and every refusal has a code and a sentence.
  *
+ * A load keeps the line it has on the original (`TODO/FIND-core-185`). The mesh's surface bevels some edges of a face and not
+ * others, so the middle of what is left is up to a quarter of an optimiser's cell off, and a pull along a slender part
+ * bent it by that much: 2.9 times the movement on one part.
+ *
  * The search runs with the loads at unit size (`./unitLoads.js`, `TODO/FIND-core-167`), so the pockets and the verdict
  * are the same at any load; every stress and movement given is at the loads asked for.
  *
@@ -43,6 +47,7 @@ import modeling from '@jscad/modeling'
 
 import { triangleSoup } from '../../kernel/meshQuery.js'
 import { packGeometry, transferablesOf, unpackGeometry } from '../../kernel/transport.js'
+import { loadCentreMm } from '../fem/assemble.js'
 import { solveStatic } from '../fem/solveStatic.js'
 import { closedShellsOf } from '../massProperties.js'
 import * as gridModule from '../mesh/grid.js'
@@ -256,6 +261,16 @@ async function search(problem, options, signal, endsAt, scaleN) {
   const box = boxOf(soups)
 
   const lattices = latticesOver(box, Math.cbrt(problem.targetVolumeMm3 / checkCells))
+  /** Where each load acts on the original, on the same cells. @type {Map<BoxLattice, (Vec3 | undefined)[]>} */
+  const linesOn = new Map()
+  /** @param {BoxLattice} lattice */
+  const linesOf = (lattice) => {
+    const known = linesOn.get(lattice)
+    if (known !== undefined) return known
+    const lines = loadLines(lattice, soups, box, problem)
+    linesOn.set(lattice, lines)
+    return lines
+  }
   const meshSoup = [soupOfMesh(problem.mesh.positions, problem.mesh.indices)]
   /**
    * The mesh on each lattice: weighed here, solved when pockets are held to it there. Its cells are cut again for that:
@@ -269,7 +284,7 @@ async function search(problem, options, signal, endsAt, scaleN) {
   const [ownLattice, own] = [...meshOn].reduce((a, b) => (Math.abs(b[1].volumeError) < Math.abs(a[1].volumeError) ? b : a))
   options.onProgress?.(0, { phase: 'mesh' })
   const ownCheck = await timed('meshCheck', () =>
-    checkGrid(cutOn(ownLattice, meshSoup), problem.targetVolumeMm3, 'mesh', problem, { signal, sliceMs, onProgress: (fraction) => options.onProgress?.(MESH_SHARE * fraction, { phase: 'mesh' }) }),
+    checkGrid(cutOn(ownLattice, meshSoup), problem.targetVolumeMm3, 'mesh', problem, linesOf(ownLattice), { signal, sliceMs, onProgress: (fraction) => options.onProgress?.(MESH_SHARE * fraction, { phase: 'mesh' }) }),
   )
   if (stopped()) return cancelled()
   if (over()) return { ...refuse('time', 'The time ran out while the mesh was checked.'), seconds }
@@ -412,7 +427,7 @@ async function search(problem, options, signal, endsAt, scaleN) {
       truest = null
       return grid
     }
-    const checked = await timed('check', () => checkGrid(takeGrid(), fit.volumeMm3, 'pockets', problem, { signal, sliceMs, onProgress: progressOf('check', turn) }))
+    const checked = await timed('check', () => checkGrid(takeGrid(), fit.volumeMm3, 'pockets', problem, linesOf(lattice), { signal, sliceMs, onProgress: progressOf('check', turn) }))
     if (stopped()) return cancelled()
     if (over()) {
       late = true
@@ -428,7 +443,7 @@ async function search(problem, options, signal, endsAt, scaleN) {
     const onLattice = /** @type {{ volumeError: number, checked?: CheckResult }} */ (meshOn.get(lattice))
     if (onLattice.checked === undefined) {
       progressOf('meshCheck', turn)(0)
-      onLattice.checked = await timed('meshCheck', () => checkGrid(cutOn(lattice, meshSoup), problem.targetVolumeMm3, 'mesh', problem, { signal, sliceMs, onProgress: progressOf('meshCheck', turn) }))
+      onLattice.checked = await timed('meshCheck', () => checkGrid(cutOn(lattice, meshSoup), problem.targetVolumeMm3, 'mesh', problem, linesOf(lattice), { signal, sliceMs, onProgress: progressOf('meshCheck', turn) }))
       if (stopped()) return cancelled()
       if (over()) {
         late = true
@@ -624,16 +639,37 @@ const volumeErrorOf = (grid, volumeMm3) => (grid === null ? Infinity : (grid.ele
 /** @typedef {Checked | { ok: false, code: 'solve' | 'held' | 'clear', reason: string, peak?: PeakStress, cells?: number }} CheckResult `peak` whenever it was solved. */
 
 /**
+ * Where each load acts on the original: the middle of the area it is spread over there, on the check's cells, so that a
+ * face still whole keeps its load exactly. An original of too many of them is cut into larger ones.
+ *
+ * @param {BoxLattice} lattice
+ * @param {TriangleSoup[]} soups
+ * @param {Box} box
+ * @param {AsPocketsProblem} problem
+ * @returns {(Vec3 | undefined)[]} One a load; `undefined` where it could not be found.
+ */
+function loadLines(lattice, soups, box, problem) {
+  // A tenth over, as the size that fits the box may be the next one down.
+  const larger = () => latticesOver(box, 1.1 * Math.cbrt([0, 1, 2].reduce((product, a) => product * (box.max[a] - box.min[a]), 1) / MAX_DESIGN_CELLS))[0]
+  const grid = cutOn(lattice, soups) ?? cutOn(larger(), soups)
+  return problem.loads.map((region) => {
+    const nodes = grid === null ? [] : regionNodes(gridModule, grid, region)
+    return grid === null || nodes.length === 0 ? undefined : loadCentreMm(grid, nodes)
+  })
+}
+
+/**
  * One body on the check's cells, with the supports and the loads on it.
  *
  * @param {VoxelGrid | null} cut
  * @param {number} volumeMm3 The body's own.
  * @param {'pockets' | 'mesh'} whose Which way its volume error counts.
  * @param {AsPocketsProblem} problem
+ * @param {(Vec3 | undefined)[]} linesMm Where each load acts ({@link loadLines}).
  * @param {import('../fem/solveStatic.js').StaticOptions} options
  * @returns {Promise<CheckResult>}
  */
-async function checkGrid(cut, volumeMm3, whose, problem, options) {
+async function checkGrid(cut, volumeMm3, whose, problem, linesMm, options) {
   if (cut === null) return { ok: false, code: 'solve', reason: 'It could not be cut into cells.' }
   const h = cut.cellSizeMm
   const error = volumeErrorOf(cut, volumeMm3)
@@ -652,7 +688,7 @@ async function checkGrid(cut, volumeMm3, whose, problem, options) {
     if (Math.abs(at - plane) > 1.25 * h) return { ok: false, code: 'held', reason: 'Nothing is left of a face it is held or loaded on.' }
   }
   const supports = problem.fixed.map((region, i) => ({ nodes: regionNodes(gridModule, grid, region), label: `support ${i + 1}`, ...(region.fix === undefined ? {} : { fix: region.fix }) }))
-  const loads = problem.loads.map((region, i) => ({ nodes: regionNodes(gridModule, grid, region), forceN: region.forceN, label: `load ${i + 1}` }))
+  const loads = problem.loads.map((region, i) => ({ nodes: regionNodes(gridModule, grid, region), forceN: region.forceN, throughMm: linesMm[i], label: `load ${i + 1}` }))
   const solved = await solveStatic({ grid, material: problem.material, supports, loads, buildDirection: problem.buildDirection }, options)
   if (!solved.ok) return { ok: false, code: 'solve', reason: solved.reason }
   const { peak, vonMisesMpa } = solved.result

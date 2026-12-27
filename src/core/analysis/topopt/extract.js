@@ -19,8 +19,9 @@
  * fuses two of them. Each triangle faces from the inside to the outside of its tetrahedron.
  *
  * On a field of 0s and 1s at iso 0.5 the surface lies on the cells' own faces where they are flat
- * (a kept mounting face is reproduced on its plane) and cuts each convex edge and corner by half a
- * cell, a 45° chamfer.
+ * (a kept mounting face is reproduced on its plane). A convex edge is cut by half a cell, a 45° chamfer, or left square,
+ * by which way it faces: the split's diagonal runs through some edges and across others. A box keeps two of the four edges
+ * along each axis, so what is left of a flat face is not centred on it (`TODO/FIND-core-185`).
  *
  * ## Onto the original's planes
  *

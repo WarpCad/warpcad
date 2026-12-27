@@ -9711,3 +9711,17 @@ On a 40 x 10 x 10 mm PLA bar at 60 N, the margin ran 0.08, 0.93, 1.36 and 1.86 a
 **Disclosure:** Built with Claude Code.
 **Evidence:** before the change a margin below 1 was shown like any other → diff of src/ai/analysisCard.js and src/ai/tools/lighten.js, this commit; margins 0.08, 0.93, 1.36, 1.86 at Keep 25, 40, 60, 80 % on a 40 x 10 x 10 mm PLA bar at 60 N → Node runs of lighten_part this session; Apply and saved files unchanged → TODO/done/core-184 task text; Strength check and Stress analysis not covered → TODO/FIND-core-200 file in this commit
 **To Add:** none
+
+## [2026-12-27T14:54:39Z] — fix(core): keep a load on its line when checking a lightened mesh (core-185)
+
+**Post:** WarpCad's Lighten removes material a part does not need, then checks the new shape again on much smaller cubes. For an 80 × 30 × 10 mm bar pulled along its length, that check said it moved 0.75 mm where the coarse one said 0.26 mm.
+
+The cause was in the shape, not the solver. The mesh bevels two edges of each face and leaves two square, so what is left of the loaded face sits slightly off the middle. The fine check spread the pull over that remainder, which put it off the bar's axis and bent the bar. The coarse cubes were too big to see the bevel.
+
+The force now acts through the middle of the original face, and the fine check gives 0.27 mm. The mesh itself is still lopsided, and Stress analysis run on a lightened part still has this fault. Both are filed. Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 0.26 and 0.75 mm before, 0.27 mm after → docs/decisions/3d-print-analysis.md "The load keeps its line of action" (Node, one run each); cause → same section, crossed test table; Stress analysis still affected → TODO finding filed by this commit (Node, and 17.2 MPa read in the built app); mesh still lopsided → the other finding filed by this commit
+**To Add:** none

@@ -6,8 +6,15 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-26 (found by core-175)
 depends: [core-175]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-27).** A real fault, not a thickened member. `extract.js` bevels two edges of each face and leaves
+two square, so the loaded face of the stored mesh is off the middle, and the fine check applied the axial pull off the
+bar's axis. A load in Lighten's checks now acts through the middle of the original's face (`distributeForce`'s
+`throughMm`): `pull` moves 0.27 mm on fine cells for 0.26 on coarse ones. The lopsided shape itself is `core-201`, and
+Stress analysis on a landed mesh is `core-202`. Figures: `docs/decisions/3d-print-analysis.md`, "The load keeps its
+line of action".
 
 ## Problem
 

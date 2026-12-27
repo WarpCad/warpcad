@@ -9,6 +9,7 @@ import { regionNodes } from '../mesh/regions.js'
 import { voxelize } from '../mesh/voxelize.js'
 import { closedShellsOf, massPropertiesOf } from '../massProperties.js'
 import { lightenAsPockets } from './asPockets.js'
+import { extractSurface } from './extract.js'
 import { pocketRecords } from './pockets.js'
 import { MAX_OVER_MESH, POCKET_REFUSAL_CODES, stressCorrection, withinGate } from './pocketsGate.js'
 
@@ -259,6 +260,55 @@ describe('lightenAsPockets — the mesh’s own figures, before the pockets (TOD
   it('says there are none when the mesh cannot be checked, and says nothing when stopped or out of time', async () => {
     expect((await run({ mesh: boxMesh([0, -5, 0], [25, 5, 10]) })).said).toEqual([null])
     expect(await run({}, { budgetMs: 1 })).toMatchObject({ answer: { ok: false, code: 'time' }, said: [] })
+  })
+})
+
+describe('lightenAsPockets — the load’s line on a mesh with some edges bevelled (TODO/FIND-core-185)', () => {
+  // A plain bar on 2 mm cells, as the optimiser's surface is drawn: two of the four edges round its loaded face are
+  // bevelled and two are square, so what is left of the face has its middle 0.5 mm off the bar's, both ways.
+  const LENGTH = 50
+  const FORCE = 500
+  const dims = /** @type {[number, number, number]} */ ([25, 5, 5])
+  const surface = /** @type {any} */ (extractSurface({ field: new Float64Array(25 * 5 * 5).fill(1), dims, originMm: [-25, -5, 0], cellSizeMm: 2 }))
+  const bar = { positions: Float32Array.from(surface.positions), indices: surface.indices }
+
+  /** @param {[number, number, number]} forceN @param {number} checkCells @returns {Promise<any>} The mesh's figures. */
+  async function figuresOf(forceN, checkCells) {
+    /** @type {any} */
+    let mesh
+    const stop = new AbortController()
+    await lightenAsPockets(problemOf(bodyOf([LENGTH, 10, 10]).geometry, { mesh: bar, targetVolumeMm3: surface.volumeMm3, loads: [{ side: 'plusX', forceN }] }), {
+      ...QUICK,
+      checkCells,
+      signal: stop.signal,
+      onProgress: (_, detail) => {
+        if (detail.mesh === undefined) return
+        mesh = detail.mesh
+        stop.abort()
+      },
+    })
+    return mesh
+  }
+
+  it('the premise: the surface’s loaded face is off the bar’s middle', () => {
+    const at = [1, 2].map((axis) => {
+      const on = Array.from({ length: bar.positions.length / 3 }, (_, v) => v).filter((v) => Math.abs(bar.positions[3 * v] - 25) < 1e-6).map((v) => bar.positions[3 * v + axis])
+      return (Math.min(...on) + Math.max(...on)) / 2
+    })
+    expect(at[0]).toBeCloseTo(0.5, 6)
+    expect(at[1]).toBeCloseTo(5.5, 6)
+  })
+
+  it('a straight pull stretches it by F·L / (E·A), and does not bend it, whatever the cells', async () => {
+    const byHand = (FORCE * LENGTH) / (3250 * 100)
+    const coarse = await figuresOf([FORCE, 0, 0], 625)
+    const fine = await figuresOf([FORCE, 0, 0], 40_000)
+    expect(coarse.lattice.cellSizeMm).toBeCloseTo(2, 6)
+    expect(fine.lattice.cellSizeMm).toBeCloseTo(0.5, 6)
+    expect(coarse.stress.movesMm / byHand).toBeCloseTo(1, 1)
+    // Bent by the 0.5 mm it was 2.4 times as much.
+    expect(fine.stress.movesMm / byHand).toBeGreaterThan(0.95)
+    expect(fine.stress.movesMm / byHand).toBeLessThan(1.25)
   })
 })
 

@@ -21,6 +21,9 @@
  * so a uniform pull is reproduced exactly (the patch test). A set that covers no whole face (a
  * point, a line of nodes) shares the force equally.
  *
+ * With a point for the force to go through, the shares lean linearly across the set, as the pressure under a load off
+ * the middle does, until the force and its moment are those of the force at that point (`TODO/FIND-core-185`).
+ *
  * ## A stiffness per cell
  *
  * The topology optimiser (`TODO/FIND-core-143`) gives each cell its own stiffness, E_e = s_e·E, by
@@ -33,6 +36,8 @@
  *
  * @module core/analysis/fem/assemble
  */
+
+import { nodePositionMm } from '../mesh/grid.js'
 
 /** @typedef {import('../mesh/grid.js').VoxelGrid} VoxelGrid */
 /** @typedef {import('../linalg/dense.js').LinearOperator} LinearOperator */
@@ -137,15 +142,13 @@ export function faceCorners(px, pxy) {
  */
 
 /**
- * Add a total force, spread over a set of nodes, into a nodal force vector.
+ * The share of a load each node of a set takes.
  *
  * @param {VoxelGrid} grid
- * @param {ArrayLike<number>} nodes Node numbers (not empty).
- * @param {Readonly<[number, number, number]>} forceN The total force, N.
- * @param {Float64Array} out 3 a node; added to.
- * @returns {Spread}
+ * @param {ArrayLike<number>} nodes Not empty.
+ * @returns {{ share: Float64Array, faces: number }} One a node, summing to 1; the whole cell faces covered.
  */
-export function distributeForce(grid, nodes, forceN, out) {
+function areaShares(grid, nodes) {
   const [nx, ny] = grid.dims
   const px = nx + 1
   const pxy = px * (ny + 1)
@@ -182,17 +185,109 @@ export function distributeForce(grid, nodes, forceN, out) {
       }
     }
   }
-  const byArea = faces > 0
-  const total = byArea ? faces : nodes.length
+  const total = faces > 0 ? faces : nodes.length
+  for (let s = 0; s < nodes.length; s++) weight[s] = (faces > 0 ? weight[s] : 1) / total
+  return { share: weight, faces }
+}
+
+/** @param {VoxelGrid} grid @param {ArrayLike<number>} nodes @param {Float64Array} share @returns {[number, number, number]} */
+function centreOf(grid, nodes, share) {
+  const at = new Float64Array(3)
+  const centre = /** @type {[number, number, number]} */ ([0, 0, 0])
   for (let s = 0; s < nodes.length; s++) {
-    const share = (byArea ? weight[s] : 1) / total
-    if (share === 0) continue
-    const n = 3 * nodes[s]
-    out[n] += forceN[0] * share
-    out[n + 1] += forceN[1] * share
-    out[n + 2] += forceN[2] * share
+    nodePositionMm(grid, nodes[s], at)
+    for (let d = 0; d < 3; d++) centre[d] += share[s] * at[d]
   }
-  return { byArea, areaMm2: byArea ? faces * grid.cellSizeMm ** 2 : 0 }
+  return centre
+}
+
+/**
+ * Where a force spread over a set of nodes by area acts: the middle of the area.
+ *
+ * @param {VoxelGrid} grid
+ * @param {ArrayLike<number>} nodes Not empty.
+ * @returns {[number, number, number]} World mm.
+ */
+export function loadCentreMm(grid, nodes) {
+  return centreOf(grid, nodes, areaShares(grid, nodes).share)
+}
+
+/** A load nearer its point than this is through it, in cells. */
+const ON_LINE_CELLS = 1e-6
+/** A set this much narrower one way than its widest has no width that way to lean a load across (squared, as a share). */
+const NO_WIDTH = 1e-9
+
+/**
+ * Lean the shares so that the force acts through a point, or leave them: each is multiplied by 1 + g·(x − centre), with g
+ * from the set's second moments. On a flat face only the way there within the face counts. They are left when some would
+ * turn negative, which is part of the face pulling while the rest pushes: no pad or bolt does that.
+ *
+ * @param {VoxelGrid} grid
+ * @param {ArrayLike<number>} nodes
+ * @param {Float64Array} share Changed in place.
+ * @param {Readonly<[number, number, number]>} throughMm
+ */
+function leanShares(grid, nodes, share, throughMm) {
+  const centre = centreOf(grid, nodes, share)
+  const g = centre.map((at, d) => throughMm[d] - at)
+  if (Math.hypot(...g) <= ON_LINE_CELLS * grid.cellSizeMm) return
+  const at = new Float64Array(3)
+  const m = new Float64Array(9)
+  for (let s = 0; s < nodes.length; s++) {
+    nodePositionMm(grid, nodes[s], at)
+    for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) m[3 * a + b] += share[s] * (at[a] - centre[a]) * (at[b] - centre[b])
+  }
+  // m·g = the way there, by Gauss-Jordan; m is positive semi-definite, so its diagonal serves as the pivots.
+  const least = NO_WIDTH * Math.max(m[0], m[4], m[8])
+  for (let p = 0; p < 3; p++) {
+    const pivot = m[4 * p]
+    if (!(pivot > least)) {
+      // Flat this way, as every side is: nothing to lean across.
+      g[p] = 0
+      for (let q = 0; q < 3; q++) m[3 * p + q] = m[3 * q + p] = 0
+      continue
+    }
+    for (let q = 0; q < 3; q++) m[3 * p + q] /= pivot
+    g[p] /= pivot
+    for (let r = 0; r < 3; r++) {
+      const factor = m[3 * r + p]
+      if (r === p || factor === 0) continue
+      for (let q = 0; q < 3; q++) m[3 * r + q] -= factor * m[3 * p + q]
+      g[r] -= factor * g[p]
+    }
+  }
+  const leaned = new Float64Array(nodes.length)
+  for (let s = 0; s < nodes.length; s++) {
+    nodePositionMm(grid, nodes[s], at)
+    const by = 1 + g[0] * (at[0] - centre[0]) + g[1] * (at[1] - centre[1]) + g[2] * (at[2] - centre[2])
+    if (by < 0 && share[s] > 0) return
+    leaned[s] = share[s] * by
+  }
+  share.set(leaned)
+}
+
+/**
+ * Add a total force, spread over a set of nodes, into a nodal force vector.
+ *
+ * @param {VoxelGrid} grid
+ * @param {ArrayLike<number>} nodes Node numbers (not empty).
+ * @param {Readonly<[number, number, number]>} forceN The total force, N.
+ * @param {Float64Array} out 3 a node; added to.
+ * @param {Readonly<[number, number, number]>} [throughMm] A point the force acts through, world mm. Default the middle of the
+ *   area, which is also where it stays when it cannot be moved without part of the face pulling the other way.
+ * @returns {Spread}
+ */
+export function distributeForce(grid, nodes, forceN, out, throughMm) {
+  const { share, faces } = areaShares(grid, nodes)
+  if (throughMm !== undefined) leanShares(grid, nodes, share, throughMm)
+  for (let s = 0; s < nodes.length; s++) {
+    if (share[s] === 0) continue
+    const n = 3 * nodes[s]
+    out[n] += forceN[0] * share[s]
+    out[n + 1] += forceN[1] * share[s]
+    out[n + 2] += forceN[2] * share[s]
+  }
+  return { byArea: faces > 0, areaMm2: faces * grid.cellSizeMm ** 2 }
 }
 
 /**

@@ -99,6 +99,7 @@ const SOURCE =
  * @typedef {object} LoadInput
  * @property {ArrayLike<number>} nodes Node numbers of the grid.
  * @property {Vec3} forceN The total force on them, N.
+ * @property {Vec3} [throughMm] A point the force acts through (`distributeForce`). Default the middle of the area.
  * @property {string} [label] Named in a refusal.
  */
 
@@ -254,7 +255,7 @@ export async function solveStatic(problem, options = {}) {
     }
     const bad = badNode(load.nodes, grid.nodeCount)
     if (bad !== null) return refuse(`${name} ${bad}`)
-    const spread = distributeForce(grid, load.nodes, load.forceN, force)
+    const spread = distributeForce(grid, load.nodes, load.forceN, force, load.throughMm)
     if (!spread.byArea && load.nodes.length > 1) {
       notes.push(`${name} covers no whole cell face, so it was shared equally among its ${load.nodes.length} nodes.`)
     }

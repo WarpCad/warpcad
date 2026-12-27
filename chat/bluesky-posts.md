@@ -6700,3 +6700,13 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** before the change a margin below 1 was shown like any other → diff of src/ai/analysisCard.js and src/ai/tools/lighten.js, this commit; margins 0.08, 0.93, 1.36, 1.86 at Keep 25, 40, 60, 80 % on a 40 x 10 x 10 mm PLA bar at 60 N → Node runs of lighten_part this session; line shown on the Analyse panel and in lighten_part's answer → src/ai/analysisCard.js marginLine and the judged() step in lighten.js, this commit
 **To Add:** none
+
+## [2026-12-27T14:54:39Z] — fix(core): keep a load on its line when checking a lightened mesh (core-185)
+
+**Post:** WarpCad checks a lightened part again on finer cells. For a bar pulled straight that check moved 0.75 mm, not 0.26: the new mesh was slightly lopsided, so the pull landed off its axis and bent it. The load now keeps its line: 0.27 mm. Stress analysis still has the fault. Built with Claude Code. #CAD
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 0.26 and 0.75 mm before, 0.27 mm after → docs/decisions/3d-print-analysis.md "The load keeps its line of action" (Node, one run each); cause → same section, crossed test table; Stress analysis still affected → TODO finding filed by this commit (Node, and 17.2 MPa read in the built app); mesh still lopsided → the other finding filed by this commit
+**To Add:** none

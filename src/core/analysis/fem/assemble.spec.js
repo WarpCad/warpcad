@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { createVoxelGrid } from '../mesh/grid.js'
-import { assembleOperator, distributeForce, reactionOf } from './assemble.js'
+import { createVoxelGrid, nodePositionMm } from '../mesh/grid.js'
+import { assembleOperator, distributeForce, loadCentreMm, reactionOf } from './assemble.js'
 import { hex8Stiffness } from './hex8.js'
 
 /** A grid from a list of solid (i, j, k) cells in an nx × ny × nz box of 1 mm cells. */
@@ -163,6 +163,69 @@ describe('distributeForce', () => {
     distributeForce(grid, Int32Array.from([7]), [1, 0, 0], f)
     distributeForce(grid, Int32Array.from([7]), [2, 0, 0], f)
     expect(f[21]).toBe(3)
+  })
+})
+
+describe('a load through a point (TODO/FIND-core-185)', () => {
+  /** The end face of a 1 × 6 × 4 block of 1 mm cells, less its first row along y. */
+  const grid = gridOf([1, 6, 4], boxCells([1, 6, 4]))
+  /** @param {number} fromY */
+  const endFrom = (fromY) => {
+    const nodes = []
+    for (let k = 0; k <= 4; k++) for (let j = fromY; j <= 6; j++) nodes.push(grid.nodeOfLattice[1 + 2 * (j + 7 * k)])
+    return Int32Array.from(nodes)
+  }
+  /** The force's sum and its moment about the origin. @param {Float64Array} f */
+  const resultantOf = (f) => {
+    const sum = [0, 0, 0]
+    const moment = [0, 0, 0]
+    const p = new Float64Array(3)
+    for (let n = 0; n < grid.nodeCount; n++) {
+      nodePositionMm(grid, n, p)
+      const [x, y, z] = f.subarray(3 * n, 3 * n + 3)
+      for (let d = 0; d < 3; d++) sum[d] += f[3 * n + d]
+      moment[0] += p[1] * z - p[2] * y
+      moment[1] += p[2] * x - p[0] * z
+      moment[2] += p[0] * y - p[1] * x
+    }
+    return { sum, moment }
+  }
+  const spreadOver = (/** @type {Int32Array} */ nodes, /** @type {[number, number, number]} */ forceN, /** @type {[number, number, number]} */ throughMm) => {
+    const f = new Float64Array(grid.nodeCount * 3)
+    distributeForce(grid, nodes, forceN, f, throughMm)
+    return f
+  }
+
+  it('the middle of a face is its area’s', () => {
+    for (const [fromY, y] of [[0, 3], [1, 3.5]]) {
+      const centre = loadCentreMm(grid, endFrom(fromY))
+      for (const [d, wanted] of [1, y, 2].entries()) expect(centre[d]).toBeCloseTo(wanted, 12)
+    }
+  })
+
+  it('on part of the face, the force and its moment are those of the whole face’s, whichever way it pushes', () => {
+    const [x, y, z] = [1, 3, 2]
+    for (const force of /** @type {[number, number, number][]} */ ([[10, 0, 0], [0, 0, -10], [3, 4, -5]])) {
+      const { sum, moment } = resultantOf(spreadOver(endFrom(1), force, [x, y, z]))
+      const wanted = [y * force[2] - z * force[1], z * force[0] - x * force[2], x * force[1] - y * force[0]]
+      for (let d = 0; d < 3; d++) {
+        expect(sum[d]).toBeCloseTo(force[d], 10)
+        expect(moment[d]).toBeCloseTo(wanted[d], 10)
+      }
+    }
+  })
+
+  it('through its own middle, or a point straight out from it, it is spread as without one', () => {
+    const plain = new Float64Array(grid.nodeCount * 3)
+    distributeForce(grid, endFrom(1), [10, 0, 0], plain)
+    expect(spreadOver(endFrom(1), [10, 0, 0], [1, 3.5, 2])).toEqual(plain)
+    expect(spreadOver(endFrom(1), [10, 0, 0], [7, 3.5, 2])).toEqual(plain)
+  })
+
+  it('is left where it is when part of the face would have to pull while the rest pushes', () => {
+    const plain = new Float64Array(grid.nodeCount * 3)
+    distributeForce(grid, endFrom(1), [10, 0, 0], plain)
+    expect(spreadOver(endFrom(1), [10, 0, 0], [1, 0, 2])).toEqual(plain)
   })
 })
 

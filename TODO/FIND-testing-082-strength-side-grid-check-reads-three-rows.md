@@ -17,6 +17,9 @@ two. It passed alone on the one-worker re-run each time. Seen twice while buildi
 in `TODO/BUDGET.md`'s Runner Log for `core-176`'s landing. The check reads the six boxes one at a time, so a panel
 still moving may be the cause; this has not been checked.
 
+Seen again in `core-185`'s landing run (2026-12-27, `chromium-phone`): four distinct rounded tops that time, not three; it
+passed alone.
+
 ## Affected files
 
 - `e2e/analysis-panel.e2e.js`

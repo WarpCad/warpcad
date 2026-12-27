@@ -3359,6 +3359,7 @@ shows **Download copy** instead — drive whichever your browser shows, and say 
 
 **Also re-drive**: Not yet hand-driven since ui-063 changed Snap/Align operand naming; drive once at the next milestone check (ui-063). Also, for the Objects header summary: hide a part, wait for `Saved`, reload: the Objects header summary reads the same (`1 hidden · Show all`) and **Show all** brings the part back (`ui-090`, driven by `testing-019` on 2026-11-14, OK).
 
+**Last run**: 2026-12-27 16:02 UTC (`core-185`, lane a1; spec) — **PASS (by spec)**: `core-185` changes only the stress a lightened mesh reports. A lightened body's reload is in `e2e/ai-lighten.e2e.js`, green in the landing dev run (`webkit-laptop` + `chromium-phone`). **NOT DRIVEN**: a reload by hand.
 **Last run**: 2026-12-27 03:31 UTC (`perf-016`, lane a1; **driven**) — **PASS (a lightened part's reload)**: production build, WebKit 1440x900, the docs' bracket and block lightened by hand in the panel, with pockets and with **Use the mesh now**, reload: the saved project was the same each time, 0 errors. Old and new builds saved the same project.
 **Last run**: 2026-12-26 22:35 UTC (`perf-015`, lane a1; spec) — **PASS (by spec)**: `perf-015` changes only how fast the factor runs. A lightened body's reload is in `e2e/ai-lighten.e2e.js` (dev run). **NOT DRIVEN**: a reload by hand. Apply and one Undo were driven on eight parts.
 **Last run**: 2026-12-26 17:49 UTC (`core-170`, lane a1; **driven**) — **PASS (a lightened block's reload)**: production build, the docs' +Y block lightened by hand in the panel, Apply, Undo, Redo, reload: the same scene afterwards, emulated Chromium, WebKit and Firefox at 1440x900. Compared by `describe_scene`; the other steps NOT DRIVEN.
@@ -3945,6 +3946,7 @@ preview strip and the rollback strip (with **Roll forward**), and the header's *
   moves or disappears, the refused `25` is committed (the row reads `25 mm`), or nothing at all
   is said — the exact failure class `SECOND-ATTEMPT.md` and this file both exist to catch.
 
+**Last run**: 2026-12-27 16:02 UTC (`core-185`, lane a1; spec) — **PASS (by spec)**: editing a Lighten sketch is in `e2e/analysis-panel.e2e.js`, green in the landing run on `webkit-laptop` and `chromium-phone`. **NOT DRIVEN**: the edit by hand; `core-185` leaves the geometry and the pockets as they were.
 **Last run**: 2026-12-27 05:51 UTC (`core-174`, lane a1; spec) — **PASS (by spec)**: editing a Lighten sketch is in `e2e/analysis-panel.e2e.js`, green in the landing run on `webkit-tablet` and `firefox-laptop`. `core-174` changes only the words of a refusal.
 **Last run**: 2026-12-27 03:31 UTC (`perf-016`, lane a1; spec) — **PASS (by spec)**: editing a Lighten sketch is in `e2e/analysis-panel.e2e.js`, green in the landing run on `firefox-laptop` and `webkit-phone`.
 **Last run**: 2026-12-26 22:35 UTC (`perf-015`, lane a1; spec) — **PASS (by spec)**: editing a Lighten sketch is in `e2e/analysis-panel.e2e.js`, green in the targeted run on `chromium-laptop`, `webkit-phone` and `firefox-tablet`. **NOT DRIVEN** by hand.
@@ -4739,6 +4741,7 @@ not that a model's turn stays out of the way.
   header **Undo** that removes an Assistant step, a Watch that writes to the project, or a chip
   that stays after the turn ends.
 
+**Last run**: 2026-12-27 16:02 UTC (`core-185`, lane a1; spec, plus a drive of the panel) — **PASS (by spec)**: `e2e/ai-lighten.e2e.js` (scripted provider) in the landing dev run. No real model run. Lighten was driven from the panel in a production build (Chromium, WebKit, Firefox at 1440x900): the docs' bracket and block and an 80 x 30 x 10 mm pulled bar, with **Use the mesh now** and Apply.
 **Last run**: 2026-12-27 05:51 UTC (`core-174`, lane a1; spec) — **PASS (by spec)**: `e2e/ai-lighten.e2e.js` (scripted provider) in the landing dev run. No real model run. The new refusal was driven through `lighten_part` on the file MCP server, not through the Assistant.
 **Last run**: 2026-12-27 03:31 UTC (`perf-016`, lane a1; spec) — **PASS (by spec)**: `e2e/ai-lighten.e2e.js` (scripted provider) in the landing dev run. No real model run.
 **Last run**: 2026-12-26 22:35 UTC (`perf-015`, lane a1; spec) — **PASS (by spec)**: `e2e/ai-lighten.e2e.js` (scripted provider, dev run). No real model run.

@@ -377,7 +377,7 @@ Measured on one laptop, usually once:
 - The block in the example above, held at its back, took about **20 seconds** in Chrome and Safari's engine, and
   about 35 in Firefox.
 - The same block held at one end (**−X**, with that face kept, the load on **+X**) took about **40 seconds** in Chrome
-  and Safari's engine and just over a minute in Firefox, and comes back as a mesh: its pockets would be stressed 20 %
+  and Safari's engine and just over a minute in Firefox, and comes back as a mesh: its pockets would be stressed 18 %
   more than the mesh.
 - A block twice as long, held at one end the same way, took about **1 ¼ minutes**.
 - A part pulled along its length took about **50 seconds**.
@@ -440,8 +440,8 @@ With an **Editable** result, **Apply** cuts the pockets into the part itself: th
 1. While it works, the line under the bar reads *Laying out pockets along y and z*.
 2. The first line of the result is *Editable: 2 pockets in two sketches*. The mass goes from 6.94 g to 2.74 g, the
    peak stress over the whole part is 25 MPa, and it moves 2.05 mm under the load, 4.1 % more than the mesh's
-   1.97 mm. On the same cubes the mesh's highest stress is 23.4 MPa, and that is what the panel shows if you press
-   **Use the mesh now**: with it, a PLA margin of 1.56 (1.06 to 2.07), 31.5 mm from where it is held.
+   1.97 mm. On the same cubes the mesh's highest stress is 23.3 MPa, and that is what the panel shows if you press
+   **Use the mesh now**: with it, a PLA margin of 1.57 (1.07 to 2.08), 6.84 mm from where it is held.
 3. Tap **Apply**. Open **History**: *Pockets along Y* and *Pockets along Z* are two sketches, each cut away by its
    own Subtract. Tap either sketch and press **Edit** to move a point; the part is rebuilt.
 4. **Undo** once, straight after **Apply**, takes both sketches and both Subtracts away and the bracket is back.

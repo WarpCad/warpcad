@@ -606,6 +606,25 @@ volumes.
 
 **Steps taken to resolve:** computed the volumes of both diagonals and of the smooth wall, then mirrored the input.
 
+### 2026-12-27 — A pulled bar that moved three times more on fine cells
+
+**What happened:** the lightened mesh of an 80 x 30 x 10 mm bar pulled along its length moved 0.26 mm on the
+optimiser's 2 mm cells and 0.75 mm on the check's 0.5 mm cells. Nine other parts differed by 1.04 to 1.14 times
+(`core-185`).
+
+**Why it happened:** `extract.js` splits every cube along the same diagonal, so two edges round a face come out bevelled
+and two square. What is left of the loaded face sits up to a quarter of an optimiser cell off the middle each way. The
+fine check spread the force over that remainder, so a straight pull was applied off the bar's axis and bent it. The
+coarse cells do not see the bevel.
+
+**Fix / Prevention:** a load keeps the line of action it has on the original (`distributeForce`'s `throughMm`). When two
+meshings of one shape disagree, check where each load actually acts (the loaded area's centre) as well as its total: the
+total force and the solve's residual were right both times.
+
+**Steps taken to resolve:** ruled out dropped crumbs, the total force and the solve, then crossed the two suspects at
+0.5 mm: the stored mesh against the optimiser's own cells subdivided, each with the load centred and off centre. The load's
+place changed the movement about three times (0.27 to 0.75 mm, 0.27 to 0.90 mm); the shape barely at all.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 
 ---

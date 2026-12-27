@@ -1196,18 +1196,21 @@ same stored mesh cut afresh; moves are the largest movement. Margin is PLA's str
 
 | Case | Coarse: cell mm, MPa, margin, moves mm | Fine: cell mm (cells), MPa, margin, moves mm | Fine / coarse | Solve, s |
 |---|---|---|---|---|
-| block | 2.5, 3.66, 9.99, 0.071 | 0.625 (58,445), 7.31, 5.01, 0.075 | 1.99 | 1.8 |
+| block † | 2.5, 3.66, 9.99, 0.071 | 0.625 (58,445), 7.14, 5.13, 0.072 | 1.95 | 1.8 |
 | block-y | 2.5, 4.31, 8.50, 0.101 | 0.625 (58,492), 7.79, 4.70, 0.107 | 1.81 | 2.9 |
 | block-x | 2.5, 4.78, 7.65, 0.067 | 0.625 (58,453), 14.96, 2.45, 0.076 | 3.13 | 2.6 |
-| long-z | 2.5, 8.06, 4.54, 0.351 | 0.625 (57,935), 13.76, 2.66, 0.386 | 1.71 | 2.1 |
+| long-z † | 2.5, 8.06, 4.54, 0.351 | 0.625 (57,935), 14.24, 2.57, 0.380 | 1.77 | 2.1 |
 | long-y | 2.5, 9.60, 3.82, 0.382 | 0.625 (57,755), 20.45, 1.79, 0.433 | 2.13 | 3.3 |
 | long-x | 2.5, 7.62, 4.80, 0.323 | 0.556 (82,307), 21.82, 1.68, 0.355 | 2.86 | 5.1 |
 | slab | 2.5, 13.37, 2.74, 6.37 | 0.833 (49,077), 20.39, 1.80, 6.70 | 1.53 | 1.8 |
-| slab-edge | 2.5, 36.41, 1.01, 2.75 | 0.714 (77,079), 79.85, 0.46, 2.94 | 2.19 | 3.2 |
-| pull | 2.0, 10.44, 3.51, 0.261 | 0.5 (75,871), 19.15, 1.91, 0.750 | 1.83 | 2.2 |
+| slab-edge † | 2.5, 36.41, 1.01, 2.75 | 0.714 (77,079), 81.33, 0.45, 2.87 | 2.23 | 3.2 |
+| pull † | 2.0, 10.44, 3.51, 0.261 | 0.5 (75,871), 17.57, 2.08, 0.272 | 1.68 | 2.2 |
 | bracket (`gallows`) | 2.22, 17.23, 2.12, 3.40 | 0.588 (61,731), 31.60, 1.16, 3.83 | 1.83 | 3.3 |
-| docs' bracket, -Z on the bed | 1.0, 15.73, 2.33, 1.88 | 0.333 (59,772), 23.45, 1.56, 1.97 | 1.49 | 2.2 |
-| docs' bracket, -X on the bed | 1.0, 10.55, 3.47, 1.51 | 0.333 (60,084), 17.11, 2.14, 1.57 | 1.62 | 2.6 |
+| docs' bracket, -Z on the bed † | 1.0, 15.73, 2.33, 1.88 | 0.333 (59,772), 23.3, 1.57, 1.97 | 1.48 | 2.2 |
+| docs' bracket, -X on the bed † | 1.0, 10.55, 3.47, 1.51 | 0.333 (60,084), 17.11, 2.14, 1.57 | 1.62 | 2.6 |
+
+Rows marked † are as measured after `core-185` (below), which moved the fine figures; the others are from before it. The
+docs' bracket rows were read again in the built app (Chromium and WebKit), the other four marked rows in Node.
 
 **Chosen.** The search does the mesh's solve first (the worker's phase `mesh`, cancellable and inside the 300 s), reuses
 it when the pockets are judged on the same cells, and the landed mesh shows its peak, margin, place and movement,
@@ -1229,6 +1232,60 @@ problems. Nothing was timed on a phone.
 **Limits.** The fine peak still varies with the cell size across the allowed sizes: long-x 16.6 to 21.8 MPa, long-z 12.1
 to 14.6, block-x 12.3 to 15.1. On long-x, long-y, long-z and slab-edge the peak is about 0.3 mm from the held face, so
 partly the clamp's own.
+
+### The load keeps its line of action (`core-185`, 2026-12-27)
+
+**Fault.** The `pull` case's mesh moved 0.26 mm on the optimiser's 2.0 mm cells and 0.75 mm on the check's 0.5 mm cells.
+Every other case measured differed by 1.04 to 1.14 times.
+
+**Cause.** `extract.js` splits every cube along the same diagonal, so on the stored mesh two of the four edges round a
+face are bevelled and two are square. What is left of the loaded face is off the middle, by up to a quarter of an
+optimiser cell each way. The fine check spread the force over that remainder, so a straight pull was applied off the
+bar's axis and bent it. The 2 mm cells do not see the bevel.
+
+**Evidence.** The two suspects crossed at 0.5 mm, in Node. Largest movement, mm:
+
+| Shape solved | Load centred | Load off the middle |
+|---|---|---|
+| The stored mesh | 0.2715 | 0.7504 |
+| The optimiser's own cells, subdivided | 0.2747 | 0.8969 |
+
+A hand estimate of the sideways bend is about 0.47 mm; the solve gives 0.49. Ruled out: a thin member thickened by the
+coarse cells, dropped crumbs, a wrong total force, a bad solve.
+
+**Fix.** A load in Lighten's checks of the mesh and the pockets acts through the middle of the original's face:
+`distributeForce` takes a point and leans the shares of the face linearly towards it, and leaves them alone when that
+would make part of the face pull the other way. The optimiser, **Stress analysis**, the strength, thermal and modal
+solves give no point and are unchanged.
+
+**What moved.** Node, one run each, on the same stored meshes. Largest movement on the fine cells, its ratio to the coarse
+one, and the mesh's peak:
+
+| Case | Moves, mm, before → after | Fine / coarse | Peak MPa |
+|---|---|---|---|
+| pull | 0.7504 → 0.2722 | 2.88 → 1.04 | 19.15 → 17.57 |
+| long-z | 0.3858 → 0.3803 | 1.10 → 1.08 | 13.76 → 14.24 |
+| slab-edge | 2.939 → 2.865 | 1.07 → 1.04 | 79.85 → 81.33 |
+| corner | 1.622 → 1.588 | 1.06 → 1.04 | 17.59 → 17.53 |
+| held-out-push | 0.1458 → 0.1466 | 1.02 → 1.03 | 8.14 → 8.13 |
+| held-out | 0.2409 → 0.2335 | 1.10 → 1.07 | 9.50 → 9.82 |
+| held-out-tall | 0.1642 → 0.1694 | 1.04 → 1.07 | 7.96 → 7.99 |
+| post | 0.2446 → 0.2439 | 1.10 → 1.09 | 13.92 → 13.73 |
+| block | 0.0755 → 0.0723 | 1.06 → 1.01 | 7.31 → 7.14 |
+| block-55 | 0.2716 → 0.2698 | 1.00 → 1.00 | 9.42 → 9.60 |
+| slab-90 | 1.438 → 1.408 | 1.07 → 1.05 | 47.32 → 48.03 |
+| push-45 | 0.1348 → 0.1364 | 1.05 → 1.07 | 9.36 → 9.77 |
+| corner-55 | 2.071 → 2.021 | 1.07 → 1.04 | 20.55 → 20.52 |
+| side-50 | 0.0810 → 0.0806 | 1.02 → 1.02 | 4.55 → 4.64 |
+
+These are the parts of `bench/lighten-spread.mjs`. On ten of them a full search for pockets gave the same verdicts, pocket
+counts and pocket figures as before; corner, post, corner-55 and side-50 were not searched again. Only the mesh peak the
+pockets are judged against moved, so the 10 % limit had been too lenient on some (slab-90 27.83 → 25.08 MPa on that
+lattice, pull 19.15 → 17.57). A part near the limit could now get the other verdict.
+
+Mesh peaks quoted elsewhere in this file predate the fix, among them the 19.15 and 19.17 MPa of `pull` in the `ai-086` and
+`perf-014` tables. The shape itself is still lopsided (`core-201`), and **Stress analysis** on a landed mesh still loads
+the whole remainder of the face (`core-202`).
 
 ## A faster static solve
 
