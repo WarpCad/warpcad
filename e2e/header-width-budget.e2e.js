@@ -18,6 +18,9 @@ import { join } from 'node:path'
  * control's content stays in its own box and no control is painted over another. Those tests set
  * their own widths, so any one project per engine covers them.
  *
+ * `TODO/ui-235` — on a phone narrower than 390 px (and, while the working chip is in the row, up to
+ * 429 px) no header control is painted over another. Those tests set their own widths too.
+ *
  * `TODO/ui-173` — with a release build's longer version label, History keeps its padding at 820 to
  * 1120 px: the version stacks under the title, and History never gives width to the save status.
  */
@@ -243,6 +246,81 @@ test('820 to 1120 px: a release version label leaves History its padding', async
     const assistant = await page.getByTestId('assistant-button').boundingBox()
     expect(assistant.x + assistant.width).toBeLessThanOrEqual(width)
   }
+})
+
+/** Every narrow-phone width where the header's budget changes, and both sides of each change (`TODO/ui-235`). */
+const PHONE_WIDTHS = [320, 344, 359, 360, 374, 375, 384, 389, 390]
+
+/** @param {import('@playwright/test').Page} page */
+async function appWithAnEdit(page) {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toBeVisible()
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+    useDocumentStore().append({ id: 'base', op: 'primitive.cuboid', name: 'Base', params: { size: [10, 10, 2], center: [0, 0, 1] } })
+  })
+  await expect(page.getByTestId('save-status-text')).toHaveText(/^Saved · \d\d:\d\d$/, { timeout: 10_000 })
+  await releaseVersionLabel(page)
+}
+
+test('320 to 390 px: no header button is painted over another', async ({ page }, testInfo) => {
+  await appWithAnEdit(page)
+  for (const width of PHONE_WIDTHS) {
+    await page.setViewportSize({ width, height: 568 })
+    await expect.poll(() => headerFaults(page), { message: `header at ${width}px` }).toEqual([])
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${testInfo.project.name}-phone-${width}.png`), clip: { x: 0, y: 0, width, height: 80 } })
+  }
+})
+
+test('320 to 429 px: the header still fits while the Assistant is working', async ({ page }, testInfo) => {
+  await appWithAnEdit(page)
+  await page.evaluate(async () => {
+    const { useAiChatStore } = await window.__e2eImport('/src/stores/aiChat.js')
+    useAiChatStore().running = true
+  })
+  await expect(page.getByTestId('ai-working-chip')).toBeAttached()
+  for (const width of [...PHONE_WIDTHS, 402, 414, 429, 430]) {
+    await page.setViewportSize({ width, height: 700 })
+    await expect.poll(() => headerFaults(page), { message: `header at ${width}px, working` }).toEqual([])
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${testInfo.project.name}-phone-${width}-working.png`), clip: { x: 0, y: 0, width, height: 80 } })
+  }
+})
+
+test('320 px: a tap on the right edge of File opens File, and the version is in Help', async ({ page }) => {
+  await appWithAnEdit(page)
+  const file = page.getByTestId('file-menu-button')
+  const box = await file.boundingBox()
+  await page.mouse.click(box.x + box.width - 3, box.y + box.height / 2)
+  await expect(page.getByTestId('file-menu')).toBeVisible()
+  await expect(page.getByTestId('ai-key-sheet')).toHaveCount(0)
+  // The header has no room for the version here, so Help carries it.
+  expect((await page.locator('.app__title-group').boundingBox()).width).toBeLessThanOrEqual(1)
+  await page.getByTestId('file-help').click()
+  await expect(page.getByTestId('help-version-label')).toBeVisible()
+  await expect(page.getByTestId('help-version-label')).toHaveText(/dev|v\d/)
+  // And the Assistant still opens from the header. A dev host with live access groups it under one
+  // **AI** button (`TODO/ui-078`), so that is what stands at the right edge there.
+  await page.goto('/')
+  const group = page.getByTestId('ai-menu-button')
+  const assistant = page.getByTestId('assistant-button')
+  await expect(group.or(assistant)).toBeVisible()
+  if (await group.isVisible()) await group.click()
+  await assistant.click()
+  await expect(page.getByTestId('ai-key-sheet').or(page.getByTestId('assistant-panel')).first()).toBeVisible()
+})
+
+test('390 px keeps the title with a one-line version; 375 px wraps the version', async ({ page }) => {
+  await appWithAnEdit(page)
+  const version = page.getByTestId('app-version')
+  const lines = () => version.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(version).toBeInViewport()
+  expect(await lines()).toBe(1)
+  await page.setViewportSize({ width: 375, height: 667 })
+  await expect(version).toBeInViewport()
+  expect(await lines()).toBe(2)
+  await expect(page.getByRole('heading', { name: 'WarpCad', level: 1 })).toBeInViewport()
 })
 
 test('phone (dev host): the AI menu opens both entries', async ({ page }, testInfo) => {

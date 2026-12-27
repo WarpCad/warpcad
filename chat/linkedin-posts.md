@@ -9725,3 +9725,17 @@ The force now acts through the middle of the original face, and the fine check g
 **Disclosure:** Built with Claude Code.
 **Evidence:** 0.26 and 0.75 mm before, 0.27 mm after → docs/decisions/3d-print-analysis.md "The load keeps its line of action" (Node, one run each); cause → same section, crossed test table; Stress analysis still affected → TODO finding filed by this commit (Node, and 17.2 MPa read in the built app); mesh still lopsided → the other finding filed by this commit
 **To Add:** none
+
+## [2026-12-27T17:15:28Z] — fix(ui): keep the File button out from under the Assistant on narrow phones (ui-235)
+
+**Post:** WarpCad's header had a layout bug on the narrowest phones. At 320 px wide, the File button sat under the Assistant button, so a tap on the right of File opened the Assistant. The overlap reached 20 px with the local version label and 362 px wide with a release-length label.
+
+Tighter gaps could not fix it. The five header buttons and the save dot need about 296 px. The fix gives up the title instead: below 390 px the version wraps under it, below 375 px the title leaves the row (still read out), and Help shows the version. While the Assistant is working, the title steps out up to 429 px. Every button keeps its tap size.
+
+I drove the production build by hand at 320 x 568 in Chromium, WebKit and Firefox. A real phone has not been tried yet. Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** File under Assistant by 20 px with the local version label, 362 px wide with a release-length label → TODO/done/ui-235-file-button-overlaps-the-assistant-button-at-320.md "Shipped as" and Problem; five buttons and save dot need about 296 px → same file, "Shipped as"; title leaves the row below 375 px, version wraps below 390 px, title steps out up to 429 px while the working chip is in the row → src/views/AppView.vue diff, this commit; Help shows the version label below 375 px → src/components/layout/HelpSheet.vue diff, this commit; every button keeps tap size → driven on a production build this session (TODO/VERIFY.md ui-235 row); driven by hand in Chromium, WebKit and Firefox at 320 x 568, real phone not tried → TODO/VERIFY.md ui-235 row
+**To Add:** none

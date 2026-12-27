@@ -6710,3 +6710,12 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** 0.26 and 0.75 mm before, 0.27 mm after → docs/decisions/3d-print-analysis.md "The load keeps its line of action" (Node, one run each); cause → same section, crossed test table; Stress analysis still affected → TODO finding filed by this commit (Node, and 17.2 MPa read in the built app); mesh still lopsided → the other finding filed by this commit
 **To Add:** none
+
+## [2026-12-27T17:15:28Z] — fix(ui): keep the File button out from under the Assistant on narrow phones (ui-235)
+
+**Post:** WarpCad's header put the File button under the Assistant button on a 320 px phone. Five buttons and the save dot do not fit that width with tighter gaps, so below 375 px the title leaves the row and Help shows the version. Buttons keep their tap size. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** on a 320 px phone the File button ran under the Assistant button, overlapping by 20 px with the local version label and reaching 362 px wide with a release-length label → TODO/done/ui-235-file-button-overlaps-the-assistant-button-at-320.md "Shipped as" and Problem sections; five buttons and the save dot need about 296 px, so gaps alone could not fix it → same file, "Shipped as"; below 375 px the title block leaves the row and Help shows the version label → src/views/AppView.vue and src/components/layout/HelpSheet.vue diffs, this commit; no header buttons overlap from 320 to 390 px, buttons keep tap size → driven on a production build this session (TODO/VERIFY.md ui-235 row)
+**To Add:** none

@@ -359,6 +359,8 @@ onBeforeUnmount(() => {
                  (`TODO/build-040`): Help in the native app is fetched, so a failed fetch left the iPad with no version. -->
             <div class="help__version" data-testid="help-version-row">
               <span data-testid="help-version">{{ update.helpVersionLine }}</span>
+              <!-- The header's version label, on a phone too narrow to show it there (`TODO/ui-235`). -->
+              <span v-if="!native" class="help__version-label" data-testid="help-version-label">{{ update.versionLabel }}</span>
               <span v-if="native" data-testid="help-store-updates">Updates come from the store you installed it from.</span>
               <BaseButton
                 v-else
@@ -383,6 +385,17 @@ onBeforeUnmount(() => {
   margin: 4px 0 0;
   color: var(--text-2);
   font-size: var(--text-size-md);
+}
+
+/* The same width below which `AppView.vue` takes the title block out of the header. */
+.help__version-label {
+  display: none;
+}
+
+@media (max-width: 374px) {
+  .help__version-label {
+    display: inline;
+  }
 }
 
 .help__version {

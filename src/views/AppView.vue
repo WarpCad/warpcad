@@ -882,6 +882,47 @@ function onInspectorClaim() {
   }
 }
 
+/* `TODO/ui-235`: the budget above is for 390px. Its buttons, the save dot and their gaps need about
+   296px with no title, so on a narrower phone the title block gives way, never a button:
+   - 375 to 389px: the version wraps under the title and is no wider than it (about 64px, not 93);
+   - below 375px: the block leaves the row (still read out), and Help shows the version instead;
+   - with the working chip in the row (it was painted over up to 429px) the block steps out too, and
+     below 360px the chip also gives up its side padding.
+   Measured with a release-length label in `e2e/header-width-budget.e2e.js`. */
+@media (max-width: 389px) {
+  .app__version {
+    align-self: stretch;
+    contain: inline-size;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 374px) {
+  .app__title-group {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 429px) {
+  .app__bar:has(.ai-working) .app__title-group {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 359px) {
+  .app__bar:has(.ai-working) :deep(.ai-working.base-chip) {
+    padding: 0 var(--space-1);
+  }
+}
+
 @media (max-width: 480px) {
   .app__bar {
     padding: calc(var(--space-2) + var(--layout-safe-top)) calc(var(--space-3) + var(--layout-safe-right)) var(--space-2) calc(var(--space-3) + var(--layout-safe-left));

@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-235 — Header buttons on a narrow phone (2026-12-27 16:25)
+
+Driven by hand on a production build at 320 x 568 in Chromium, WebKit and Firefox: no point of any header button is
+taken by another; Undo, Redo, History, File, Help and Assistant answer; the `ui-227` reproduction holds at 390 and 320.
+Not tried: a real phone, the save dot in its error form, File while a project is loading.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Whether the header reads well with no name or version below 375 px | Owner | → `TODO/OWNER.md` Q332. |
+
 ### core-184 — A lightened part's margin below 1 is said (2026-12-27 14:45 UTC)
 
 Driven on a production build, Chromium at 390 x 844, 820 x 1180 and 1440 x 900, light and dark, a 60 x 20 x 30 mm block

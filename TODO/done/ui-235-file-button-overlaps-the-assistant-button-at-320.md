@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found while driving ui-227)
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped as:** gaps alone could not fit 320 px (the five buttons and the save dot need about 296 px), so the title
+> block gives way instead: below 390 px the version wraps under the title, below 375 px the block leaves the row (still
+> read out) and Help shows the version label, and while the working chip is in the row it steps out up to 429 px. The
+> fault was wider than reported: with a release-length label it reached 362 px (375 px with a longer version), and with
+> the chip up it was still there at 390 px. Owner question on the choice in `TODO/OWNER.md` §2.
 
 ## Problem
 

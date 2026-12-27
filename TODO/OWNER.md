@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 228 (numbers between Q16 and Q331, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 229 (numbers between Q16 and Q332, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 21 + 15 | ~65 + 51 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,23 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q332 · Keep the title and version out of the header on the narrowest phones (ui-235)?
+
+**Question:** Assumed that on a phone narrower than 375 px the **WarpCad** name and version leave the header, and Help shows the version instead. Also: between 375 and 389 px the version wraps onto two lines under the name, and while the Assistant is working the name and version step out up to 429 px. Keep it?
+
+**Background:** File was painted over by the Assistant button. The five header buttons and the save dot need about 296 of 320 px, so tighter gaps could not fix it, and every button stays at full tap size. At 360 px this leaves a blank space at the left of the header. At 390 px and wider nothing looks different while the Assistant is idle.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Show something there:** for example the version alone at 360 to 374 px, which fits. Say what in Other. An S-size task.
+- **Explain more**
+
+**If deferred:** it stays as shipped.
+
+**Answer:** question
+
+---
 
 #### Q331 · Keep Lighten's two warning lines for a margin below 1 (core-184)?
 
