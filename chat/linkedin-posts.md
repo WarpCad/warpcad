@@ -9728,11 +9728,11 @@ The force now acts through the middle of the original face, and the fine check g
 
 ## [2026-12-27T17:15:28Z] — fix(ui): keep the File button out from under the Assistant on narrow phones (ui-235)
 
-**Post:** WarpCad's header had a layout bug on the narrowest phones. At 320 px wide, the File button sat under the Assistant button, so a tap on the right of File opened the Assistant. The overlap reached 20 px with the local version label and 362 px wide with a release-length label.
+**Post:** WarpCad's header had a layout bug on the narrowest phones. At 320 px wide, the File button sat under the Assistant button, so a tap on the right of File opened the Assistant. The overlap was 20 px with a local build's version label and 43 px with a release's, and with a release's it showed on phones up to 362 px wide.
 
 Tighter gaps could not fix it. The five header buttons and the save dot need about 296 px. The fix gives up the title instead: below 390 px the version wraps under it, below 375 px the title leaves the row (still read out), and Help shows the version. While the Assistant is working, the title steps out up to 429 px. Every button keeps its tap size.
 
-I drove the production build by hand at 320 x 568 in Chromium, WebKit and Firefox. A real phone has not been tried yet. Built with Claude Code.
+The production build was driven at 320 x 568 in Chromium, WebKit and Firefox by a script. A real phone has not been tried yet. Built with Claude Code.
 
 **Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
 **Hashtags:** #CAD #OpenSource
