@@ -449,22 +449,22 @@ Costs and limits:
   other wall left far more later cuts open at one resolution: a middle point in 61 of 120 random cuts at Normal (against
   3), the widening diagonal in 31 at Legacy (against 10). The cause is not known, and `retessellate.js` did not cure it.
 
-## Loft corner matching (`core-168`, `core-172`, `core-173`, 2026-12-26)
+## Loft corner matching (`core-168`, `core-172`, `core-173`, `core-180`, 2026-12-26)
 
 Neighbouring outlines with the same number of points are joined vertex by vertex when that gives clearly flatter walls
 than joining by distance round the outline (`core-168`). The full rules are in the comments of `src/sketch/resample.js`.
 
-When the slices have **different** numbers of points (`core-172`), points that only lie along a straight side are not
-counted as corners. The outlines are matched on the corners, and each side point goes the same share along the matching
-side of every other ring, so no drawn point is lost.
+Points that only lie along a straight side are not counted as corners (`core-172` for slices with different numbers of
+points, `core-180` for equal numbers too). The outlines are matched on the corners, and each side point goes the same
+share along the matching side of every other ring, so no drawn point is lost.
 
 - A point is on a side when it lies within **1/1000 of the side's length** of the straight line between the side's ends,
   turns less than 25 degrees, and does not run backwards. All points between two corners are checked against the final
   side.
 - Curves are left whole: points are only looked past if what remains is a polygon by the existing rule (fewer than 8
   corners, or every corner at least 25 degrees). Never fewer than 3 corners.
-- The new matching is used only if it joins some pair corner to corner that was not before and no pair loses that.
-  Otherwise the previous matching runs unchanged.
+- The new matching is used only if it joins some pair corner to corner that was not before and no pair loses that
+  (`core-180` below says what counts as before). Otherwise the matching with every point counted runs unchanged.
 
 | Rejected | Why |
 |---|---|
@@ -474,8 +474,6 @@ side of every other ring, so no drawn point is lost.
 
 Limits and measurements:
 
-- **Equal point counts are built exactly as before**, so 5 points over 5 points with the extra points on different sides
-  still gives 869.576 mm3 where 872 is right.
 - Rounded rectangles with a point in the middle of a side are not improved: they count as curves.
 - The tolerance is a step: on a 16 mm side, a point 0.0159 mm off gives 872.413 mm3 and 0.0161 mm off gives 870.007.
 - Matching 40 slices of 250 and 251 points, mostly in line, takes about 84 ms where it took 52 ms (laptop, Node). Outlines
@@ -551,6 +549,58 @@ Limits:
 
 Time, before and after (laptop, Node): 40 circles by 200 points 48 and 49 ms; a 40-slice twisted wing 66 and 66 ms; the
 worst case, 40 irregular outlines of 250 and 251 points, 69 and 154 ms.
+
+### Equal point counts (`core-180`)
+
+`core-172` left outlines with equal numbers of points as they were, so 5 points over 5, the extra ones on different
+sides, joined a corner to a side point: a 20 x 10 to 16 x 6 mm Loft, 6 mm tall, gave 869.576 mm3 where 872 is right.
+
+Removing that gate was not enough on its own. A pair joined with every point counted was taken as corner to corner
+whenever its walls came out flat enough, and a corner joined to a side point beside it can pass that. It now counts only
+if, when both outlines have the same number of real corners, every corner shares a station with a corner of the other.
+When the numbers differ some corner has to join a point on a side, and the drawn order says which (a house shape over a
+rectangle with a point under its ridge).
+
+| Rejected | Why |
+|---|---|
+| Removing the equal-count gate alone | Two rectangles still missed in 179 of 400 cases (329 before) |
+| Accepting corner matches made by distance | Changed 3 twisted Lofts with unequal counts that `core-172` had right |
+| Using the corners-only plan when it is not corner to corner itself | At most 5 more cases per 400, for a wider change |
+
+Measured on random shapes, 2,800 Lofts per row. A miss is a volume that differs from the same outlines without the
+extra points.
+
+| Case | Misses, before and after | Crossing walls | Differs from its mirror image |
+|---|---|---|---|
+| Two slices | 2,645 to 246 | 9 to 0 | |
+| Upper outline drawn turned | 2,798 to 359 | 14 to 0 | |
+| Typed Twist up to 90 degrees | 2,796 to 438 | 15 to 5 | 68 to 0 |
+| Three slices | 2,775 to 106 | 23 to 0 | 232 to 50 |
+
+No drawn point was lost, and 1,920 solids built with no open edge. Unchanged: aerofoils, circles and ellipses (also
+with side points), rounded rectangles, regular polygons, Ls, rectangle to rhombus, 6,000 random pairs with equal counts
+and no side points, and the tugboat, wing and wing-load fixtures (the two wings compared from their curves, without tip
+offset and washout). Changed: 16 of 72 hand-made flat-bottomed foils of 8 to 12 points, by at most 0.06 % (1.7 % with a
+Twist).
+
+**Saved Lofts with points along straight sides can change shape.** In practice only these do. Change in volume, median,
+95th percentile and largest: two slices 1.2, 11.5 and 31 %; drawn turned 1.6, 11 and 62 %; three slices 1.1, 8 and
+62 %; typed Twist 4.0, 29 and 216 % (the largest a thin L at a steep Twist that falls back).
+
+Limits:
+
+- When one outline has more real corners than another, a side point can still be joined to a corner. In three slices,
+  one such neighbour can keep a pair with equal corners matched by every point too, since one plan serves the whole Loft.
+- A wrong corner is still joined in about 10 of 2,800 plain cases, 14 drawn turned and 34 twisted.
+- Side points on the same side of each outline, at different shares, are still joined one to one (8 to 9 % of two-slice
+  cases). It matters only where the wall is curved.
+- 18 of 2,800 twisted Lofts and 1 three-slice Loft end farther from the right volume than before: the corner-matched
+  walls appear to cross, so the pair falls back. In a separate run of 8,000 twisted pairs, crossing walls went from 39
+  to 10, 8 of them new.
+
+Time, before and after (Node, median of 9): 40 circles by 200 points 37.5 and 37.9 ms; a 40-slice twisted wing 55 and
+65 ms; 40 random outlines of 250 points 71 and 71 ms; 40 irregular outlines of 250 points, mostly in line, 72 and
+130 ms.
 
 ## Hinges (`core-095`, 2026-11-29)
 

@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 224 (numbers between Q16 and Q327, with gaps; 90 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 225 (numbers between Q16 and Q328, with gaps; 91 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 20 + 15 | ~65 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,19 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q328 · Keep saved Lofts with points along straight sides changing shape (core-180)?
+
+**Question:** Assumed that fixing a Loft that cuts corners is worth some saved Lofts changing size when opened: the ones between outlines with the same number of points where a point sits partway along a straight side. A 20 x 10 to 16 x 6 mm block, 6 mm tall, with one such point on each outline goes from 869.576 to 872 mm3, its true volume. Keep that?
+
+**Background:** This is the bug being fixed, and it belongs with Q318, Q319 and Q326 (other Loft shape changes, none released yet). On random shapes with such points the change in volume was about 1 % at the median (4 % with a typed Twist), 11 % at the 95th percentile and 62 % at most without Twist (216 % with a typed Twist, one thin L). 18 of 2,800 twisted Lofts end farther from the right volume than before. Lofts without such points are unchanged in practice. No drawn point is lost. The block was driven in the app; the rest was measured by script.
+
+**Options:**
+- **Keep it (Recommended):** no work. The release note says saved Lofts can change.
+- **Revert before the release:** saved Lofts stay as they were, and corners are cut again.
+- **Explain more**
+
+**If deferred:** it stays as it is.
 
 #### Q327 · Keep the new shape of saved helical gears (core-179)?
 

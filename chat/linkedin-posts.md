@@ -1,5 +1,21 @@
 # LinkedIn Posts
 
+## [2026-12-27T04:58:00Z] — Five points over five, and two corners cut off
+
+**Post:** A Loft in WarpCad skins a solid between outlines drawn at different heights. If the two outlines had the same number of points, it joined them point by point. Put an extra point on the bottom side of one rectangle and the top side of another, and a corner met the middle of a wall: a 20 x 10 to 16 x 6 mm block came out at 869.576 mm3 instead of 872.
+
+Removing the point-count rule was only half of it. The old test for "these already meet corner to corner" looked at how flat the walls were, and a corner joined to a nearby side point can pass it. It now asks whether every corner actually meets a corner.
+
+On random shapes it is not perfect: about 1 % or less still join a wrong corner, and 18 of 2,800 twisted ones got worse. Those are filed.
+
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #JavaScript
+**Disclosure:** Built with Claude Code.
+**Evidence:** old and new production builds driven in Chromium at 1440x900, the STL and 3MF exports read back closed; random shapes measured by script
+**Not checked:** nothing was sliced or printed; no phone or tablet drive
+
 ## [2026-12-26T22:35:00Z] — Three rows at a time, and not one bit different
 
 **Post:** WarpCad's Lighten spends much of its wait factoring a large sparse matrix. A node of the mesh has three unknowns whose rows share a shape, so the factor now takes the three together, against up to six columns at once.

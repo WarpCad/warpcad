@@ -1,5 +1,16 @@
 # BlueSky Posts
 
+## [2026-12-27T04:58:00Z] — A Loft that kept its corners
+
+**Post:** A WarpCad Loft between two 5-point outlines, the extra point on a different side of each, joined a corner to a side point: 869.576 mm3 where 872 is right. Side points are now looked past. Some saved Lofts will change shape. #CAD #OpenSource
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** old and new production builds driven in Chromium at 1440x900, the STL and 3MF exports read back closed; random shapes measured by script
+**Not checked:** nothing was sliced or printed; no phone or tablet drive
+
 ## [2026-12-26T22:35:00Z] — Lighten waits less, and gives the same answer
 
 **Post:** WarpCad's Lighten now cuts a quarter to half off the wait on parts pocketed in one direction: its solver works in blocks and gives the same result to the last bit. A test block went from 76 s to 40. Pockets in two directions gain little. #CAD #OpenSource

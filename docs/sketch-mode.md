@@ -351,10 +351,12 @@ corner to corner. Outlines with different numbers of corners, such as a rectangl
 are joined by distance round the outline, and so are outlines whose corners do not match, such as
 two rectangles chamfered at opposite ends.
 
-When the slices have different numbers of points, a point in the middle of a straight side does not
-count as a corner, as long as it is within a thousandth of the side's length of the line. A
-rectangle drawn with a fifth point halfway along one side still joins corner to corner with a
-four-point rectangle. When the slices have the same number of points, every point counts.
+A point in the middle of a straight side does not count as a corner, however many points the other
+slices have, as long as it is within a thousandth of the side's length of the line. A rectangle drawn
+with a fifth point halfway along one side still joins corner to corner with a four-point rectangle,
+and with a rectangle whose fifth point is on another side. One limit: when one outline has more real
+corners than the other, such as a five-cornered house shape and a rectangle, a point on a side can
+still be joined to a corner.
 
 Where a side of one outline runs a different way from the side it joins, as between a rectangle
 and a rhombus or between two twisted slices, the wall between them is curved. WarpCad builds it

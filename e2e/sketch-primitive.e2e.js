@@ -454,6 +454,54 @@ test('Loft looks past a Line outline’s point in the middle of a side: 872 mm³
   expect(bodies[0].volume).toBeCloseTo(872, 1)
 })
 
+// The same number of points on each slice, the extra one on a different side: the lower one is the
+// middle of the bottom side, the upper one the middle of the top side.
+test('Loft looks past side points on different sides of two 5-point outlines: 872 mm³ (TODO/core-180)', async ({ page }) => {
+  await openNewSketch(page)
+  // Five clicks and one back on the first, drawn large so that no point snaps to another; then
+  // each point's X and Y typed.
+  const drawFive = async (/** @type {[number, number][]} */ clicks, /** @type {[number, number][]} */ pointsMm) => {
+    await armLine(page)
+    await clickPoints(page, [...clicks, clicks[0]])
+    await expect(page.locator('[data-testid^="sketch-profile-"][data-closed="true"]')).toHaveCount(1)
+    await page.getByTestId('sketch-tool-select').click()
+    const { cx, cy, pxPerMm } = await sketchScreen(page)
+    await page.mouse.click(cx + clicks[2][0] * pxPerMm, cy)
+    await expect(page.getByTestId('sketch-vertex-handles')).toHaveAttribute('data-vertex-count', '5')
+    for (const [index, [xMm, yMm]] of pointsMm.entries()) {
+      const dot = await centreOf(page, `sketch-vertex-${index}`)
+      await page.mouse.click(dot.x, dot.y)
+      await expect(page.getByTestId(`sketch-vertex-${index}`)).toHaveAttribute('data-selected', 'true')
+      await inInspector(page, async () => {
+        for (const [axis, value] of [['x', xMm], ['y', yMm]]) {
+          const input = page.getByTestId(`inspector-sketch-vertex-${axis}`)
+          await input.fill(String(value))
+          await input.press('Enter')
+        }
+      })
+      expect(await vertexMm(page, index)).toEqual([xMm, yMm])
+    }
+  }
+  await drawFive([[-40, -20], [0, -30], [40, -20], [40, 20], [-40, 20]], [[-10, -5], [0, -5], [10, -5], [10, 5], [-10, 5]])
+  await page.getByTestId('sketch-slices-toggle').click()
+  await page.getByTestId('sketch-slice-add').click()
+  await expect(page.getByTestId('sketch-slice-row-1')).toHaveAttribute('data-active', 'true')
+  const z = page.getByTestId('sketch-slice-z-1')
+  await z.fill('6')
+  await z.press('Enter')
+  await page.getByTestId('sketch-slices-toggle').click()
+  await drawFive([[-40, -20], [40, -20], [40, 20], [0, 30], [-40, 20]], [[-8, -3], [8, -3], [8, 3], [0, 3], [-8, 3]])
+  await extrude(page, 'loft')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-preview', 'ok')
+  await page.getByTestId('sketch-done').click()
+
+  const bodies = await sceneBodies(page)
+  expect(bodies).toHaveLength(1)
+  expect(bodies[0].bounds[5] - bodies[0].bounds[2]).toBeCloseTo(6, 3)
+  // The same block as two rectangles make. Joined point by point it was 869.6.
+  expect(bodies[0].volume).toBeCloseTo(872, 1)
+})
+
 test('Loft turns by the Twist typed instead of slipping to the next corner: 64.6° and 64.7° (TODO/core-173)', async ({ page }, info) => {
   await openNewSketch(page)
   await drawExactRect(page, 20, 10)

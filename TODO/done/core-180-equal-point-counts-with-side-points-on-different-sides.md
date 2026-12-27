@@ -6,8 +6,15 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-26 (found while building core-172)
 depends: [core-172]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-26.** The equal-count gate in `chooseLoftPlan` is gone, and a joint with every point counted now
+passes as corner to corner only if, where both outlines have as many real corners, every corner meets a corner. The
+reported case is 872 mm3. Figures and limits are in `docs/decisions/geometry-kernel.md`, "Equal point counts".
+
+**Release note:** saved Lofts with points along straight sides can change size when opened: about 1 % at the median
+(4 % with a typed Twist), some much more. No drawn point is lost.
 
 ## Problem
 

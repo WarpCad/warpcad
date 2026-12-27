@@ -1019,10 +1019,33 @@ function planLoft(rings, asTheyStand, flagsByRing = []) {
 }
 
 /**
+ * Per neighbouring pair of a plan with every vertex counted, whether it already joins corner to
+ * corner. {@link Joint}'s `matched` cannot tell a corner from a point on a straight side: one of each
+ * can keep the walls flat enough to pass. So where both outlines have the same number of corners,
+ * every corner must sit at a station with one of the other's (`TODO/core-180`). Where the numbers
+ * differ some corner has to join a point on a side, and the drawn order says which.
+ *
+ * @param {readonly TwistedRing[]} rings Ascending Z.
+ * @param {LoftPlan} plan
+ * @param {readonly SideFlags[]} flagsByRing {@link onStraightSide} of each ring.
+ * @returns {boolean[]}
+ */
+function cornersMeet(rings, plan, flagsByRing) {
+  const cornerAt = rings.map(({ built }, level) => {
+    const flags = flagsByRing[level]
+    const first = built.indexOf(plan.started[level][0])
+    return plan.stations.map(({ vertexOf }) => vertexOf[level] >= 0 && !flags[(vertexOf[level] + first) % flags.length])
+  })
+  const corners = flagsByRing.map((flags) => flags.filter((along) => !along).length)
+  return plan.joints.map(
+    ({ matched }, index) =>
+      matched && (corners[index] !== corners[index + 1] || cornerAt[index].every((corner, at) => corner === cornerAt[index + 1][at]))
+  )
+}
+
+/**
  * The plan to build: matched on corners alone when that joins a pair corner to corner which
  * counting every vertex does not, and otherwise exactly the plan with every vertex counted.
- *
- * Outlines with equal numbers of points are always taken as they are (`TODO/core-172`).
  *
  * @param {readonly TwistedRing[]} rings Ascending Z.
  * @param {readonly boolean[]} asTheyStand {@link planLoft}'s.
@@ -1030,12 +1053,12 @@ function planLoft(rings, asTheyStand, flagsByRing = []) {
  */
 function chooseLoftPlan(rings, asTheyStand) {
   const plan = planLoft(rings, asTheyStand)
-  if (rings.every(({ built }) => built.length === rings[0].built.length)) return plan
   const flagsByRing = rings.map(({ untwisted }) => onStraightSide(untwisted))
   if (!flagsByRing.some((flags) => flags.includes(true))) return plan
   const onCorners = planLoft(rings, asTheyStand, flagsByRing)
-  const mends = onCorners.joints.some(({ shift }, index) => shift !== null && !plan.joints[index].matched)
-  const loses = onCorners.joints.some(({ matched }, index) => !matched && plan.joints[index].matched)
+  const meet = cornersMeet(rings, plan, flagsByRing)
+  const mends = onCorners.joints.some(({ shift }, index) => shift !== null && !meet[index])
+  const loses = onCorners.joints.some(({ matched }, index) => !matched && meet[index])
   return mends && !loses && onCorners.stations.length <= MAX_LOFT_POINTS ? onCorners : plan
 }
 

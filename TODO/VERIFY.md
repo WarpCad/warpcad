@@ -59,6 +59,18 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-180 — A Loft with equal point counts still cut corners past side points (2026-12-27 04:58 UTC)
+
+Driven on production builds of the old and new code, Chromium 1440x900, with a real mouse: 5 points over 5 drawn with
+**Line** and typed (20 x 10 to 16 x 6 mm, 6 mm tall) with the extra points on different sides, the same off centre and
+mirrored, a 30 degree Twist, and the two-airfoil wing. Nothing was opened in a slicer or printed.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The block has its true volume, also mirrored and twisted | OK | Before: 869.576 mm3 three times, 813.6 with Twist 30. After: 872 and 834.487. Orbited: the old block's side walls bend at a notch, the new one's are four flat faces. |
+| 2 | The exports are closed | OK | 8 files from the new build, STL and 3MF, read back with points rounded to 0.0001 mm: 0 open edges. |
+| 3 | The airfoil wing (`sketch-008`, `sketch-010`) is unchanged | OK | 150,822.097 mm3 and the same bounds on both builds; its STL reads back closed. No page errors on any drive. |
+
 ### core-179 — A twisted Linear extrude is bigger one way than the other (2026-12-27 03:00 UTC)
 
 Driven on production builds of the old and new code, Chromium 1440x900, with a real mouse: a 20 mm square at +30 and

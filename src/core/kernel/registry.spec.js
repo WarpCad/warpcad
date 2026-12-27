@@ -2025,6 +2025,10 @@ describe('primitive.sketch — a sketch is a primitive that always extrudes to a
     /** @type {Ring} */
     const five = [[-8, -3], [0, -3], [8, -3], [8, 3], [-8, 3]]
     /** @type {Ring} */
+    const fiveBelow = [[-10, -5], [10, -5], [10, 5], [0, 5], [-10, 5]]
+    /** @type {Ring} */
+    const fiveTop = [[-5, -10], [5, -10], [5, 2], [5, 10], [-5, 10]]
+    /** @type {Ring} */
     const top = [[-5, -10], [5, -10], [5, 10], [-5, 10]]
     /** @type {Ring} */
     const rhombus = [[-10, 0], [-5, -2.5], [0, -5], [10, 0], [0, 5]]
@@ -2036,6 +2040,9 @@ describe('primitive.sketch — a sketch is a primitive that always extrudes to a
       ['three slices, the point in the middle one', [base, five, top], 0, 872 + 972],
       ['more points than corners', [base, five], 32, 872],
       ['warped walls: to a rhombus with a point on one side', [base, rhombus], 0, 800],
+      // TODO/core-180: as many points on each slice, on different sides.
+      ['a point on each, on different sides', [fiveBelow, five], 0, 872],
+      ['a point on each of three slices, on different sides', [fiveBelow, five, fiveTop], 0, 872 + 972],
     ]
     it.each(rows)('%s: the exact volume, closed, and still closed after a cut and a union', async (_label, rings, resolution, exactMm3) => {
       const { makeWatertight, openEdgesOf } = await import('./watertight.js')

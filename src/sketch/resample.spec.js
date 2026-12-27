@@ -715,6 +715,135 @@ describe('loftRings looks past points on a straight side when it matches corners
   })
 })
 
+describe('loftRings looks past side points on slices of equal point counts too (TODO/core-180)', () => {
+  const roll = (ring, by) => [...ring.slice(by), ...ring.slice(0, by)]
+  const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
+  const ell = (w, h, t) => [[0, 0], [w, 0], [w, t], [t, t], [t, h], [0, h]]
+  const mirror = (ring) => ring.map(([x, y]) => [-x, y])
+  const turn = (ring, deg) => {
+    const r = (deg * Math.PI) / 180
+    return ring.map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)])
+  }
+  /** `ring` with points added `share` of the way along sides. @param {[number, number][]} extras side, share: ascending */
+  const withPoints = (ring, extras) =>
+    ring.flatMap((point, side) => {
+      const next = ring[(side + 1) % ring.length]
+      return [point, ...extras.filter(([at]) => at === side).map(([, t]) => [point[0] + (next[0] - point[0]) * t, point[1] + (next[1] - point[1]) * t])]
+    })
+  const loft = (outlines, resolution = 0) =>
+    loftRings(outlines.map((pointsMm, index) => ({ zMm: 6 * index, pointsMm })), resolution).map((ring) => ring.pointsMm)
+  const volume = (rings) => {
+    let total = 0
+    for (let index = 1; index < rings.length; index += 1) {
+      const [a, b] = [rings[index - 1], rings[index]]
+      const middle = a.map((point, i) => [(point[0] + b[i][0]) / 2, (point[1] + b[i][1]) / 2])
+      total += signedAreaMm2(a) + 4 * signedAreaMm2(middle) + signedAreaMm2(b)
+    }
+    return total
+  }
+  const expectKept = (rings, outlines, label = '') =>
+    outlines.forEach((outline, level) => {
+      for (const point of outline) expect(hasPoint(rings[level], point, 1e-12), `${label} ${level}: ${point}`).toBe(true)
+    })
+
+  it('5 points over 5, the extra ones on different sides: 872 mm³, nothing lost', () => {
+    const outlines = [withPoints(rect(20, 10), [[0, 0.5]]), withPoints(rect(16, 6), [[2, 0.5]])]
+    const rings = loft(outlines)
+    expect(volume(rings)).toBeCloseTo(872, 9)
+    expect(rings.map((ring) => ring.length)).toEqual([6, 6])
+    expectKept(rings, outlines)
+  })
+
+  it('whichever sides carry the points, from any first point, either way round, mirrored, and upside down', () => {
+    for (let below = 0; below < 4; below += 1) {
+      for (let above = 0; above < 4; above += 1) {
+        if (above === below) continue
+        for (const share of [0.02, 0.5, 0.81]) {
+          const lower = withPoints(rect(20, 10), [[below, 0.5]])
+          const upper = withPoints(rect(16, 6), [[above, share]])
+          for (let first = 0; first < 5; first += 1) {
+            for (const drawn of [roll(upper, first), roll(upper, first).reverse()]) {
+              for (const outlines of [[lower, drawn], [drawn, lower], [mirror(lower), mirror(drawn)]]) {
+                const label = `${below} ${above} ${share} ${first}`
+                const rings = loft(outlines)
+                expect(volume(rings), label).toBeCloseTo(872, 6)
+                expectKept(rings, outlines, label)
+              }
+            }
+          }
+        }
+      }
+    }
+  })
+
+  it('several points, spread unevenly over the sides: as without them', () => {
+    const trapezoid = [[-9, -5], [9, -5], [5, 5], [-4, 5]]
+    const triangle = [[0, 0], [20, 0], [5, 12]]
+    for (const [lower, upper, below, above] of [
+      [rect(20, 10), rect(16, 6), [[0, 0.3], [0, 0.6]], [[1, 0.5], [3, 0.5]]],
+      [rect(20, 10), rect(10, 20), [[0, 0.5], [1, 0.5], [2, 0.5]], [[3, 0.2], [3, 0.5], [3, 0.8]]],
+      [rect(20, 10), trapezoid, [[1, 0.5]], [[0, 0.5]]],
+      [ell(20, 30, 5), ell(30, 20, 8), [[0, 0.4], [5, 0.5]], [[1, 0.5], [2, 0.5]]],
+      [triangle, triangle.map(([x, y]) => [x / 2, y * 1.2]), [[0, 0.5]], [[2, 0.4]]],
+    ]) {
+      const outlines = [withPoints(lower, below), withPoints(upper, above)]
+      expect(outlines[0]).toHaveLength(outlines[1].length)
+      const rings = loft(outlines)
+      const label = JSON.stringify([lower, below, above])
+      expect(volume(rings), label).toBeCloseTo(volume(loft([lower, upper])), 6)
+      expectKept(rings, outlines, label)
+    }
+  })
+
+  it('three slices with the point on a different side of each', () => {
+    const outlines = [withPoints(rect(20, 10), [[0, 0.5]]), withPoints(rect(16, 6), [[1, 0.5]]), withPoints(rect(10, 20), [[2, 0.4]])]
+    const rings = loft(outlines)
+    expect(volume(rings)).toBeCloseTo(872 + 972, 6)
+    expectKept(rings, outlines)
+  })
+
+  it('also below a slice with another number of points', () => {
+    // In order, the upper point beside a corner takes the lower corner's place: 871.4, and flat
+    // enough to have passed for corner to corner.
+    const outlines = [withPoints(rect(20, 10), [[0, 0.5]]), withPoints(rect(16, 6), [[1, 0.02]]), [[8, 0], [0, 8], [-8, 0]]]
+    const rings = loft(outlines)
+    expect(volume(rings.slice(0, 2))).toBeCloseTo(872, 6)
+    expectKept(rings, outlines)
+  })
+
+  it('a slice’s Twist turns the same corners: 592 + 280 cos(twist)', () => {
+    const lower = withPoints(rect(20, 10), [[0, 0.5]])
+    const upper = withPoints(rect(16, 6), [[2, 0.5]])
+    for (const deg of [-90, -64.7, -20, 5, 45, 64.7, 90]) {
+      const [a, b] = loftRings([{ zMm: 0, pointsMm: lower }, { zMm: 6, pointsMm: turn(upper, deg), untwistedMm: upper }], 0)
+      expect(volume([a.pointsMm, b.pointsMm]), `${deg}`).toBeCloseTo(592 + 280 * Math.cos((deg * Math.PI) / 180), 6)
+    }
+  })
+
+  it('a repeated point beside the extra one changes nothing', () => {
+    const lower = withPoints(rect(20, 10), [[0, 0.5]])
+    const upper = withPoints(rect(16, 6), [[2, 0.5]])
+    expect(loft([lower, [...upper, upper[4]]])).toEqual(loft([lower, upper]))
+  })
+
+  it('points drawn on the same sides are still joined one to one', () => {
+    const lower = withPoints(rect(20, 10), [[0, 0.5], [1, 0.3]])
+    const upper = withPoints(rect(16, 6), [[0, 0.25], [1, 0.5]])
+    const rings = loft([lower, upper])
+    expect(rings.map((ring) => ring.length)).toEqual([6, 6])
+    expect(rings[1][rings[0].indexOf(rings[0].find((point) => point[0] === 0))]).toEqual([-4, -3])
+    expect(volume(rings)).toBeCloseTo(872, 9)
+  })
+
+  it('a point drawn under a corner the other outline has and this one lacks still goes to it', () => {
+    // A house over a rectangle with a point under the ridge: 5 corners and 4, so the point is meant.
+    const house = [[-10, -5], [10, -5], [10, 5], [0, 9], [-10, 5]]
+    const rings = loft([withPoints(rect(16, 6), [[2, 0.5]]), house])
+    expect(rings.map((ring) => ring.length)).toEqual([5, 5])
+    expect(rings[1][rings[0].findIndex((point) => point[0] === 0)]).toEqual([0, 9])
+  })
+})
+
 describe('loftRings matches corners before a slice’s Twist (TODO/core-173)', () => {
   const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
   const turn = (ring, deg) => {

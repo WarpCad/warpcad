@@ -1151,6 +1151,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-072` | Phone (390 px): the second Library drag does not register; `save-load-ui` fails on all three phone projects (at HEAD and earlier) | Finding | — | 1, 12; `ui-070` repro |
 | ✅ `core-064` | Subtract with a Pi's `hole1` consumes the Pi along with the plate; the tool part should survive so one Pi can drill several holes. Decided 2026-10-17 | Finding | — | 5, 10, 15 |
 | ✅ `core-063` | Repeat Apply copies a foreign step on the first part; decided 2026-10-17 to copy it and list it under *Not part of the repeat* | Finding | `core-061` | 10, 15 |
+| ✅ `core-180` | A Loft between outlines with the same number of points looks past points on straight sides: 5 over 5 with the extra points on different sides is 872 mm³ (was 869.576). Saved Lofts with such points can change size | S |
 | `ui-073` | Save to library on a repeat body saves its source part too, so the saved part rebuilds on drop. Decided 2026-10-17 | Finding | `core-061` | 22 |
 | `data-014` | Merge tie-break prefers the local step when two clocks tie. Decided 2026-10-17 | Finding | — | 1 (merge scenarios) |
 | ✅ `io-012` | On focus, warn "this file may have changed" in browsers with no file handle. Decided 2026-10-17 | Feature | — | 13 |
@@ -2141,5 +2142,6 @@ convention going forward.
 | `perf-016` | 2026-12-27 03:31 | about 4h30m from the claim at about 23:04 UTC to this row, much of it queued behind other lanes for the shared slot and the landing turn. Sonnet measured, fixed and landed it, much of the time queued behind other lanes for the shared slot. Filed `perf-018`. |
 | `ui-229` | 2026-12-27 04:03 | about 1h from the preflight at about 03:08 UTC to this row, much of it queued for the shared slot and the landing turn behind other lanes. Sonnet measured, fixed, drove and landed it. Filed `ui-237` and `ui-238`. |
 | `ai-093` | 2026-12-27 04:31 | about 11m from the claim at about 04:20 UTC to this row. Sonnet re-measured, fixed, drove the new and old descriptions with `claude -p`; the landing run followed. |
+| `core-180` | 2026-12-27 04:58 | about 50m from the claim at about 04:18 UTC to this row, part of it queued behind other lanes for the shared slot and the landing turn; the landing run still going. Opus measured, tested and built it; Sonnet drove, documented and landed it. Filed `core-195` and `core-196`. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
