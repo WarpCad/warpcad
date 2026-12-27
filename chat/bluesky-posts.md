@@ -6520,3 +6520,12 @@ Built with Claude Code.
 **Evidence:** covered before, tap on OK landed on the Assistant -> before and after drive with taps in emulated Chromium and WebKit at 820x1180 this session; new tablet specs failed before the change and pass on Chromium, Firefox and WebKit -> e2e/offline-strip.e2e.js runs this session; up to 1099 px -> ChatPanel.vue diff
 **Not checked:** a real tablet
 **To Add:** before and after screenshot at 820 x 1180
+
+## 2026-12-27T01:23:22Z — Plain words when Fillet meets a sloped wall (core-176)
+
+**Post:** WarpCad used to answer a Fillet on a sloped wall with things like "geometry is not closed at vertex -9.999999999999996". Now it says the walls slope or curve, and what to do about it. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** raw messages ("geometry is not closed at vertex", "0.00mm wide") -> probe run on the unchanged kernel, this session; new sentence and unchanged accepted shapes -> diff; way out works -> fillet.spec.js and a driven run at 390x844 and 1440x900, this session
+**To Add:** screenshot of the Fillet popover showing the new message on a phone

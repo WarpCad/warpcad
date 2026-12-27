@@ -90,6 +90,31 @@ A radius of 45 on a 40 mm cube is refused like this, and the cube is left as it 
 
 ![The Fillet popover showing the message for a radius of 45 on a 40 mm cube](./screenshots/fillet-error.png)
 
+## Walls that slope or curve
+
+Fillet and Chamfer need the walls next to the face to stand square to it, for at least as far back as the radius.
+Where they lean, curve or twist there (most Lofts, a cone, a sphere), the operation is refused and the shape is left
+alone. For a radius of 2 the popover reads:
+
+> Fillet needs walls square to the face for 2 mm back from it, but here they slope or curve: pick another face, or on
+> a Loft, add a slice with the same outline more than 2 mm past that end.
+
+**Pick another face** if the shape has one with square walls: a cylinder takes a Fillet on its Top and Bottom, not
+on its sides. **On a Loft,** give the end you want to round a short straight part. Try it on the
+[block with four slanted sides](sketch-mode.md), 20 × 10 mm at the bottom and 16 × 6 mm at Z 6:
+
+1. Select the block, click **Fillet**, leave **Face** at **Top (+Z)**, type **2** and press **Fillet**. It is refused.
+   Press **Cancel**.
+2. In the Inspector, press **Edit sketch**, open **Slices** and tap **＋ Slice**. Set the new slice's **Z** to `9`
+   and press Enter. That is 3 mm past the top, more than the 2 mm radius.
+3. With **Rectangle**, draw a third rectangle about the origin. Tap **Select**, tap its edge and set **Centre X** and
+   **Centre Y** to `0`, **Width** to `16` and **Height** to `6`, the same as the top slice.
+4. Tap **Done**. The block is now 9 mm tall, sloping for 6 mm and then straight for 3 mm.
+5. Click **Fillet**, type **2** and press **Fillet**. The top rim rounds off.
+
+The same works at the bottom, with the new slice below the lowest one. A radius can still be too large for the
+narrow part of the outline; then the message says so instead.
+
 ## What happens to the shape's size, in the Inspector
 
 Rounding or bevelling a rim removes material — a filleted or chamfered shape is

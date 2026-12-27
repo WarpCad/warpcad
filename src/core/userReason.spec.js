@@ -88,3 +88,13 @@ describe('plainRecordId (TODO/ui-129)', () => {
     expect(plainIdsIn('')).toBe('')
   })
 })
+
+describe('userReason on sloped or curved walls (TODO/core-176)', () => {
+  it('shows the sentence alone, without the op or the document wrapper', () => {
+    const sentence =
+      'Fillet needs walls square to the face for 3 mm back from it, but here they slope or curve: ' +
+      'pick another face, or on a Loft, add a slice with the same outline more than 3 mm past that end.'
+    expect(userReason(`document.append: modify.filletRim could not be applied — modify.filletRim: ${sentence}`)).toBe(sentence)
+    expect(userReason(`modify.filletRim: ${sentence}`)).toBe(sentence)
+  })
+})

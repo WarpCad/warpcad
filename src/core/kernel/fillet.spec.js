@@ -6,6 +6,8 @@ import modeling from '@jscad/modeling'
 import chamferErrorProject from '../../../examples/chamfer error.ndjson?raw'
 
 import { alignInsetContours, chamferRim, filletRim, RIM_ORIENTATIONS } from './fillet.js'
+import { buildLoft } from './loft.js'
+import { loftRings } from '../../sketch/resample.js'
 
 // Heavy kernel/library work: slow-but-correct under full-suite load, so a file-level budget (TODO/testing-004).
 vi.setConfig({ testTimeout: 30_000 })
@@ -178,7 +180,7 @@ describe('rim ops reject what they cannot model, rather than returning wrong geo
       cube20(),
       transforms.translate([0, 0, 10], primitives.sphere({ radius: 6, segments: 32 }))
     )
-    expect(() => filletRim({ radius: 3 }, domed)).toThrow(/not prismatic/)
+    expect(() => filletRim({ radius: 3 }, domed)).toThrow(/walls square to the face/)
   })
 
   it('refuses a radius the cross-section cannot absorb, in both profiles', () => {
@@ -591,3 +593,82 @@ function unmatchedEdges(geometry) {
   for (const count of counts.values()) if (count !== 2) unmatched += 1
   return unmatched
 }
+
+describe('rim ops name sloped or curved walls in plain words (TODO/core-176)', () => {
+  /** @typedef {[number, number][]} Ring */
+  /** @param {number} width @param {number} height @returns {Ring} */
+  const block = (width, height) => [[-width / 2, -height / 2], [width / 2, -height / 2], [width / 2, height / 2], [-width / 2, height / 2]]
+  /** @param {number} width @param {number} height @returns {Ring} */
+  const rhombus = (width, height) => [[width / 2, 0], [0, height / 2], [-width / 2, 0], [0, -height / 2]]
+  /** @param {Ring} ring @param {number} deg @returns {Ring} */
+  const turned = (ring, deg) => {
+    const [cos, sin] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)]
+    return ring.map(([x, y]) => [x * cos - y * sin, x * sin + y * cos])
+  }
+  /** @param {Ring[]} rings @param {number[]} [heights] */
+  const loft = (rings, heights) => buildLoft(loftRings(rings.map((pointsMm, index) => ({ zMm: heights?.[index] ?? 6 * index, pointsMm })), 0))
+  const ops = /** @type {const} */ ([['Fillet', filletRim], ['Chamfer', chamferRim]])
+  /** @param {string} name @param {number} radius */
+  const sentence = (name, radius) =>
+    `modify.${name.toLowerCase()}Rim: ${name} needs walls square to the face for ${radius} mm back from it, but here they slope or curve: ` +
+    `pick another face, or on a Loft, add a slice with the same outline more than ${radius} mm past that end.`
+  /** @param {() => unknown} run */
+  const messageOf = (run) => {
+    try {
+      run()
+    } catch (error) {
+      return /** @type {Error} */ (error).message
+    }
+    return 'accepted'
+  }
+
+  const curved = [block(20, 10), rhombus(20, 10), block(20, 10)]
+  // Each row used to say something else: the label is what it was.
+  it.each([
+    ['not prismatic: rectangle, rhombus, rectangle', curved, 'z+', 0.2],
+    ['not prismatic: the same, bottom', curved, 'z-', 0.5],
+    ['not prismatic: tapered flat walls', [block(20, 10), block(16, 6)], 'z+', 2],
+    ['vertex count changes', curved, 'z+', 0.02],
+    ['a raw kernel error on open geometry', [block(20, 10), rhombus(20, 10)], 'z+', 0.2],
+    ['a raw kernel error on three points', curved, 'z-', 0.02],
+    ['a raw kernel error: a square twisted 5 degrees', [block(20, 20), turned(block(20, 20), 5)], 'z+', 1],
+    ['a wall 0.00mm wide', [block(20, 20), rhombus(20, 20)], 'z+', 0.02],
+    ['a sliver of a wall 0.12mm wide', [block(20, 10), [[-10, -5], [10, -5], [5, 5], [-5, 5]]], 'y-', 0.2],
+    ['a raw kernel error: walls sloped by a hair', [block(4, 4), block(3.99, 3.99)], 'z+', 2.2],
+    ['a 0.05mm radius called wider than the section', [Array.from({ length: 64 }, (_, i) => [10 * Math.cos((Math.PI * i) / 32), 10 * Math.sin((Math.PI * i) / 32)]), block(14, 14)], 'z+', 0.05],
+    ['slices do not correspond', [block(20, 10), [[-10, -5], [10, -5], [5, 5], [-5, 5]]], 'z+', 0.02],
+  ])('%s', (_was, rings, orientation, radius) => {
+    const solid = loft(/** @type {Ring[]} */ (rings))
+    for (const [name, op] of ops) {
+      expect(messageOf(() => op({ radius, orientation, segments: 32 }, solid))).toBe(sentence(name, radius))
+    }
+  })
+
+  it.each([
+    ['rectangle, rhombus, rectangle', curved, [0, 6, 12]],
+    ['a square twisted 25 degrees', [block(20, 20), turned(block(20, 20), 25)], [0, 6]],
+    ['a tapered block', [block(20, 14), block(16, 10)], [0, 6]],
+  ])('%s: the way out works, a slice with the end outline past that end', (_label, rings, heights) => {
+    const list = /** @type {Ring[]} */ (rings)
+    const last = heights[heights.length - 1]
+    const above = loft([...list, list[list.length - 1]], [...heights, last + 3.5])
+    const below = loft([list[0], ...list], [-3.5, ...heights])
+    for (const [, op] of ops) {
+      expect(messageOf(() => op({ radius: 3, orientation: 'z+', segments: 32 }, above))).toBe('accepted')
+      expect(messageOf(() => op({ radius: 3, orientation: 'z-', segments: 32 }, below))).toBe('accepted')
+    }
+  })
+
+  it('keeps the message that names the real cause', () => {
+    // Too big for the part, on curved walls.
+    expect(() => filletRim({ radius: 12 }, loft(curved))).toThrow(/narrower than the solid's 12mm extent/)
+    // Too big for the cross-section itself: half the 6 mm top is 3 mm, and half a 6 mm tall side is too.
+    const narrow = loft([block(20, 10), block(16, 6), block(16, 6)], [0, 6, 9.5])
+    expect(() => filletRim({ radius: 3 }, narrow)).toThrow(/wider than the cross-section/)
+    const twisted = loft([block(20, 20), turned(block(20, 20), 90)])
+    expect(() => filletRim({ radius: 3, orientation: 'x+' }, twisted)).toThrow(/wider than the cross-section/)
+    // A step inside the band, every wall upright.
+    const stepped = booleans.union(cube20(), primitives.cuboid({ size: [6, 6, 2], center: [0, 0, 11] }))
+    expect(() => filletRim({ radius: 3 }, stepped)).toThrow(/not prismatic/)
+  })
+})

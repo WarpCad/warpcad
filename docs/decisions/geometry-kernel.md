@@ -390,7 +390,7 @@ Limits and measurements:
   10,108 polygons, a cut from 127 to 319 ms and a union from 116 to 240 ms. Building time did not change measurably.
 - In 1,800 random concave Lofts the middle point never created crossing walls, and removed 21 of the 35 that had them.
 - A rim Fillet on a rectangle-to-rhombus-to-rectangle Loft was accepted at 0.2 and 0.5 mm only because of how the
-  diagonal leaned; it is now refused as "not prismatic". Rim Fillet already refused almost every warped Loft.
+  diagonal leaned; it is now refused, today as walls that "slope or curve" (`TODO/core-176`). Rim Fillet already refused almost every warped Loft.
 
 ## Loft corner matching (`core-168`, `core-172`, `core-173`, 2026-12-26)
 

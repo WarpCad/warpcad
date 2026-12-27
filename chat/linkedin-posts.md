@@ -9444,3 +9444,16 @@ Built with Claude Code.
 **Evidence:** covered before, tap on OK landed on the Assistant -> before and after drive with taps in emulated Chromium and WebKit at 820x1180 this session; new tablet specs failed before the change and pass on Chromium, Firefox and WebKit -> e2e/offline-strip.e2e.js runs this session; up to 1099 px -> ChatPanel.vue diff
 **Not checked:** a real tablet
 **To Add:** before and after screenshot at 820 x 1180
+
+## 2026-12-27T01:23:22Z — Plain words when Fillet meets a sloped wall (core-176)
+
+**Post:** A refusal is only useful if you can act on it. In WarpCad, rounding the rim of a shape with sloped walls was refused correctly, but in kernel language: "the solid is not prismatic", or even "geometry is not closed at vertex -9.999999999999996, 0.1666666666666643".
+
+The geometry did not change. When the operation fails and a sloped or curved surface sits inside the radius, the popover now says the walls are not square to the face, and names a way forward: pick another face, or on a lofted shape, add one more slice with the same outline past that end. Real radius limits, such as a wall that is too thin, keep their own message.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** raw messages ("geometry is not closed at vertex", "0.00mm wide") -> probe run on the unchanged kernel, this session; new sentence and unchanged accepted shapes -> diff; way out works -> fillet.spec.js and a driven run at 390x844 and 1440x900, this session
+**To Add:** screenshot of the Fillet popover showing the new message on a phone

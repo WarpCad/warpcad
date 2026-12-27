@@ -3178,6 +3178,7 @@ reopens with the result intact, and **Edit sketch** on a fresh tube still opens 
 outlines after a reload. Step 10 works with no modifier key; at 390 px the toolbar clears
 the orientation gizmo (finding #2) and nothing pops up over the drawing plane (finding #3).
 
+**Last run**: 2026-12-27 00:41 UTC (`core-176`, lane a3, landing tree; spec for the draw and extrude steps, plus a hand drive) — **PASS**: `sketch-primitive.e2e.js` green in the landing run (pair `chromium-phone` + `webkit-laptop`, and the dev suite). Also driven with real input on the production build, WebKit 390x844 (touch) and Chromium 1440x900: a two-slice Loft drawn, Fillet and Chamfer refused in plain words, **Edit sketch**, a third slice added, Fillet accepted (1160 to 1119.9 mm³). Steps 4 to 9 (tube, Hole, Subtract, reload) not driven by hand.
 **Last run**: 2026-12-26 16:39 UTC (`core-173`, lane a2, landing tree; spec, not hand-driven) — **PASS (by spec)**: `e2e/sketch-primitive.e2e.js`, which includes the new twisted Loft case, green in the landing run (pair `chromium-tablet` + `webkit-laptop`, and the dev suite).
 **Last run**: 2026-12-26 15:03 UTC (`core-172`, lane a2, landing tree; spec, not hand-driven) — **PASS (by spec)**: `e2e/sketch-primitive.e2e.js`, which includes the new five-point Loft case, green in the landing run (pair `firefox-laptop` + `webkit-phone`, and the dev suite).
 

@@ -52,6 +52,10 @@ export function userReason(message) {
     return `A ${plainNumber(fillet[1])} mm radius is too large for this ${plainNumber(fillet[2])} mm part. Use a radius smaller than ${plainNumber(fillet[2])} mm.`
   }
 
+  // Sloped or curved walls under a fillet or chamfer: already a sentence, shown without its prefix.
+  const sloped = /^[\w.]+: ((?:Fillet|Chamfer) needs walls square to the face .+)$/.exec(core)
+  if (sloped) return sloped[1]
+
   // A size field that must be more than zero.
   const positive = /^[\w.]+: ([\w[\]]+) must be a positive number of millimetres, got .*$/.exec(core)
   if (positive) return `${labelOfParam(positive[1])} must be more than 0 mm.`

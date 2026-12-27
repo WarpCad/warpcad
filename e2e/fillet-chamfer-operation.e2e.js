@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { expectMemberDisabled, expectMemberEnabled, expectMemberPresent, expectMemberTitle, opsMember } from './support/opsMember.js'
 
 /**
@@ -37,6 +39,8 @@ import { expectMemberDisabled, expectMemberEnabled, expectMemberPresent, expectM
  * actually did something. That is what every "did the rim visibly change"
  * assertion below checks instead.
  */
+
+const SNAPSHOT_DIR = join(process.cwd(), 'test-results', 'fillet-snapshots')
 
 /**
  * Open the Library if this viewport keeps it behind a tab.
@@ -301,6 +305,73 @@ test('a radius the kernel rejects (>= the solid\'s own extent) surfaces visibly 
   // Cancel still works after a failed commit.
   await page.getByTestId('fillet-chamfer-cancel').click()
   await expect(page.getByTestId('fillet-chamfer-popover')).toHaveCount(0)
+})
+
+/**
+ * Add a Loft of rectangles about the origin through the document, and select it.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} id
+ * @param {[number, number, number][]} slices `[zMm, widthMm, depthMm]`, bottom first.
+ */
+async function addAndSelectLoft(page, id, slices) {
+  await page.evaluate(
+    async ({ id, slices }) => {
+      const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      const params = {
+        slices: slices.map(([zMm, w, d], index) => ({
+          id: `s${index}`,
+          zMm,
+          profiles: [{ id: `p${index}`, kind: 'polyline', role: 'solid', closed: true, pointsMm: [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]] }],
+        })),
+        extrusion: { method: 'loft', resolution: 0 },
+      }
+      useDocumentStore().append({ id, op: 'primitive.sketch', name: 'Loft', params }, { origin: 'local' })
+      useSelectionStore().select(id)
+    },
+    { id, slices },
+  )
+}
+
+test('a Loft with sloped walls is refused in plain words, and the way out it names works (TODO/core-176)', async ({ page }, info) => {
+  await addAndSelectLoft(page, 'loft-1', [[0, 20, 10], [6, 16, 6]])
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+
+  for (const op of ['fillet', 'chamfer']) {
+    const name = op === 'fillet' ? 'Fillet' : 'Chamfer'
+    await (await opsMember(page, `operation-${op}`)).click()
+    await page.getByTestId('fillet-chamfer-radius').fill('2')
+    await page.getByTestId('fillet-chamfer-commit').click()
+    const error = page.getByTestId('fillet-chamfer-error')
+    await expect(error).toHaveText(
+      `${name} needs walls square to the face for 2 mm back from it, but here they slope or curve: ` +
+        'pick another face, or on a Loft, add a slice with the same outline more than 2 mm past that end.',
+    )
+    // Readable: the whole sentence, the popover and its buttons are on screen, with no sideways scroll.
+    await expect(error).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('fillet-chamfer-commit')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('fillet-chamfer-cancel')).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
+    mkdirSync(SNAPSHOT_DIR, { recursive: true })
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-${op}-sloped.png`) })
+    await page.getByTestId('fillet-chamfer-cancel').click()
+  }
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  expect((await sceneBodies(page))[0].op).toBe('primitive.sketch')
+
+  // The way out: one more slice with the end outline, 3 mm past the top.
+  await page.getByTestId('viewport').press('Delete')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '0')
+  await addAndSelectLoft(page, 'loft-2', [[0, 20, 10], [6, 16, 6], [9, 16, 6]])
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  // 872 for the sloped 6 mm, then 16 x 6 x 3.
+  await expect.poll(async () => (await sceneBodies(page))[0].volumeMm3).toBeCloseTo(1160, 1)
+  await (await opsMember(page, 'operation-fillet')).click()
+  await page.getByTestId('fillet-chamfer-radius').fill('2')
+  await page.getByTestId('fillet-chamfer-commit').click()
+  await expect(page.getByTestId('fillet-chamfer-popover')).toHaveCount(0)
+  await expect.poll(async () => (await sceneBodies(page))[0].volumeMm3).toBeLessThan(1159)
 })
 
 test('the popover stays on-screen and reachable at every reference viewport — no horizontal page scroll', async ({

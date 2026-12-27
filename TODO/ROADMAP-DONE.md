@@ -887,6 +887,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-232` | A new answer in the Analyse panel (a result, a Lighten preview, a refusal, Stopped) comes into view at the panel’s top; an edit, a stale result or typing does not move it, and the panel comes back as it was left. Filed `ui-234`. [`done/ui-232`](done/ui-232-a-new-analyse-result-arrives-below-the-fold.md) | Finding | `ui-225` ✅ | 38, 40 |
 | ✅ `ui-227` | On a phone the Analyse panel steps aside while the Library's sheet is open, and comes back as it was left when the sheet closes. Filed `ui-235`. [`done/ui-227`](done/ui-227-phone-library-sheet-opens-under-the-analyse-panel.md) | Finding | `ui-226` ✅ | 40 |
 | ✅ `ui-228` | From 641 to 1099 px the Assistant's sheet stands on the offline or update strip instead of over **OK**, **Reload** and **Later**. Filed `ui-236`. [`done/ui-228`](done/ui-228-tablet-assistant-sheet-covers-the-offline-and-update-strip.md) | S |
+| ✅ `core-176` | A Fillet or Chamfer on sloped or curved walls is refused with one sentence that names the cause and a way out, in place of kernel text. Filed `core-187` and `core-188`. [`done/core-176`](done/core-176-plain-refusal-for-fillet-on-warped-walls.md) | Finding | `core-171` ✅ | 9 |
 | ✅ `core-173` | A slice's Twist turns a Loft by the angle typed instead of slipping to the next corner past about 30 to 65 degrees; saved twisted Lofts change shape, and where the straight walls would cross (mostly past 130 degrees) corners are joined as before. Filed `ui-230`, `core-183` and `ai-093`. [`done/core-173`](done/core-173-loft-twist-slips-to-the-next-corner.md) | Finding | `core-168` ✅ | 9, 17, 38 |
 | ✅ `core-172` | When a Loft's slices have different numbers of points, a point in the middle of a straight side no longer counts as a corner, so a 5-point 16 × 6 over 20 × 10 mm builds 872 mm³ (was 869.6, and 867.2 in v1.36.0). Equal point counts are built as before | M |
 | ✅ `core-171` | Curved Loft walls are built with the smooth surface's volume: one point at the middle of each warped wall and four triangles, the same whichever way the Loft twists | S |
@@ -2127,5 +2128,6 @@ convention going forward.
 | `ui-232` | 2026-12-26 23:05 | about 1h55m from claim at 21:12 UTC to this row, more than half of it queued behind other lanes’ test and build runs. Sonnet built, drove and landed it. |
 | `ui-227` | 2026-12-26 23:23 | about 1h20m from claim at 22:06 UTC to this row, more than half of it queued behind other lanes' test and build runs. Sonnet built, drove and landed it. |
 | `ui-228` | 2026-12-27 00:20 | about 1h from claim at 23:22 UTC to this row, more than half of it queued behind other lanes' test and build runs. Sonnet built, drove and landed it. |
+| `core-176` | 2026-12-27 00:41 | about 20m from claim at 00:21 UTC to this row, plus about an hour of landing runs queued behind lane a1. Sonnet built, drove and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

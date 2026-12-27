@@ -726,6 +726,47 @@ function sidesInBaseOrder(base, contours, op) {
 }
 
 /**
+ * A surface tilted by less than this (the Z part of its unit normal) counts as upright.
+ */
+const UPRIGHT_NZ = 1e-6
+
+/**
+ * Whether a sloped or curved surface reaches into the rim band: a wall leaning, curving or
+ * twisting away from square to the face (`TODO/core-176`). A flat floor or shoulder is a
+ * step, not a slope, and does not count.
+ *
+ * @param {Geom3} solid In the canonical +Z frame.
+ * @param {number} cutZ Millimetres.
+ * @param {number} faceZ Millimetres.
+ * @returns {boolean}
+ */
+function slopesInBand(solid, cutZ, faceZ) {
+  return geometries.geom3.toPolygons(solid).some((polygon) => {
+    const zs = polygon.vertices.map((vertex) => vertex[2])
+    if (Math.max(...zs) <= cutZ + SECTION_EPSILON_MM || Math.min(...zs) >= faceZ - SECTION_EPSILON_MM) return false
+    const tilt = Math.abs(geometries.poly3.plane(polygon)[2])
+    return tilt > UPRIGHT_NZ && tilt < 1 - 1e-6
+  })
+}
+
+/**
+ * Whether a failed sweep already names a real limit on the radius, which stands whatever the
+ * walls do. A named wall or gap, a closing hole or a collapsing island is one. "Wider than
+ * the cross-section" is one only when twice the radius really does span the part across this
+ * face: on sloped walls the projection leaves slivers that report the same at any radius, as
+ * "a wall of this face" does.
+ *
+ * @param {string} message
+ * @param {number} radius Signed.
+ * @param {[[number, number, number], [number, number, number]]} bounds Canonical +Z frame.
+ * @returns {boolean}
+ */
+function namesTheRadius(message, radius, [min, max]) {
+  if (/the (wall|gap) between |flare closes a hole|collapses an island/.test(message)) return true
+  return message.includes('wider than the cross-section') && 2 * bandOf(radius) >= Math.min(max[0] - min[0], max[1] - min[1])
+}
+
+/**
  * The shared rim sweep. `profile` maps a normalised position across the band to the
  * inset distance and the height above the cut plane, both in millimetres.
  *
@@ -746,6 +787,39 @@ function sweepRim({ solid, radius, orientation, slices, profile, op }) {
   const r = requireRadius(radius, bounds[1][2] - bounds[0][2], op)
   const cutZ = faceZ - bandOf(r)
 
+  try {
+    return fromZ(sweepBand({ canonical, bounds, r, cutZ, slices, profile, op }))
+  } catch (error) {
+    // Only the words change, and only after the sweep has already failed: what a sloped
+    // wall's cross-section trips over (a changing area, slivers, open outlines) says
+    // nothing a person can act on (`TODO/core-176`).
+    const message = error instanceof Error ? error.message : String(error)
+    if (namesTheRadius(message, r, bounds) || !slopesInBand(canonical, cutZ, faceZ)) throw error
+    const name = op === 'modify.filletRim' ? 'Fillet' : 'Chamfer'
+    const size = bandOf(r)
+    throw new Error(
+      `${op}: ${name} needs walls square to the face for ${size} mm back from it, but here they slope or curve: ` +
+        `pick another face, or on a Loft, add a slice with the same outline more than ${size} mm past that end.`,
+      { cause: error }
+    )
+  }
+}
+
+/**
+ * {@link sweepRim}'s work, in the canonical +Z frame.
+ *
+ * @param {object} args
+ * @param {Geom3} args.canonical
+ * @param {[[number, number, number], [number, number, number]]} args.bounds
+ * @param {number} args.r Signed radius.
+ * @param {number} args.cutZ Millimetres.
+ * @param {number} args.slices
+ * @param {(p: number, radius: number) => { inset: number, rise: number }} args.profile
+ * @param {string} args.op
+ * @returns {Geom3}
+ */
+function sweepBand({ canonical, bounds, r, cutZ, slices, profile, op }) {
+  const faceZ = bounds[1][2]
   const remainder = booleans.intersect(canonical, slabOver(bounds, bounds[0][2] - 1, cutZ))
   const base = snapSectionToSolid(sectionAt(canonical, bounds, cutZ), remainder, cutZ)
   assertPrismaticBand(base, sectionAt(canonical, bounds, faceZ), op)
@@ -803,7 +877,7 @@ function sweepRim({ solid, radius, orientation, slices, profile, op }) {
     base
   )
 
-  return fromZ(booleans.union(remainder, loft))
+  return booleans.union(remainder, loft)
 }
 
 /**
