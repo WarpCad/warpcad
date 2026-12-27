@@ -14,6 +14,7 @@
 import { Mesh } from 'three'
 import { toGeom3 } from '../core/kernel/index.js'
 import { unpackGeometry } from '../core/kernel/transport.js'
+import { twistNotes } from '../sketch/profile.js'
 import { createGhostMaterial, geom3ToBufferGeometry } from './mesh.js'
 
 /**
@@ -25,6 +26,7 @@ import { createGhostMaterial, geom3ToBufferGeometry } from './mesh.js'
  * @property {string} doneProblem
  * @property {string} previewStatus
  * @property {string} previewError
+ * @property {Record<string, import('../sketch/profile.js').TwistNote>} previewTwistNotes
  * @property {readonly number[]} frame
  */
 
@@ -81,6 +83,7 @@ export function createSketchPreview(deps) {
       // to preview, and the toolbar already says why.
       clearSketchPreview()
       sketchEditor.previewStatus = 'idle'
+      sketchEditor.previewTwistNotes = {}
       scheduleRender()
       return
     }
@@ -94,12 +97,14 @@ export function createSketchPreview(deps) {
         if (result.error || !result.geometry) {
           sketchEditor.previewStatus = 'error'
           sketchEditor.previewError = result.error ?? 'This sketch could not be built'
+          sketchEditor.previewTwistNotes = {}
           clearSketchPreview()
           scheduleRender()
           return
         }
         sketchEditor.previewStatus = 'ok'
         sketchEditor.previewError = ''
+        sketchEditor.previewTwistNotes = twistNotes(draft.slices, result.unfollowedTwists)
         const buffer = geom3ToBufferGeometry(toGeom3(/** @type {any} */ (unpackGeometry(result.geometry))))
         const scene = deps.scene()
         if (!scene || !sketchPreviewMaterial) {
@@ -122,6 +127,7 @@ export function createSketchPreview(deps) {
       })
       .catch(() => {
         sketchEditor.previewStatus = 'idle'
+        sketchEditor.previewTwistNotes = {}
       })
   }
 

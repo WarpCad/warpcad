@@ -6631,3 +6631,15 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** on every request the host added a socket close listener (diff of mcp/liveHttp.js, this commit); 11 listeners and the MaxListenersExceededWarning: preview-server run this session, old file; 14 calls on one session: one warning before, none after: same run
 **To Add:** none
+
+## [2026-12-27T08:33:38Z] — A Twist that says when it is too much
+
+**Post:** A WarpCad Loft twisted too far between two slices joined other corners and said nothing. A 150 degree Twist looked like 30 the other way. The Slices card now says so, and what Twist to give a slice in between. #CAD #OpenSource
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** fallback and row text: diff; 150 degree example: TODO/done/ui-230; 479 of 482 and 663 of 748: a measuring script this session; unchanged solids: same ring lists for 1,500 random Lofts, this session
+**Not checked:** no phone or tablet hardware; no screen reader; nothing printed
+**To Add:** a screenshot of the Slices card

@@ -857,6 +857,26 @@ function sketchSliceGeom2(slice, policy) {
 }
 
 /**
+ * Two neighbouring slices of a Loft, by id, whose Twist could not be followed.
+ *
+ * @typedef {{ lowerId: string, upperId: string }} UnfollowedTwist
+ */
+
+/** @type {WeakMap<object, UnfollowedTwist[]>} */
+const unfollowedTwists = new WeakMap()
+
+/**
+ * The pairs of slices a built Loft joined without following their Twist (`TODO/ui-230`), noted
+ * while it was built, so nothing is matched twice.
+ *
+ * @param {object} geometry What `primitive.sketch` built.
+ * @returns {UnfollowedTwist[] | undefined} `undefined` when there is none.
+ */
+export function unfollowedTwistsOf(geometry) {
+  return unfollowedTwists.get(geometry)
+}
+
+/**
  * Build a sketch body.
  *
  * @param {Record<string, any>} params
@@ -879,6 +899,8 @@ function buildSketch(params, policy) {
 
   /** @type {Geom3} */
   let solid
+  /** @type {UnfollowedTwist[] | undefined} */
+  let unfollowed
   if (method === 'linear') {
     // A twist takes the gear path (`twistedExtrude`): steps derived from the design's
     // resolution, an explicit count checked against the floor (TODO/core-083). Twist steps
@@ -933,6 +955,7 @@ function buildSketch(params, policy) {
   } else {
     // Loft: one Solid outline per slice (sketchProblem enforced it), resampled so
     // `buildLoft` can wall them by vertex index.
+    const byHeight = [...params.slices].sort((a, b) => a.zMm - b.zMm)
     solid = buildLoft(
       loftRings(
         params.slices.map((/** @type {import('../../sketch/profile.js').Slice} */ slice) => ({
@@ -941,7 +964,10 @@ function buildSketch(params, policy) {
           // Corners are matched before the Twist, so typing one never joins the wrong ones.
           ...(slice.rotateDeg ? { untwistedMm: sketchSliceRegion({ ...slice, rotateDeg: 0 }, policy).solids[0] } : {}),
         })),
-        options.resolution
+        options.resolution,
+        (lower) => {
+          unfollowed = lower.map((index) => ({ lowerId: byHeight[index].id, upperId: byHeight[index + 1].id }))
+        }
       )
     )
   }
@@ -950,7 +976,9 @@ function buildSketch(params, policy) {
   // Loft's rings already sit at their own Z.
   const lift = method === 'loft' ? 0 : first.zMm
   const center = params.center ?? [0, 0, 0]
-  return transforms.translate([center[0], center[1], center[2] + lift], solid)
+  const placed = transforms.translate([center[0], center[1], center[2] + lift], solid)
+  if (unfollowed) unfollowedTwists.set(placed, unfollowed)
+  return placed
 }
 
 // ## The gear profile (TODO/core-041, `docs/decisions/gears.md` Decisions 3-4)

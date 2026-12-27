@@ -31,6 +31,7 @@ import {
   sketchProblem,
   sliceProblem,
   toPointsMm,
+  twistNotes,
   validateSketchParams,
   MAX_HELICAL_SLICES,
   withMethod,
@@ -624,5 +625,20 @@ describe('a helical sketch\'s turns ceiling (TODO/core-132)', () => {
   it('keeps zero and negative turns refused', () => {
     expect(validateSketchParams(helical({ turns: 0 }))).toBe('extrusion.turns must be greater than 0')
     expect(validateSketchParams(helical({ turns: -3 }))).toBe('extrusion.turns must be greater than 0')
+  })
+})
+
+describe('twistNotes (TODO/ui-230): what the Slices card says for a Twist that could not be followed', () => {
+  const at = (id, rotateDeg) => ({ id, zMm: 0, profiles: [], ...(rotateDeg ? { rotateDeg } : {}) })
+
+  it('is keyed by the upper slice, names the lower one by its row, and offers the Twist halfway', () => {
+    const slices = [at('s1', 30), at('s3'), at('s2', 180)]
+    expect(twistNotes(slices, [{ lowerId: 's1', upperId: 's2' }])).toEqual({ s2: { fromRow: 1, halfwayDeg: 105 } })
+    expect(twistNotes([at('a'), at('b', -150.6)], [{ lowerId: 'a', upperId: 'b' }])).toEqual({ b: { fromRow: 1, halfwayDeg: -75.3 } })
+  })
+
+  it('says nothing about a pair with no turn between them, or with no report', () => {
+    expect(twistNotes([at('a', 40), at('b', 400)], [{ lowerId: 'a', upperId: 'b' }])).toEqual({})
+    expect(twistNotes([at('a'), at('b', 150)], undefined)).toEqual({})
   })
 })

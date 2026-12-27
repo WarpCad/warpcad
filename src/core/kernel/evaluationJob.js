@@ -31,6 +31,7 @@ import { cachedCombinedOf, combine, createGroup, isGroup, toGeom3 } from './grou
 import { evaluate, evaluateOp, policyFor, PREBUILT_BOOLEAN_OPS } from './index.js'
 import { measureGeometry } from './measure.js'
 import { hitsBetween, overlapsAmong, packOverlapReport } from './overlap.js'
+import { unfollowedTwistsOf } from './registry.js'
 import { thinSkinMm } from './skin.js'
 import { previewSplitFace } from './split.js'
 import { exactTiltCheck, prepareTiltIn, quickTiltHits, releaseTiltPreparation, sampleTiltHits } from './tilt.js'
@@ -84,6 +85,8 @@ import { packGeometry, transferablesOf, unpackGeometry } from './transport.js'
  * @property {'build'} kind
  * @property {PackedGeometry} [geometry] Present when the op built.
  * @property {string} [error] The kernel's reason when it did not.
+ * @property {import('./registry.js').UnfollowedTwist[]} [unfollowedTwists] A Loft's pairs of slices
+ *   whose Twist was too large to follow (`TODO/ui-230`).
  */
 
 /**
@@ -358,7 +361,8 @@ export function runEvaluationJob(job, cache, bodies) {
   if (job?.kind === 'build') {
     try {
       const geometry = evaluateOp(job.op, job.params, { policy: policyFor(job.resolution) })
-      return { kind: 'build', geometry: packGeometry(/** @type {any} */ (geometry)) }
+      const unfollowedTwists = unfollowedTwistsOf(geometry)
+      return { kind: 'build', geometry: packGeometry(/** @type {any} */ (geometry)), ...(unfollowedTwists ? { unfollowedTwists } : {}) }
     } catch (error) {
       return { kind: 'build', error: error instanceof Error ? error.message : String(error) }
     }

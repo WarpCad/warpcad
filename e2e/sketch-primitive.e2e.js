@@ -540,6 +540,64 @@ test('Loft turns by the Twist typed instead of slipping to the next corner: 64.6
   }
 })
 
+test('the Slices card says when a Twist is too large to follow, and its advice clears it (TODO/ui-230)', async ({ page }, info) => {
+  await openNewSketch(page)
+  await drawExactRect(page, 20, 10)
+  await page.getByTestId('sketch-slices-toggle').click()
+  await page.getByTestId('sketch-slice-add').click()
+  await expect(page.getByTestId('sketch-slice-row-1')).toHaveAttribute('data-active', 'true')
+  const z = page.getByTestId('sketch-slice-z-1')
+  await z.fill('6')
+  await z.press('Enter')
+  await page.getByTestId('sketch-slices-toggle').click()
+  await drawExactRect(page, 16, 6)
+  await extrude(page, 'loft')
+  await page.getByTestId('sketch-slices-toggle').click()
+
+  const note = (/** @type {number} */ row) => page.getByTestId(`sketch-slice-twist-note-${row}`)
+  const twist = async (/** @type {number} */ row, /** @type {string} */ degrees) => {
+    const field = page.getByTestId(`sketch-slice-twist-${row}`)
+    await field.fill(degrees)
+    await field.press('Enter')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-preview', 'ok')
+  }
+  const said = (/** @type {number} */ from, /** @type {number} */ halfway) =>
+    `Too much twist from Slice ${from} to follow, so other corners are joined. Bring the two Twists closer, or add a slice in between with Twist ${halfway}°.`
+
+  await twist(1, '90')
+  await expect(note(1)).toHaveText('')
+  await twist(1, '150')
+  await expect(note(1)).toHaveText(said(1, 75))
+  await expect(note(0)).toHaveText('')
+  await expect(note(1)).toHaveAttribute('role', 'status')
+  await expect(page.getByTestId('sketch-slice-twist-1')).toHaveAccessibleDescription(said(1, 75))
+  await expect(page.getByTestId('sketch-done')).toBeEnabled()
+  // The words stay inside the card, at phone width too.
+  expect(await note(1).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+  await note(1).scrollIntoViewIfNeeded()
+  mkdirSync(SNAPSHOT_DIR, { recursive: true })
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-twist-too-large.png`) })
+
+  await twist(1, '-90')
+  await expect(note(1)).toHaveText('')
+  await twist(1, '150')
+  await expect(note(1)).toHaveText(said(1, 75))
+
+  // The advice, as a person follows it: a new slice between them, its outline, then the Twist.
+  await page.getByTestId('sketch-slice-add').click()
+  const middle = page.getByTestId('sketch-slice-z-2')
+  await middle.fill('3')
+  await middle.press('Enter')
+  await page.getByTestId('sketch-slices-toggle').click()
+  await drawExactRect(page, 20, 10)
+  await page.getByTestId('sketch-slices-toggle').click()
+  // A new slice has no Twist, so the turn above it is as large as before.
+  await expect(note(1)).toHaveText(said(3, 75))
+  await twist(2, '75')
+  for (const row of [0, 1, 2]) await expect(note(row)).toHaveText('')
+  await expect(page.getByTestId('sketch-slice-twist-1')).not.toHaveAttribute('aria-describedby')
+})
+
 // The L's long arm points down the left or, drawn mirrored, down the right. Before, the two came out
 // as different solids: 450 mm³ with the arm on the left, pinched in the middle.
 for (const [side, mirror] of /** @type {[string, number][]} */ ([['as drawn', 1], ['mirrored', -1]])) {

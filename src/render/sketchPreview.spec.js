@@ -29,6 +29,7 @@ function setup({ outcome = undefined, doneProblem = '', withScene = true } = {})
     doneProblem,
     previewStatus: 'idle',
     previewError: '',
+    previewTwistNotes: /** @type {Record<string, any>} */ ({}),
     frame: FRAME,
   }
   const request = vi.fn(() => Promise.resolve(outcome))
@@ -96,6 +97,21 @@ describe('createSketchPreview', () => {
     await vi.waitFor(() => expect(editor.previewStatus).toBe('error'))
     expect(editor.previewError).toBe('Outline crosses the axis')
     expect(scene.getObjectByName('sketch-preview')).toBeUndefined()
+  })
+
+  it('keeps what the Loft could not follow with the answer, and drops it on an error (TODO/ui-230)', async () => {
+    const answer = built()
+    Object.assign(answer.result, { unfollowedTwists: [{ lowerId: 'a', upperId: 'b' }] })
+    const { preview, editor, request } = setup({ outcome: answer })
+    editor.draft.slices = [{ id: 'a', zMm: 0, profiles: [] }, /** @type {any} */ ({ id: 'b', zMm: 6, profiles: [], rotateDeg: 150 })]
+    preview.request()
+    await vi.waitFor(() => expect(editor.previewStatus).toBe('ok'))
+    expect(editor.previewTwistNotes).toEqual({ b: { fromRow: 1, halfwayDeg: 75 } })
+
+    request.mockResolvedValueOnce(/** @type {any} */ ({ superseded: false, result: { error: 'no' } }))
+    preview.request()
+    await vi.waitFor(() => expect(editor.previewStatus).toBe('error'))
+    expect(editor.previewTwistNotes).toEqual({})
   })
 
   it('with no viewport the answer is dropped', async () => {

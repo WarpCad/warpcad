@@ -13,6 +13,8 @@
  * Under each row, the slice's **Offset** (X, Y mm) and **Twist** (°) (`TODO/sketch-008`): the
  * whole slice shifted and turned about its own origin in the built body — a wing tip swept back
  * and washed out without redrawing it. The editor keeps drawing the slice untransformed.
+ * When the Loft cannot follow the turn between two slices, the upper one's row says so and
+ * what to do (`TODO/ui-230`).
  *
  * Under the list, the active slice's **Reference image** group (`TODO/sketch-003`); each
  * row carries its photo's badge — *Not to scale* until Set scale is applied — or says the
@@ -54,6 +56,16 @@ function commitTransform(index, which, value) {
 function transformValue(slice, which) {
   if (which === 'twist') return slice.rotateDeg ?? 0
   return (slice.offsetMm ?? [0, 0])[which === 'x' ? 0 : 1]
+}
+
+/**
+ * @param {import('../../sketch/profile.js').Slice} slice
+ * @returns {string} What the row says about its Twist, or `''`.
+ */
+function twistMessage(slice) {
+  const note = editor.previewTwistNotes[slice.id]
+  if (!note) return ''
+  return `Too much twist from Slice ${note.fromRow} to follow, so other corners are joined. Bring the two Twists closer, or add a slice in between with Twist ${note.halfwayDeg}°.`
 }
 
 /** @param {number} index */
@@ -145,12 +157,19 @@ function remove() {
             unit="deg"
             :aria-label="`Slice ${index + 1} twist in degrees`"
             :data-testid="`sketch-slice-twist-${index}`"
+            :aria-describedby="twistMessage(slice) ? `sketch-slice-twist-note-${slice.id}` : undefined"
             :model-value="transformValue(slice, 'twist')"
             @update:model-value="commitTransform(index, 'twist', $event)"
           />
             <span class="slices__unit">°</span>
           </label>
         </div>
+        <p
+          :id="`sketch-slice-twist-note-${slice.id}`"
+          class="slices__note"
+          role="status"
+          :data-testid="`sketch-slice-twist-note-${index}`"
+        >{{ twistMessage(slice) }}</p>
       </li>
     </ol>
     <div class="slices__actions">
@@ -272,6 +291,22 @@ function remove() {
 
 .slices__transform input {
   width: 52px;
+}
+
+/* A live region has to be there before its words are: empty, it takes no room. */
+.slices__note {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--warn) 22%, transparent);
+  color: var(--text-1);
+  font-size: var(--text-size-xs);
+}
+
+.slices__note:empty {
+  position: absolute;
+  padding: 0;
 }
 
 .slices__unit {

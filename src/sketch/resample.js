@@ -1150,10 +1150,13 @@ function chooseLoftPlan(rings, asTheyStand) {
  * @param {number} resolution Wanted points per ring; `0` means automatic (as few as keep
  *   every ring's own vertices). Capped at {@link MAX_LOFT_POINTS}, and never below what
  *   keeps every ring's vertices.
+ * @param {(lower: number[]) => void} [onUnfollowed] Told which neighbouring pairs were joined with
+ *   the Twist on because their walls would have crossed (`TODO/ui-230`): each pair's lower slice,
+ *   counted from the bottom. Not called when there is none. The rings are the same either way.
  * @returns {LoftRing[]}
  * @throws {Error} When two slices share a Z, or a ring encloses no area.
  */
-export function loftRings(rings, resolution) {
+export function loftRings(rings, resolution, onUnfollowed) {
   const sorted = [...rings].sort((a, b) => a.zMm - b.zMm)
   for (let index = 1; index < sorted.length; index += 1) {
     if (sorted[index].zMm === sorted[index - 1].zMm) {
@@ -1169,15 +1172,23 @@ export function loftRings(rings, resolution) {
   const twisted = outlines.map(({ built, untwisted }) => built !== untwisted)
   const round = outlines.map(({ untwisted }, index) => (twisted[index] || twisted[index - 1] || twisted[index + 1] ? isRound(untwisted) : false))
   const asTheyStand = outlines.slice(1).map((_, index) => round[index] || round[index + 1])
+  /** @type {Set<number>} */
+  const unfollowed = new Set()
   for (;;) {
     const joined = resampledRings(sorted, chooseLoftPlan(outlines, asTheyStand), resolution, largest)
     // Sending one pair back can move the points of the others, so look again until none crosses.
     const crossing = asTheyStand.map(
       (stands, index) => !stands && (twisted[index] || twisted[index + 1]) && wallsCross(joined[index].pointsMm, joined[index + 1].pointsMm)
     )
-    if (!crossing.includes(true)) return joined
+    if (!crossing.includes(true)) {
+      if (unfollowed.size > 0) onUnfollowed?.([...unfollowed].sort((a, b) => a - b))
+      return joined
+    }
     crossing.forEach((crosses, index) => {
-      if (crosses) asTheyStand[index] = true
+      if (crosses) {
+        asTheyStand[index] = true
+        unfollowed.add(index)
+      }
     })
   }
 }

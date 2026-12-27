@@ -424,9 +424,25 @@ Draw the 20 mm square again on each new slice.
 
 Past a certain turn the straight walls would run through each other. That is mostly past roughly
 130° between neighbouring slices, and sooner for some irregular outlines. There the two slices are
-joined corner to nearest corner, as if the twisted outline had been drawn that way, and no message
-says so. With a 16 × 6 mm rectangle over a 20 × 10 mm one, a Twist of `150` therefore looks like a
-turn of 30° the other way. Add a slice in between to get the turn you typed.
+joined corner to nearest corner, as if the twisted outline had been drawn that way, and the upper
+slice's row in the **Slices** card says so:
+
+> Too much twist from Slice 1 to follow, so other corners are joined. Bring the two Twists closer,
+> or add a slice in between with Twist 75°.
+
+**Done** still works, and builds the solid you see. To get the turn you typed:
+
+1. Draw a 20 × 10 mm rectangle on slice 1. Add a slice, set its **Z** to `6`, draw a 16 × 6 mm
+   rectangle on it and choose **Extrude ▾ → Loft**.
+2. In the **Slices** card, set slice 2's **Twist** to `150`. It looks like a turn of 30° the other
+   way, and the message above appears under slice 2.
+3. Press **＋ Slice**, set the new slice's **Z** to `3` and draw a 20 × 10 mm rectangle on it. The
+   message now names slice 3.
+4. Set the new slice's **Twist** to `75`, the number the message gave. The message goes, and the
+   solid turns 150° from bottom to top.
+
+A new slice starts with a Twist of 0, so set the number before judging the result. If the message
+is still there, do the same again between the two slices it names.
 
 ## Extrusion methods
 

@@ -9614,3 +9614,17 @@ Against a preview server, 14 calls on one session gave one warning before the fi
 **Disclosure:** Built with Claude Code.
 **Evidence:** listener per request and the new check: diff of mcp/liveHttp.js and mcp/liveHttp.spec.js in this commit; twelve requests counted one listener (was twelve): unit run this session, 15906 passed; 11 listeners and the warning, 14 calls one warning before and none after: preview-server runs this session; Chromium drive steps: the drive run this session; no Firefox or WebKit drive: same run
 **To Add:** none
+
+## [2026-12-27T08:33:38Z] — The Loft that twisted the other way
+
+**Post:** A WarpCad Loft skins a solid between outlines at different heights, and each one can be turned with a Twist. Past a certain turn the straight walls would cross, so the corners are joined as if the outline had been drawn turned. A 16 x 6 mm rectangle over a 20 x 10 mm one with a Twist of 150 looked like 30 degrees the other way, and nothing said so.
+
+The slice's row now says it, and what to do. "Add a slice in between" would not have been enough: a new slice starts with no Twist, which can leave the whole turn above it. So the sentence names the Twist to give it. On 3,000 random pairs of each kind, that cleared the warning for 479 of 482 regular cases and 663 of 748 irregular ones.
+
+The solid itself is unchanged. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** fallback and row text: diff; 150 degree example: TODO/done/ui-230; 479 of 482 and 663 of 748: a measuring script this session; unchanged solids: same ring lists for 1,500 random Lofts, this session
+**Not checked:** no phone or tablet hardware; no screen reader; nothing printed
+**To Add:** a screenshot of the Slices card

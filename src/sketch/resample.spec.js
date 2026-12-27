@@ -1061,6 +1061,47 @@ describe('loftRings matches corners before a slice’s Twist (TODO/core-173)', (
   })
 })
 
+describe('loftRings reports the pairs whose Twist it could not follow (TODO/ui-230)', () => {
+  const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
+  const turn = (ring, deg) => {
+    const r = (deg * Math.PI) / 180
+    return ring.map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)])
+  }
+  const circle = Array.from({ length: 32 }, (_, index) => [8 * Math.cos((2 * Math.PI * index) / 32), 8 * Math.sin((2 * Math.PI * index) / 32)])
+  const slice = (zMm, ring, deg = 0) => (deg ? { zMm, pointsMm: turn(ring, deg), untwistedMm: ring } : { zMm, pointsMm: ring })
+  const reported = (rings) => {
+    let pairs = null
+    loftRings(rings, 0, (lower) => {
+      pairs = lower
+    })
+    return pairs
+  }
+
+  it('reports the rectangle pair at 150 degrees either way, and nothing at 90', () => {
+    for (const sign of [1, -1]) {
+      expect(reported([slice(0, rect(20, 10)), slice(6, rect(16, 6), sign * 150)])).toEqual([0])
+      expect(reported([slice(0, rect(20, 10)), slice(6, rect(16, 6), sign * 90)])).toBeNull()
+    }
+    expect(reported([slice(0, rect(20, 10)), slice(6, rect(16, 6))])).toBeNull()
+  })
+
+  it('counts the pairs from the bottom, whatever order the slices come in', () => {
+    // Bottom to top: 0° → 30° (followed), 30° → 180° (not), 180° → 30° (not).
+    const rings = [slice(12, rect(20, 10), 180), slice(0, rect(20, 10)), slice(18, rect(16, 6), 30), slice(6, rect(16, 6), 30)]
+    expect(reported(rings)).toEqual([1, 2])
+  })
+
+  it('is cleared by a slice in between with a Twist halfway, whichever of the outlines it has', () => {
+    for (const middle of [rect(20, 10), rect(16, 6), rect(18, 8)]) {
+      expect(reported([slice(0, rect(20, 10)), slice(3, middle, 75), slice(6, rect(16, 6), 150)])).toBeNull()
+    }
+  })
+
+  it('does not report a circle, which is followed by being the same circle turned', () => {
+    expect(reported([slice(0, rect(20, 10)), slice(6, circle, 150)])).toBeNull()
+  })
+})
+
 describe('loftRings joins a mirrored Loft as the mirror image of the original (TODO/core-178)', () => {
   /** A seeded generator (mulberry32), so a failure names a pair that can be made again. */
   const seeded = (seed) => {

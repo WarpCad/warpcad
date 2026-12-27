@@ -724,6 +724,37 @@ export function setSliceTransform(params, sliceIndex, change) {
 }
 
 /**
+ * What to say about one Twist that could not be followed (`TODO/ui-230`).
+ *
+ * @typedef {object} TwistNote
+ * @property {number} fromRow The other slice of the pair, as the Slices card numbers it (from 1).
+ * @property {number} halfwayDeg The Twist a slice in between would carry, to a tenth of a degree.
+ */
+
+/**
+ * The notes for the pairs a Loft could not follow, keyed by the upper slice's id. A pair with no
+ * turn between its Twists is left out: no Twist would mend it.
+ *
+ * @param {readonly Slice[]} slices In the card's order.
+ * @param {readonly { lowerId: string, upperId: string }[] | undefined} pairs
+ * @returns {Record<string, TwistNote>}
+ */
+export function twistNotes(slices, pairs) {
+  /** @type {Record<string, TwistNote>} */
+  const notes = {}
+  for (const { lowerId, upperId } of pairs ?? []) {
+    const row = slices.findIndex((slice) => slice.id === lowerId)
+    const upper = slices.find((slice) => slice.id === upperId)
+    if (row < 0 || !upper) continue
+    const from = slices[row].rotateDeg ?? 0
+    const to = upper.rotateDeg ?? 0
+    if ((to - from) % 360 === 0) continue
+    notes[upperId] = { fromRow: row + 1, halfwayDeg: Math.round((from + to) * 5) / 10 }
+  }
+  return notes
+}
+
+/**
  * A slice's points as the body is built from them: turned `rotateDeg` about the slice origin,
  * then shifted by `offsetMm` — both in the slice's own plane, millimetres in and out. Returns
  * the input array itself for a slice with neither, so the common case costs nothing.

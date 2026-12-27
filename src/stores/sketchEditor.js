@@ -154,6 +154,11 @@ export const useSketchEditorStore = defineStore('sketchEditor', () => {
   /** The worker preview's state: what the Done gate reads besides the static checks. */
   const previewStatus = ref(/** @type {'idle' | 'building' | 'ok' | 'error'} */ ('idle'))
   const previewError = ref('')
+  /**
+   * What the Slices card says under a slice whose Twist the preview's Loft could not follow, by
+   * slice id (`TODO/ui-230`). Written with each preview answer, so it matches what is drawn.
+   */
+  const previewTwistNotes = shallowRef(/** @type {Record<string, import('../sketch/profile.js').TwistNote>} */ ({}))
   /** Why the last Done was refused by the document, shown until the next edit. */
   const commitError = ref('')
   let profileCounter = 0
@@ -341,6 +346,7 @@ export const useSketchEditorStore = defineStore('sketchEditor', () => {
     chainStartMm.value = null
     previewStatus.value = 'idle'
     previewError.value = ''
+    previewTwistNotes.value = {}
     commitError.value = ''
     resetImageSession()
     profileCounter = Math.max(0, ...params.slices.flatMap((entry) => entry.profiles.map((profile) => Number(/^p(\d+)$/.exec(profile.id)?.[1] ?? 0))))
@@ -363,6 +369,7 @@ export const useSketchEditorStore = defineStore('sketchEditor', () => {
     chainStartMm.value = null
     previewStatus.value = 'idle'
     previewError.value = ''
+    previewTwistNotes.value = {}
     commitError.value = ''
   }
 
@@ -1059,6 +1066,7 @@ export const useSketchEditorStore = defineStore('sketchEditor', () => {
     chainPointCount,
     previewStatus,
     previewError,
+    previewTwistNotes,
     commitError,
     slice,
     selectedProfile,

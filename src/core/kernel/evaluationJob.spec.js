@@ -149,6 +149,26 @@ describe('runEvaluationJob — build (TODO/sketch-001: the sketch editor’s pre
   })
 })
 
+describe('runEvaluationJob — build says which Twists a Loft could not follow (TODO/ui-230)', () => {
+  const rect = (/** @type {string} */ id, /** @type {number} */ widthMm, /** @type {number} */ heightMm) => ({ id, kind: 'rect', role: 'solid', centerMm: [0, 0], widthMm, heightMm })
+  const slice = (/** @type {string} */ id, /** @type {number} */ zMm, /** @type {number} */ rotateDeg) => ({ id, zMm, profiles: [rect(`p-${id}`, zMm < 6 ? 20 : 16, zMm < 6 ? 10 : 6)], ...(rotateDeg ? { rotateDeg } : {}) })
+  const build = (/** @type {object[]} */ slices) =>
+    /** @type {any} */ (
+      runEvaluationJob({ kind: 'build', op: 'primitive.sketch', params: { center: [0, 0, 0], slices, extrusion: { method: 'loft' } }, resolution: 'normal' })
+    )
+
+  it('names the two slices of a pair past the limit, lower by height first', () => {
+    const result = build([slice('s2', 6, 150), slice('s1', 0, 0)])
+    expect(result.error).toBeUndefined()
+    expect(result.unfollowedTwists).toEqual([{ lowerId: 's1', upperId: 's2' }])
+  })
+
+  it('says nothing under the limit, or once a slice in between carries half the Twist', () => {
+    expect(build([slice('s1', 0, 0), slice('s2', 6, 90)]).unfollowedTwists).toBeUndefined()
+    expect(build([slice('s1', 0, 0), slice('s2', 6, 150), slice('s3', 3, 75)]).unfollowedTwists).toBeUndefined()
+  })
+})
+
 describe('runEvaluationJob splitFace (TODO/ui-067)', () => {
   it('answers what previewSplitFace answers, for geometry that crossed the transport format', async () => {
     const modeling = (await import('@jscad/modeling')).default

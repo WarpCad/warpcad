@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-230 — The Slices card says when a Twist is too large to follow (2026-12-27 07:18 UTC)
+
+Driven on a production build, Chromium at 390 x 844, 820 x 1180 and 1440 x 900, light and dark. Nothing was tried on
+phone or tablet hardware, and no screen reader was run.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The sentence appears under the upper slice past the limit and goes when the Twist comes down | OK | 90 none, 150 / 180 / 210 / -150 shown with 75 / 90 / 105 / -75, 270 and 360 none. Typing without committing changes nothing. No console errors, no horizontal scroll. |
+| 2 | Following the advice clears it | OK | A slice in between at Z 3 with a 20 x 10 mm outline and Twist 75, in `e2e/sketch-primitive.e2e.js` on all nine projects. |
+| 3 | It is still there after Done and Edit sketch | OK | Laptop light and tablet dark. |
+
 ### core-181 — A rounded rectangle with a point mid-side still pinched a Loft (2026-12-27 05:58 UTC)
 
 Driven on production builds of the old and new code, Chromium 1440x900. The outlines were lists of points sent through

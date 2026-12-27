@@ -490,7 +490,10 @@ Two cases are matched with the twist on, as before:
 - **Round outlines** (12 or more evenly spaced points on a circle). A turned circle is the same circle.
 - **Walls that would cross** (`src/sketch/loftWalls.js`). Ruled walls narrow as the turn grows and cross before 180
   degrees. The built walls are tested, and a pair whose walls cross, or whose waist falls under 1 % of the smaller end's
-  area, goes back to the previous joining. Only that pair does, with no message.
+  area, goes back to the previous joining. Only that pair does. `loftRings` reports it, and the Slices card says so under
+  the upper slice (`ui-230`), advising a slice in between with the Twist halfway: a new slice has Twist 0, so adding one
+  alone can leave the whole turn above it. In 3,000 random pairs each, a halfway slice cleared 479 of 482 regular cases and 663
+  of 748 irregular ones.
 
 | Twist is followed up to | Degrees |
 |---|---|
