@@ -9505,3 +9505,19 @@ Built with Claude Code.
 **Evidence:** old and new production builds on one Mac, Playwright WebKit, physical footprint: old reps' worst run 510 to 5,425 MB, new 265 to 350; live typed arrays in Node 64 MB or less at progress calls (79 before collection); 488,717 neighbour listings and 24,476 triangles counted on the captured surface; recorded in docs/decisions/3d-print-analysis.md
 **Not checked:** a phone or tablet
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-27T03:59:37Z] — fix(core): make a left and a right twist the same size (core-179)
+
+**Post:** WarpCad's twisted extrudes had a handedness. A 20 mm square, 20 mm tall, measured 7,898 mm³ turned 30 degrees one way and 8,098 mm³ turned the other, although a twist keeps the cross-section and both should be 8,000.
+
+The cause was how each warped wall was cut into triangles: always along the same diagonal, which adds material on one turn and removes it on the other. Walls with long sides now get a point in the middle and four triangles. Short sides, such as most gear teeth, use the diagonal that widens the outline. The square is 7,998 mm³ either way.
+
+Saved twisted sketches and helical gears rebuild slightly differently. Worm gears are not changed yet.
+
+Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 7,898 / 8,098 / 7,998 mm3 and saved models changing: production-build drive and diff, this session
+**To Add:** before/after screenshot of the twisted square

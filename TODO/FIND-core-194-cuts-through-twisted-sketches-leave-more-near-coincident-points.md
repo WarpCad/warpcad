@@ -1,0 +1,41 @@
+---
+title: A hole cut through a twisted sketch leaves more nearly coincident points than before
+category: core
+kind: finding
+priority: low
+model: opus
+milestone: none — Findings table, filed 2026-12-26 (found while building core-179)
+depends: [core-179]
+status: open
+---
+
+## Problem
+
+Since `core-179` a long wall of a twisted sketch has a point at its middle. Over 300 random holes cut through twisted
+sketches at Normal, a reader that merges points within 10 um sees open edges in 64 files, up from 31; within 1 um,
+in 10, up from 2 (measured 2026-12-26). With exact points 2 of 550 are open, against 1 of 600 before. No slicer was
+tried. CuraEngine welds within 30 um (`docs/decisions/geometry-kernel.md`), so it may be affected.
+
+## Affected files
+
+- `src/core/kernel/watertight.js` and the booleans that feed it
+- `src/core/kernel/twist.js`
+
+## Proposed fix
+
+Measure first whether a slicer reports these. If it does, merge near-coincident points in the export repair, or route
+these booleans through `retessellate.js` (`core-190`) and count again.
+
+## Effort
+
+M
+
+## Testing
+
+- **Unit:** a fixed set of holes through twisted sketches stays closed when points within 10 um are merged, more often
+  than today.
+- **E2E spec:** `e2e/sketch-primitive.e2e.js`.
+- **Acceptance scenarios this could break:** 9, 11.
+- **Documentation:** `docs/decisions/geometry-kernel.md`, "Twisted extrude walls".
+
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

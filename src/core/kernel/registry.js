@@ -76,6 +76,7 @@ import {
 } from '../../sketch/profile.js'
 import { loftRings } from '../../sketch/resample.js'
 import { groovedHerringbone } from './groove.js'
+import { buildTwist, evenTwist } from './twist.js'
 import { assembleShaft, shaftFeature } from './shaft.js'
 import {
   LEGACY_POLICY,
@@ -1215,24 +1216,23 @@ const TWIST_VERTEX_BUDGET = 2_000_000
 
 /**
  * The widest turn per step a sketch's automatic Twist steps allows, in degrees. The
- * resolution's chord tolerance alone (11 steps at Normal for 90°) leaves a rectangle a
- * few percent light, because each step's flat side faces cut the twisted surface; the
- * measured loss is about 0.75% per degree of step, so 3° keeps a prism within about 2%
- * (TODO/core-083).
+ * resolution's chord tolerance alone gives 11 steps at Normal for 90° (TODO/core-083).
  */
 const SKETCH_TWIST_STEP_DEG = 3
 
-/** The volume loss a sketch's automatic Twist steps aim to stay within, as a fraction. */
+/** The share {@link sketchTwistStepDeg} holds its estimate to. */
 const SKETCH_TWIST_LOSS_TARGET = 0.02
 
 /**
- * The automatic Twist step for one sketch outline, in degrees (TODO/core-084). The flat
- * faces of each step lose volume in proportion to how long and thin the outline is, so a
- * fixed 3° leaves a 30 × 5 mm rectangle 5% light and a 100 × 3 mm one 29% light. The
- * elongation is `q = perimeter² / (4 · area)` (4 for a square, `w/h + h/w + 2` for a
- * rectangle); measured loss at 3° is about `0.85 · q − 0.7` percent, so the step shrinks
- * by that factor until the estimate meets {@link SKETCH_TWIST_LOSS_TARGET}. Never wider
- * than {@link SKETCH_TWIST_STEP_DEG}; the step count stays capped by `MAX_TWIST_STEPS`.
+ * The automatic Twist step for one sketch outline, in degrees (TODO/core-084): the longer
+ * and thinner the outline, the shorter the step, because a wall strays from the smooth twist
+ * by about `side · step / 16`. The elongation is `q = perimeter² / (4 · area)` (4 for a
+ * square, `w/h + h/w + 2` for a rectangle). Never wider than {@link SKETCH_TWIST_STEP_DEG};
+ * the step count stays capped by `MAX_TWIST_STEPS`.
+ *
+ * The estimate, `0.85 · q − 0.7` percent at 3°, was fitted to the volume lost when every wall
+ * leaned one way. Since TODO/core-179 none does, and the loss is `step² / 6` whatever the
+ * outline (0.05 % at 3°). The rule is kept for the smoothness of long walls, not the volume.
  *
  * @param {Geom2} profile
  * @returns {number} degrees per step
@@ -1251,7 +1251,7 @@ function sketchTwistStepDeg(profile) {
 /**
  * Extrude `profile` to `heightMm` with a twist, or as a herringbone chevron.
  *
- * A herringbone is **one** `extrudeFromSlices` over `2 · steps + 1` slices: the profile
+ * A herringbone is **one** solid (`./twist.js`) over `2 · steps + 1` slices: the profile
  * turns by `twistDeg` up to mid-height and back to 0 at the top. Two mirrored helical
  * halves unioned at mid-height would meet on exactly coincident faces — the classic
  * non-manifold seam — so this never builds them.
@@ -1321,31 +1321,16 @@ function twistedExtrude(profile, heightMm, params, policy) {
     steps = Math.max(minimum, Math.min(wanted, withinBudget))
   }
 
-  if (!herringbone) {
-    return extrusions.extrudeLinear({ height: heightMm, twistAngle: twistRad, twistSteps: steps }, profile)
-  }
+  if (!herringbone) return buildTwist(profile, evenTwist(heightMm, twistRad, steps))
   if (grooveMm !== undefined) return groovedHerringbone({ profile, heightMm, grooveMm, twistRad, steps, policy, op })
-  const { mat4 } = maths
   const slices = 2 * steps
-  const base = extrusions.slice.fromSides(sides)
-  return extrusions.extrudeFromSlices(
-    {
-      numberOfSlices: slices + 1,
-      capStart: true,
-      capEnd: true,
-      // `repair` is upstream's default (true), as for `extrudeLinear`; its typings omit it.
-      callback: (/** @type {number} */ _progress, /** @type {number} */ index, /** @type {any} */ slice) => {
-        // 0 at the bottom, the full twist at mid-height (index = steps), 0 again at the top.
-        const turnRad = twistRad * (1 - Math.abs(index - steps) / steps)
-        const matrix = mat4.multiply(
-          mat4.create(),
-          mat4.fromZRotation(mat4.create(), turnRad),
-          mat4.fromTranslation(mat4.create(), [0, 0, (heightMm * index) / slices])
-        )
-        return extrusions.slice.transform(matrix, slice)
-      },
-    },
-    base
+  return buildTwist(
+    profile,
+    // 0 at the bottom, the full twist at mid-height (index = steps), 0 again at the top.
+    Array.from({ length: slices + 1 }, (_, index) => ({
+      zMm: (heightMm * index) / slices,
+      turnRad: twistRad * (1 - Math.abs(index - steps) / steps),
+    }))
   )
 }
 
@@ -1394,6 +1379,7 @@ function leadExtrude(profile, heightMm, params, policy) {
   }
   const withinBudget = Math.floor(TWIST_VERTEX_BUDGET / sides.length - 1)
   const steps = Math.max(minimum, Math.min(Math.ceil(turns * twistStepsFor(2 * Math.PI, radiusMm, policy)), withinBudget))
+  // Not `buildTwist`, though a right hand is up to 1.8 % the lighter for it: `./twist.js` says why.
   return extrusions.extrudeLinear({ height: heightMm, twistAngle: twistRad, twistSteps: steps }, profile)
 }
 

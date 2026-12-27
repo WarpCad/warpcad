@@ -74,10 +74,31 @@ function perimeterMm({ pointsMm }) {
  * @param {Vec3Mm} d
  * @returns {number}
  */
-function wallStrayMm(a, b, c, d) {
+export function wallStrayMm(a, b, c, d) {
   const normal = vec3.cross(vec3.create(), vec3.subtract(vec3.create(), c, a), vec3.subtract(vec3.create(), d, b))
   const length = vec3.length(normal)
   return length > 0 ? Math.abs(vec3.dot(vec3.subtract(vec3.create(), b, a), normal)) / length / 2 : 0
+}
+
+/**
+ * Wall `a b c d` as four triangles round a point at the middle of the smooth wall. A twisted
+ * extrude's long walls (`./twist.js`) use it too.
+ *
+ * @param {Poly3[]} polygons
+ * @param {Vec3Mm} a
+ * @param {Vec3Mm} b
+ * @param {Vec3Mm} c
+ * @param {Vec3Mm} d
+ */
+export function pushDividedWall(polygons, a, b, c, d) {
+  // Summed diagonal by diagonal, so a mirrored wall gets the mirrored point to the last bit.
+  const at = (/** @type {0 | 1 | 2} */ axis) => (a[axis] + c[axis] + (b[axis] + d[axis])) / 4
+  /** @type {Vec3Mm} */
+  const middle = [at(0), at(1), at(2)]
+  pushTriangle(polygons, a, b, middle)
+  pushTriangle(polygons, b, c, middle)
+  pushTriangle(polygons, c, d, middle)
+  pushTriangle(polygons, d, a, middle)
 }
 
 /**
@@ -103,14 +124,7 @@ export function buildLoft(rings) {
         pushTriangle(polygons, a, c, d)
         return
       }
-      // Summed diagonal by diagonal, so a mirrored wall gets the mirrored point to the last bit.
-      const at = (/** @type {0 | 1 | 2} */ axis) => (a[axis] + c[axis] + (b[axis] + d[axis])) / 4
-      /** @type {Vec3Mm} */
-      const middle = [at(0), at(1), at(2)]
-      pushTriangle(polygons, a, b, middle)
-      pushTriangle(polygons, b, c, middle)
-      pushTriangle(polygons, c, d, middle)
-      pushTriangle(polygons, d, a, middle)
+      pushDividedWall(polygons, a, b, c, d)
     })
   }
   for (const polygon of extrusions.slice.toPolygons(sections[sections.length - 1])) polygons.push(polygon)

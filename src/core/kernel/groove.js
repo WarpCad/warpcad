@@ -25,6 +25,7 @@ import modeling from '@jscad/modeling'
 
 import { circleLoopMm } from '../gear/hub.js'
 import { segmentsFor } from './tessellation.js'
+import { buildTwist } from './twist.js'
 
 const { extrusions, geometries, maths } = modeling
 
@@ -164,38 +165,29 @@ export function groovedHerringbone({ profile, heightMm, grooveMm, twistRad, step
   const grooveTurnRad = (twistRad * lowerMm) / halfMm
   const { mat4, vec3 } = maths
 
-  /** @param {number} turnRad @param {number} zMm */
-  const placement = (turnRad, zMm) =>
-    mat4.multiply(mat4.create(), mat4.fromZRotation(mat4.create(), turnRad), mat4.fromTranslation(mat4.create(), [0, 0, zMm]))
-
-  const base = extrusions.slice.fromSides(geometries.geom2.toSides(profile))
-
   /**
    * One run of teeth, `index` 0 at its lower end, capped on the outer end only.
    *
    * @param {boolean} upper
    */
   const teeth = (upper) =>
-    extrusions.extrudeFromSlices(
-      {
-        numberOfSlices: toothSteps + 1,
-        capStart: !upper,
-        capEnd: upper,
-        callback: (/** @type {number} */ _progress, /** @type {number} */ index, /** @type {any} */ slice) => {
-          const along = index / toothSteps
+    buildTwist(
+      profile,
+      Array.from({ length: toothSteps + 1 }, (_, index) => {
+        const along = index / toothSteps
+        return {
           // The ends are copied, never computed, so the faces and walls below meet them exactly.
-          const zMm = upper
+          zMm: upper
             ? index === 0 ? upperMm : index === toothSteps ? heightMm : upperMm + lowerMm * along
-            : index === toothSteps ? lowerMm : lowerMm * along
-          const turnRad = grooveTurnRad * (upper ? 1 - along : along)
-          return extrusions.slice.transform(placement(turnRad, zMm), slice)
-        },
-      },
-      base
+            : index === toothSteps ? lowerMm : lowerMm * along,
+          turnRad: grooveTurnRad * (upper ? 1 - along : along),
+        }
+      }),
+      { capStart: !upper, capEnd: upper }
     )
 
   // The profile's loops as they stand where the teeth meet the groove.
-  const turned = placement(grooveTurnRad, 0)
+  const turned = mat4.fromZRotation(mat4.create(), grooveTurnRad)
   /** @param {readonly (readonly number[])[]} loop @returns {Point3Mm[]} */
   const turn = (loop) =>
     loop.map(([x, y]) => /** @type {Point3Mm} */ (Array.from(vec3.transform(vec3.create(), [x, y, 0], turned))))

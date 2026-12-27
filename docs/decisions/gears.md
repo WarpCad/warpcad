@@ -422,6 +422,8 @@ section ("Gears") and its row order, empty until then.
 - **A herringbone is one chevron extrude** (`extrudeFromSlices`: twist up over the lower
   half, back over the upper), never two halves unioned on coincident faces. At beta = 0 a
   herringbone stays a chevron with no twist: a spur gear with a seam, valid and watertight.
+  Since `core-179` the walls of a helical or herringbone run are built by `kernel/twist.js`, not
+  `extrudeFromSlices` (`geometry-kernel.md`, "Twisted extrude walls"). Worms still use `extrudeLinear`.
 - **`grooveMm` (the relief gap at the apex) is not built.** It is refused as an unknown
   parameter by name, and filed as `core-062` (M11, low priority). Built since: see the
   `core-062` addendum below.

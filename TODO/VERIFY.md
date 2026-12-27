@@ -59,6 +59,19 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-179 — A twisted Linear extrude is bigger one way than the other (2026-12-27 03:00 UTC)
+
+Driven on production builds of the old and new code, Chromium 1440x900, with a real mouse: a 20 mm square at +30 and
+-30 degrees, a 100 x 3 and a 40 x 8 outline at 90 degrees, a cylinder subtracted from each twisted square, and a 30
+degree helical gear in each hand, each exported to STL and 3MF. Nothing was opened in a slicer or printed.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The two hands of a twisted square, thin bar and helical gear list the same volume | OK | Before: 7,898.4 / 8,097.8, 8,781.6 / 9,218.3 and 42,478.5 / 42,530.3 mm3. After: 7,998.1, 9,000.2 and 42,528.0 both ways. |
+| 2 | Twisted bodies export closed, to STL and 3MF, with and without a hole cut later | OK | 12 files from the new build, read back with exact points: 0 open edges. |
+| 3 | The shaded surface looks sound | OK | Square and gears: nothing odd. On the 100 x 3 bar, zoomed close, the broad face now shows a slope gradient with a fine grain where it was evenly shaded; the 40 x 8 bar shows a similar grain before and after. Read as screen aliasing of very thin triangles, not a fault in the solid. |
+| 4 | The extra deep import of the geometry library loads in the dev server on a cold cache | OK | Own `cacheDir`; the four sketch cases ran with no console errors. |
+
 ### perf-016: the gigabyte swings in WebKit's tab memory during Lighten (2026-12-27)
 
 Measured on the Mac only: production builds in Playwright's WebKit and Chromium, physical footprint of the web-content

@@ -1852,9 +1852,8 @@ describe('primitive.sketch — a sketch is a primitive that always extrudes to a
     it('a negative twist matches the positive one', () => {
       const negative = measurements.measureVolume(twisted(-90))
       expect(Math.abs(negative - TRUE_VOLUME_MM3) / TRUE_VOLUME_MM3).toBeLessThan(0.03)
-      // The two handednesses triangulate their side faces on opposite diagonals, so they
-      // bracket the true volume rather than agree to the last digit.
-      expect(Math.abs(negative - measurements.measureVolume(twisted(90))) / TRUE_VOLUME_MM3).toBeLessThan(0.05)
+      // Mirror images of one another (TODO/core-179).
+      expect(Math.abs(negative - measurements.measureVolume(twisted(90))) / TRUE_VOLUME_MM3).toBeLessThan(1e-10)
     })
 
     it('a full 360° twist stays a prism (within 3%) and ends on the base footprint', () => {

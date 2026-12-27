@@ -30,6 +30,13 @@ declare module '@jscad/modeling/src/operations/booleans/*' {
   export default combine
 }
 
+// The slice repair `extrudeFromSlices` runs, for `core/kernel/twist.js`.
+declare module '@jscad/modeling/src/operations/extrusions/slice/repair.js' {
+  type Slice = ReturnType<typeof import('@jscad/modeling').extrusions.slice.create>
+  const repair: (slice: Slice) => Slice
+  export default repair
+}
+
 // Vite's `?raw` suffix imports a file's text verbatim. Only specs use it: a spec that
 // diffs against V1 source reads that source through Vite, which already resolves it,
 // rather than needing Node's `fs` types (`TODO/core-026`, `colors.spec.js`).

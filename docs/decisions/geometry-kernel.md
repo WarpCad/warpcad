@@ -404,6 +404,51 @@ Limits and measurements:
 - A rim Fillet on a rectangle-to-rhombus-to-rectangle Loft was accepted at 0.2 and 0.5 mm only because of how the
   diagonal leaned; it is now refused, today as walls that "slope or curve" (`TODO/core-176`). Rim Fillet already refused almost every warped Loft.
 
+## Twisted extrude walls (`core-179`, 2026-12-26)
+
+Each step of a twisted extrude has warped walls, and `extrudeFromSlices` (so `extrudeLinear` too) cuts every one along
+the same diagonal. That puts material inside the smooth wall when the outline turns one way and outside it the other, so
+the two hands of one shape differed: a 20 mm square, 20 mm tall, turned 30° was 7,898 or 8,098 mm³. A step of height `h`
+and turn `θ` encloses, for each loop, `h · (area · (2 + cos θ) / 3 ± sin θ · Σ side² / 12)`: the smooth walls, a little
+under `area · h` because their middle cuts the corner, then the diagonal's share, with the sign of the turn.
+
+`kernel/twist.js` builds a sketch's Twist and the helical and herringbone gears, choosing loop by loop:
+
+- **The diagonal that widens the loop** (an outline grows, a hole opens), when the sides are short
+  (`Σ side² ≤ 4 · area · |θ|`, so most gear teeth). No extra triangles, and its gain makes up for the smooth walls'
+  loss. A left-hand outline always had this diagonal, so left-hand helical teeth are unchanged.
+- **A middle point and four triangles**, as a warped Loft wall has, when the sides are long. The volume is the smooth
+  walls', `θ² / 6` under `area · h` per step: 0.05 % at 3°.
+
+| Volume in mm³ at Normal, right / left | Before | After, both | Exact |
+|---|---|---|---|
+| Square 20, 20 tall, 30° | 7,898.4 / 8,097.8 | 7,998.1 | 8,000 |
+| 30 × 16 × 30, 90° | 14,199.9 (right) | 14,397.2 | 14,400 |
+| 100 × 3 × 30, 90° | 8,781.6 (right) | 9,000.2 | 9,000 |
+| Helical z20 m2 30°, bored | 15,662.9 / 15,722.1 | 15,717.9 | |
+| Herringbone z20 m2 30° | 31,385.1 | 31,435.7 | |
+| Ring z40 m1 20° | 7,724.7 / 7,822.2 | 7,800.7 | |
+
+| Rejected | Why |
+|---|---|
+| More steps with the one diagonal | The difference between the hands falls only in proportion to the step |
+| A middle point on every wall | Twice the triangles on every gear, for a volume no nearer the true one |
+| The widening diagonal on every wall | On long sides it adds far more than the smooth walls lose |
+| Alternating diagonals | Right only where the walls cancel |
+
+Costs and limits:
+
+- The square goes from 116 to 228 polygons, and cutting a hole in the 100 × 3 bar from 100 to 256 ms (Node). Gears
+  gain 0 to 9 % at Normal and none at Print in the cases measured.
+- Saved models rebuild slightly differently. No corner moves. On right-hand helical gears the surface between the
+  corners moves out by at most 0.025 mm (m0.5, 20°) to 0.101 mm (m3, 45°) at Normal, 0.008 to 0.020 mm at Print. Herringbone teeth, in either hand, move by up to 0.063 mm at Normal.
+- Twisted sketches with a hole cut later have more near-coincident points than before: at Normal a reader that merges
+  points within 10 µm sees open edges in 64 of 300 files (was 31), within 1 µm in 10 (was 2). With exact points, 2 of
+  550 (was 1 of 600).
+- **The worm's thread is left as it was**, and its right hand is 1.0 to 1.8 % lighter than its left. With a bore, either
+  other wall left far more later cuts open at one resolution: a middle point in 61 of 120 random cuts at Normal (against
+  3), the widening diagonal in 31 at Legacy (against 10). The cause is not known, and `retessellate.js` did not cure it.
+
 ## Loft corner matching (`core-168`, `core-172`, `core-173`, 2026-12-26)
 
 Neighbouring outlines with the same number of points are joined vertex by vertex when that gives clearly flatter walls

@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 223 (numbers between Q16 and Q326, with gaps; 89 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 224 (numbers between Q16 and Q327, with gaps; 90 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 20 + 15 | ~65 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,19 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q327 · Keep the new shape of saved helical gears (core-179)?
+
+**Question:** Assumed that the fix that makes a left and a right twist the same size should cover helical and herringbone gears as well as sketches. A saved gear changes a little when reopened: right-hand and herringbone teeth get fuller, by up to 0.10 mm at their worst point at Normal (0.02 mm at Print), which takes a little of the backlash. Keep that?
+
+**Background:** The corners of the gear do not move; the surface between them moves outward. The average change is 0.006 to 0.028 mm at Normal, against the 0.2 mm per side printing tolerance. A left-hand helical gear's teeth are unchanged and its bore opens by up to 0.03 mm; a left-hand ring gear's flanks move up to 0.022 mm the other way. A 20 and a 30 tooth pair still did not overlap, checked at one position. Nothing was printed. Worm gears are not changed.
+
+**Options:**
+- **Keep it (Recommended):** no work. Both hands are now built alike and closer to the true shape.
+- **Leave gears as they were:** fix twisted sketches only. A small change in `twistedExtrude` and `groove.js`; right-hand helical gears keep their old, slightly thinner teeth.
+- **Explain more**
+
+**If deferred:** the new shape stays, and it ships in the next release.
 
 #### Q326 · Keep saved Lofts between irregular outlines changing shape (core-178)?
 

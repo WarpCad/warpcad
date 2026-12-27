@@ -6559,3 +6559,13 @@ Built with Claude Code.
 **Evidence:** "5 GB": 5,425 MB physical footprint, one WebKit rep on the old build; cause: unit spec counted 30,494 Set.clear calls, decimation alone 1.2 to 8.8 GB old and 111 to 114 MB new; 265-350: four new-build reps, two runs each; same mesh: saved projects matched
 **Not checked:** a phone or tablet; other parts than the docs' bracket and block
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-27T03:59:37Z] — fix(core): make a left and a right twist the same size (core-179)
+
+**Post:** A 20 mm square twisted 30° in WarpCad was 7,898 mm³ turned one way and 8,098 mm³ turned the other. It should be 8,000 both ways. It is now 7,998 either way, for sketch twists and helical gears alike. Saved twisted models change slightly. Built with Claude Code. #CAD #OpenSource
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 7,898 / 8,098 / 7,998 mm3 and saved models changing: production-build drive and diff, this session
+**To Add:** before/after screenshot of the twisted square
