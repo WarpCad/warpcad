@@ -230,6 +230,65 @@ test('a z section at half height cuts the top off a cube, shows the cut face and
   expect(topFace.b - topFace.r, `top face ${JSON.stringify(topFace)} reads as the body`).toBeGreaterThan(cutFace.b - cutFace.r + 40)
 })
 
+/**
+ * How many pixels read as the cut face in `alone` (a few in from its edge, and not the grid's red
+ * axis, which `empty` also has), and how many of those no longer do in `other`.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {{ empty: string, alone: string, other: string }} keys
+ * @returns {Promise<{ face: number, lost: number }>}
+ */
+function cutFaceLost(page, keys) {
+  return page.evaluate((keys) => {
+    const [empty, alone, other] = [keys.empty, keys.alone, keys.other].map((key) => window.__canvasSnaps[key])
+    const red = (snap, i) => snap.data[i] - snap.data[i + 2] > 30 && snap.data[i] - snap.data[i + 1] > 30
+    const drawn = (i) => [0, 1, 2].reduce((sum, c) => sum + Math.abs(alone.data[i + c] - empty.data[i + c]), 0) > 60
+    const { width, height } = alone
+    const isFace = (x, y) => {
+      const i = (y * width + x) * 4
+      return red(alone, i) && drawn(i)
+    }
+    const margin = 2
+    let face = 0
+    let lost = 0
+    for (let y = margin; y < height - margin; y += 1) {
+      for (let x = margin; x < width - margin; x += 1) {
+        let inside = true
+        for (let dy = -margin; inside && dy <= margin; dy += 1) {
+          for (let dx = -margin; inside && dx <= margin; dx += 1) inside = isFace(x + dx, y + dy)
+        }
+        if (!inside) continue
+        face += 1
+        if (!red(other, (y * width + x) * 4)) lost += 1
+      }
+    }
+    return { face, lost }
+  }, keys)
+}
+
+test('the cut face of a part standing on another is drawn over the face they share (TODO/testing-080)', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  await snapshotCanvas(page, 'seam-empty')
+  // The post's floor and the slab's top are both at z = 6. The cut is above the slab.
+  await withStores(page, ({ documentStore }) =>
+    documentStore.append({ id: 'post', op: 'primitive.cuboid', name: 'Post', params: { size: [40, 40, 20], center: [0, 0, 16] } }),
+  )
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  await setSection(page, { axis: 'z', offsetMm: 16, flipped: false, scope: 'all' })
+  await snapshotCanvas(page, 'seam-alone')
+  await withStores(page, ({ documentStore }) =>
+    documentStore.append({ id: 'slab', op: 'primitive.cuboid', name: 'Slab', params: { size: [80, 60, 6], center: [0, 0, 3] } }),
+  )
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+  await nextFrames(page)
+  await snapshotCanvas(page, 'seam-on-slab')
+  const { face, lost } = await cutFaceLost(page, { empty: 'seam-empty', alone: 'seam-alone', other: 'seam-on-slab' })
+  expect(face, 'the cut face is on screen').toBeGreaterThan(200)
+  // The slab is entirely below the post, so it can hide none of the post's cut face.
+  expect(lost, `${lost} of ${face} cut-face pixels show the slab`).toBe(0)
+})
+
 // --- the Section control (`TODO/FIND-ui-175`) -----------------------------------------------
 
 /**

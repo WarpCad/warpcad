@@ -9683,3 +9683,17 @@ This was checked in an emulated WebKit browser, not on a real phone, and an on-s
 **Disclosure:** Built with Claude Code.
 **Evidence:** Send's foot at y 634 of 568 before the fix, on three engines → new case in e2e/ai-half-sheet.e2e.js, run this session before the fix; composer pinned and scrolling above it → src/components/ai/ChatPanel.vue diff, this commit; Send at y 514 to 558 at 320 x 568, other sizes unchanged → measured this session after the fix; not run on a real phone, keyboard not raised → this session's emulation limits
 **To Add:** none
+
+## [2026-12-27T14:33:50Z] — fix(render): section cap wins over a coplanar face (testing-080)
+
+**Post:** In WarpCad, a box standing on a slab showed the slab through about half of its cut face when the part was cut open. The cut face is drawn as a flat cap, and the cap and the slab's top sat in the same plane, so depth rounding decided which one showed. Giving the cap a polygon offset of -1 pulls it toward the camera and settles that tie.
+
+The same kind of tie had also made one docs picture fail, after a far-plane change moved the depth rounding. Both section stills, light and dark, are regenerated. The docs check then passed three runs in a row, and the section view spec passes 36 of 36 on six engine and viewport pairs.
+
+These runs used headless browsers, not real phones or desktop GPUs. Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** box on slab showed slab through about half of cut face before the fix, on three engines → new case in e2e/section-view.e2e.js, run this session; polygon offset -1 on the cap → src/render/sectionPlane.js diff, this commit; section-view spec 36/36 on six projects → run this session; docs picture failed three runs in a row, dark still only → this session; far-plane change flipped a depth tie → TODO/done/testing-080-checking-fit-section-still-differs.md and git log 755a7a7f; docs spec passed three runs in a row after regeneration → this session; headless browsers only → this session's test scope
+**To Add:** none

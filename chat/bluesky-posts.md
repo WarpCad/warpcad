@@ -6682,3 +6682,12 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** Send's foot at y 634 of 568 before the fix, failing on Chromium, WebKit and Firefox → new case in e2e/ai-half-sheet.e2e.js, run this session before the fix; composer held at the foot in windows up to 480 x 720 → src/components/ai/ChatPanel.vue diff, this commit; Send now spans y 514 to 558 at 320 x 568 → measured this session after the fix
 **To Add:** none needed
+
+## [2026-12-27T14:33:50Z] — fix(render): section cap wins over a coplanar face (testing-080)
+
+**Post:** A box standing on a slab showed the slab through about half of its cut face in WarpCad's Section view. The cut cap now has a polygon offset, so it wins the depth tie. The checking-fit docs picture is regenerated. Checked in headless browsers only. #CAD #OpenSource Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** box on slab showed slab through about half of cut face on Chromium, WebKit, Firefox before the fix (19102 of 36088, 2365 of 4290, 2187 of 3800 cut-face pixels) → new case in e2e/section-view.e2e.js, run this session; cap polygon offset -1 → src/render/sectionPlane.js diff, this commit; section-view.e2e.js 36/36 on six engine-viewport projects → run this session; checking-fit docs picture failed only dark, 51 px against 50 → reproduced three times this session; far-plane change in 755a7a7f (2026-12-25) flipped a depth tie → git log 755a7a7f and TODO/done/testing-080-checking-fit-section-still-differs.md; checked in headless browsers only, not real GPUs → this session's test scope
+**To Add:** none

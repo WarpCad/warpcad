@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found while doing ui-224)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-27).** The picture was changed by `755a7a7f` (`render-013`): moving the far plane from 40 m to
+1 km flipped a depth tie between a cut-open jack's floor (a section cap) and the board's top face in the same plane.
+Only the dark still failed (51 pixels against a limit of 50). The tie was a drawing bug, not just a stale picture: a
+box standing on a slab showed the slab through about half of its cut face on all three engines. So the cap material
+now has a polygon offset of -1 (`src/render/sectionPlane.js`), which the finding did not list, and both section stills
+(light and dark) were regenerated. `e2e/section-view.e2e.js` holds the case.
 
 ## Problem
 

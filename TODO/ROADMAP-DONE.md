@@ -1306,6 +1306,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-174` | Lighten says why when a part cannot be printed that way up, and names the beds that work. The four bracket cases refused before are refused rightly; the old advice could not work | Finding | `core-156` ✅ | none |
 | ✅ `ui-231` | The Tilt test's degrees field reads to one decimal and the angle is not rounded; a numeric field nobody has typed in writes nothing back when left. [`done/ui-231`](done/ui-231-tilt-degrees-field-cuts-off-the-angle.md) | Finding | — | 40 |
 | ✅ `ui-233` | On a short phone the Assistant's message box and **Send** stay on screen: the composer is held at the sheet's foot and what is above it scrolls; at 320 x 568 Half is 304 px and Tall fills the window under the header. [`done/ui-233`](done/ui-233-assistant-half-sheet-pushes-the-message-box-off-a-320-phone.md) | Finding | — | 25 |
+| ✅ `testing-080` | In a Section view a cut face is drawn over a surface in the same plane (a part standing on another showed it through about half of its floor); the two checking-fit Section stills match again. [`done/testing-080`](done/testing-080-checking-fit-section-still-differs.md) | Finding | — | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2157,5 +2158,6 @@ convention going forward.
 | `ui-231` | 2026-12-27 09:03 | from the preflight at about 06:55 UTC to this row, most of it queued for the test slot and the landing turn behind other lanes. Sonnet wrote and drove it; Haiku ran the targeted tests |
 | `ai-095` | 2026-12-27 13:21 | about 20m from the preflight at about 13:01 UTC to this row; the landing run still going. Sonnet wrote and drove it; Haiku ran the tests. |
 | `ui-233` | 2026-12-27 13:45 | about 45m from the preflight at about 13:00 UTC to this row, about 20m of it queued for the shared test slot behind other lanes; the landing run still going. Sonnet measured, built, drove and tested it. |
+| `testing-080` | 2026-12-27 14:04 | about 1h15m from the preflight at 13:00 UTC to this row, about 23m of it queued for the landing turn and about 20m for the shared test slot. Sonnet built, drove and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

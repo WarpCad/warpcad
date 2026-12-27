@@ -199,6 +199,14 @@ describe('the capture helpers', () => {
     expect(cap.clippingPlanes?.[0]).toBe(plane)
   })
 
+  it('the cap wins over a surface in its own plane, so depth rounding cannot decide (TODO/testing-080)', () => {
+    const cap = createSectionCapMaterial(SCENE_THEMES.dark.section, createSectionPlane({ axis: 'z', offsetMm: 1 }))
+    expect(cap.polygonOffset).toBe(true)
+    // Negative pulls toward the camera: a part's floor beats the face it stands on.
+    expect(cap.polygonOffsetFactor).toBeLessThan(0)
+    expect(cap.polygonOffsetUnits).toBeLessThan(0)
+  })
+
   it('createSectionTwin copies every mesh, sharing geometry, at its world matrix', () => {
     const outer = new Group()
     const mesh = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial())

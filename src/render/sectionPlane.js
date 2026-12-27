@@ -134,12 +134,25 @@ export function clipMaterial(material, plane) {
 /**
  * The cut faces' material: back faces in one flat colour, clipped by the same plane.
  *
+ * The polygon offset draws a cap over a surface lying in its own plane, such as the board under a
+ * part's floor (`TODO/testing-080`). The cap stands for the cut body's cross-section, so whatever
+ * shares that plane is behind it; left tied, depth rounding shows patches of either.
+ *
  * @param {number} color `0xrrggbb`, the theme's `section`.
  * @param {Plane} plane
  * @returns {MeshStandardMaterial}
  */
 export function createSectionCapMaterial(color, plane) {
-  return new MeshStandardMaterial({ color, side: BackSide, clippingPlanes: [plane], roughness: 1, metalness: 0 })
+  return new MeshStandardMaterial({
+    color,
+    side: BackSide,
+    clippingPlanes: [plane],
+    roughness: 1,
+    metalness: 0,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  })
 }
 
 /**
