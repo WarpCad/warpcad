@@ -1554,15 +1554,22 @@ function isFlattened(vertices, epsilon) {
  *
  * The needle's sides cancel: its long side `a → c` meets the neighbour's `c → a`, which becomes the
  * needle's other sides, so every other side keeps its faces. No corner moves, and the surface moves by
- * less than the weld. A needle is left as it is where no face lies along its long side, where that face
- * already has one of the corners between, or where an end holds a box face that the neighbour's does
- * not. Exported for its spec.
+ * less than the weld. A needle is left as it is where no face lies along its long side, or where an end
+ * holds a box face that the neighbour's does not.
+ *
+ * A neighbour that already has one of the corners between would visit it twice, and the triangles the
+ * serializer cuts round a middle point would then put four on one side (`TODO/core-189`). Measured on a
+ * wing cut across its span: the needle `a, c, p` lies folded back on the end of a face `p, …, c, a`, 0.9 ε
+ * wide there. So what the join makes is split into the simple loops it walks ({@link splitAtRepeatedCorners}),
+ * here `p, …, c`: a side walked out and straight back goes, and every other side keeps its faces. A
+ * neighbour without such a corner is taken first, and a join that would change the bounding box is refused.
+ * Exported for its spec.
  *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids Per polygon, its vertices' corner ids, with no corner repeated.
  * @param {number} cornerCount
  * @param {number} epsilon The serializer's snap.
- * @returns {number} How many needles were joined.
+ * @returns {number} How many faces went: the needles joined, and a neighbour that was a needle's exact reverse.
  */
 export function joinFlattenedFaces(polygons, ids, cornerCount, epsilon) {
   /** @type {Set<number>} */
@@ -1594,6 +1601,8 @@ export function joinFlattenedFaces(polygons, ids, cornerCount, epsilon) {
   /** @type {Set<number>} */
   const gone = new Set()
   for (const needle of flat) {
+    // A neighbour that was this needle's exact reverse took it along.
+    if (gone.has(needle)) continue
     const { vertices } = polygons[needle]
     const needleIds = ids[needle]
     const n = needleIds.length
@@ -1612,19 +1621,47 @@ export function joinFlattenedFaces(polygons, ids, cornerCount, epsilon) {
     const c = needleIds[(long + 1) % n]
     const between = Array.from({ length: n - 2 }, (_, step) => (long + 2 + step) % n)
     const held = [boxFacesAt(vertices[long], box), boxFacesAt(vertices[(long + 1) % n], box)]
+    /** @type {{ neighbour: number, at: number, repeats: boolean } | null} */
+    let chosen = null
     for (const neighbour of walkers.get(c * cornerCount + a) ?? []) {
       if (neighbour === needle || gone.has(neighbour)) continue
       const near = polygons[neighbour].vertices
       const nearIds = ids[neighbour]
       const at = nearIds.findIndex((id, corner) => id === c && nearIds[(corner + 1) % nearIds.length] === a)
-      if (at === -1 || between.some((corner) => nearIds.includes(needleIds[corner]))) continue
+      if (at === -1) continue
       if ((held[0] & ~boxFacesAt(near[(at + 1) % near.length], box)) !== 0 || (held[1] & ~boxFacesAt(near[at], box)) !== 0) continue
-      polygons[neighbour] = { vertices: [...near.slice(0, at + 1), ...between.map((corner) => vertices[corner]), ...near.slice(at + 1)] }
-      ids[neighbour] = [...nearIds.slice(0, at + 1), ...between.map((corner) => needleIds[corner]), ...nearIds.slice(at + 1)]
-      enter(neighbour)
-      gone.add(needle)
-      break
+      const repeats = between.some((corner) => nearIds.includes(needleIds[corner]))
+      if (chosen === null || !repeats) chosen = { neighbour, at, repeats }
+      if (!repeats) break
     }
+    if (chosen === null) continue
+
+    const { neighbour, at, repeats } = chosen
+    const near = polygons[neighbour].vertices
+    const nearIds = ids[neighbour]
+    // A corner both faces have can be stored a rounding apart in them, and the split can keep either copy. The
+    // needle's gives way to the neighbour's unless it lies on the bounding box; a join that still moves the box
+    // is refused below.
+    const middle = between.map((corner) => {
+      const own = nearIds.indexOf(needleIds[corner])
+      return own === -1 || boxFacesAt(vertices[corner], box) !== 0 ? vertices[corner] : near[own]
+    })
+    const loops = [{ vertices: [...near.slice(0, at + 1), ...middle, ...near.slice(at + 1)] }]
+    const loopIds = [[...nearIds.slice(0, at + 1), ...between.map((corner) => needleIds[corner]), ...nearIds.slice(at + 1)]]
+    if (repeats) {
+      splitAtRepeatedCorners(loops, loopIds)
+      if (holdsBox(polygons, gone, [needle, neighbour], box, { vertices: loops.flatMap((loop) => loop.vertices) })) continue
+    }
+    gone.add(needle)
+    if (loops.length === 0) gone.add(neighbour)
+    loops.forEach((loop, step) => {
+      const index = step === 0 ? neighbour : polygons.length
+      polygons[index] = loop
+      ids[index] = loopIds[step]
+      enter(index)
+      // Part of a face can be a needle where all of it was not. The loop over `flat` visits what is added.
+      if (repeats && isFlattened(loop.vertices, epsilon)) flat.add(index)
+    })
   }
   if (gone.size === 0) return 0
   let kept = 0

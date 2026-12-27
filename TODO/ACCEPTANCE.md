@@ -3702,6 +3702,7 @@ Control names: header **File ▾ → Export…** (`file-export`), which opens th
   two or more bodies in the scope — see the 2026-09-21 re-check.)
 - Step 7: a single `.glb` file downloads and shows the same shape.
 
+**Last run**: 2026-12-27 21:10 UTC (`core-189`, lane a1; **driven, and by spec**) — **PASS**: hand-driven by script on a production build at 1440x900, `chromium`, `webkit` and `firefox`: a 64-slice wing opened from a file, Split at Z 555 with no joint, File ▾ → Export and Print pieces; every STL has each side walked exactly once each way (10,240 / 9,292 / 1,638 triangles), no console error; `chromium` again at 71 mm. Steps 1-7 by `export-ui.e2e.js` in the landing pair `webkit-phone` + `firefox-tablet`. No slicer was run.
 **Last run**: 2026-12-27 19:20 UTC (`perf-017`, lane a1; **driven**) — **PASS (STL of a lightened part)**: the same drive, File ▾ → Export…, Chromium, WebKit and Firefox: 360 triangles, 0 unmatched directed edges, 14162.7 mm³ in all three. Not opened in another program.
 **Last run**: 2026-12-27 03:06 UTC (`core-179`, lane a2; **driven, STL and 3MF only**) — **PASS (twisted sketches and helical gears)**: Export… on twisted bodies, with and without a hole, and on a 30° helical gear in each hand, production build, Chromium 1440x900: every file read back with 0 open edges and the listed volume. No slicer to hand.
 **Last run**: 2026-12-27 01:22 UTC (`core-177`, lane a2; **driven, Print pieces and 3MF only**) — **PASS**: a 64-slice, 630 mm wing opened from a project file, **Split** across Z at 315 mm, then **File ▾ → Export…**: both piece STLs and the 3MF count 0 bad sides on the production build in Chromium, WebKit and Firefox at 1440x900. Before the change Export refused piece B (10 open edges). Bisect at 315 and 555 mm driven on the dev server (Chromium): all four pieces export; one STL at 555 has the known two-side needle. Steps 1-4, 6 and 7 are `export-ui.e2e.js` in the landing run. Step 5 (a mesh viewer) NOT DRIVEN.
@@ -4398,6 +4399,7 @@ wing** (no new body, its span about 20 % longer) rather than building a second o
 **Repeatable number** (`ai-011`): `ANTHROPIC_API_KEY=… npm run eval:ai -- --case airfoil-wing` runs this
 sentence several times and scores the geometry (`bench/ai/README.md`); it never runs in CI.
 
+**Last run**: 2026-12-27 21:10 UTC (`core-189`, lane a1) — **PASS (scripted half, by spec)**: `e2e/ai-wing.e2e.js` and `e2e/ai-scripted.e2e.js` green in the dev-only run on `webkit-phone` + `firefox-tablet`. No live model run; no slicer was run.
 **Last run**: 2026-12-27 07:18 UTC (`ui-230`, lane a2) — **PASS (by spec)**: `e2e/ai-scripted.e2e.js` and `e2e/ai-wing.e2e.js` green on all nine engine and viewport projects. No live model run; a wing's 2 degree washout is far under the limit.
 
 **Re-checked**: 2026-12-27 06:24 UTC (`core-181`, lane a2, landing tree; spec, no live model) — **PASS (scripted half, by spec)**: `e2e/ai-wing.e2e.js` and `e2e/ai-scripted.e2e.js` green in the dev-only run on `chromium-phone` + `webkit-laptop`. A two-airfoil wing lofted on both old and new builds gives byte-identical STLs (150,822.097 mm³). The live model drive was not run.

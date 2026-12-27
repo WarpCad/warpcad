@@ -592,7 +592,29 @@ describe('joinFlattenedFaces: a needle the snap closes to a line goes to its nei
     expect(polygons[0].vertices).toEqual([corners[2], corners[1], corners[0], corners[4]])
   })
 
-  it('leaves a face with area, a needle no face lies along, and one whose neighbour has the corner', () => {
+  // TODO/core-189: joined whole, the neighbour would visit corner 1 twice, and the file would hold four
+  // triangles on one side.
+  it('takes the end it is folded back on off a neighbour that has the middle corner', () => {
+    const { polygons, ids } = surfaceOf([[0, 2, 1], [2, 0, 4, 1], [1, 2, 3], [0, 1, 3], [1, 4, 3], [4, 0, 3]])
+    expect(joinFlattenedFaces(polygons, ids, 5, 1)).toBe(1)
+    // The needle's 2 -> 1 is now the only walk against 1 -> 2, and 0 -> 4 -> 1 is as it was.
+    expect(ids).toEqual([[1, 0, 4], [1, 2, 3], [0, 1, 3], [1, 4, 3], [4, 0, 3]])
+    expect(polygons[0].vertices).toEqual([corners[1], corners[0], corners[4]])
+  })
+
+  it('cuts a neighbour that has the middle corner elsewhere in two', () => {
+    const { polygons, ids } = surfaceOf([[0, 2, 1], [2, 0, 4, 1, 3]])
+    expect(joinFlattenedFaces(polygons, ids, 5, 1)).toBe(1)
+    expect(ids).toEqual([[1, 0, 4], [2, 1, 3]])
+  })
+
+  it('drops a needle and its exact reverse together, where no other face lies along it', () => {
+    const { polygons, ids } = surfaceOf([[0, 2, 1], [1, 2, 0], [2, 3, 4], [0, 4, 3]])
+    expect(joinFlattenedFaces(polygons, ids, 5, 1)).toBe(2)
+    expect(ids).toEqual([[2, 3, 4], [0, 4, 3]])
+  })
+
+  it('leaves a face with area, a needle no face lies along, and one whose folded end alone holds the box', () => {
     for (const loops of [[[0, 2, 3], [2, 0, 4]], [[0, 2, 1], [1, 2, 3]], [[0, 2, 1], [2, 0, 4, 1]]]) {
       const { polygons, ids } = surfaceOf(loops)
       expect(joinFlattenedFaces(polygons, ids, 5, 1)).toBe(0)

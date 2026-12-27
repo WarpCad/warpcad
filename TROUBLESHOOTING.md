@@ -1107,3 +1107,17 @@ not the constraint that caused it.
 gives the largest set of cells printable that way up, and what it does not join, no design does. The check runs after
 the run has failed, not before it: run first, it would refuse some parts that land today, because the smooth overhang
 filter lets a little through.
+
+### 2026-12-27 — A side shared by four faces in an STL the kernel counted as closed
+
+**What happened:** one piece of a split wing wrote a side that four triangles used. `openEdgesOf` read 0 (`core-189`).
+The filed cause, a needle face and its exact reverse, was wrong: there was one needle.
+
+**Why it happened:** the "reverse" was the end of the five-cornered face beside it, a strip about 0.9 of the snap width
+wide that the needle lay folded back on. `joinFlattenedFaces` skipped the needle because that neighbour already had its
+middle corner. The serializer then dropped the needle, and its own T-junction pass put the corner into the neighbour a
+second time. The polygons balance, so a count over polygons cannot see it.
+
+**Fix / Prevention:** join anyway, then cut the result at the repeated corner (`splitAtRepeatedCorners`), so a side
+walked out and straight back cancels. When an STL and the kernel's count disagree, count the written triangles, side by
+side, once each way.

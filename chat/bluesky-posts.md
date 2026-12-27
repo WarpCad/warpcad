@@ -6764,3 +6764,12 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** 21.5 mm vs 23 mm -> measured, TODO/done/core-187 and docs/decisions/geometry-kernel.md; refusal -> e2e/fillet-chamfer-operation.e2e.js, landing run 2026-12-27; 0.05 mm -> src/core/kernel/fillet.js; saved projects -> driven 2026-12-27, TODO/FIND-core-204
 **To Add:** screenshot of the refusal in the popover
+
+## [2026-12-27T21:10:53Z] — fix(core): stop a wing cut writing one STL side from four faces
+
+**Post:** A wing cut at 555 mm in WarpCad wrote an STL side shared by four triangles, while the kernel counted zero open edges. The join now splits at the repeated corner, and pieces with bad sides fell from 20 to 14 of 1,258. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 555 mm and 71 mm cuts writing four triangles on one side, 0 open edges counted → TODO/done/core-189-needle-face-and-its-reverse-left-on-one-side.md (Shipped and Problem sections), this commit; 20 to 14 of 1,258 pieces, cuts at every whole mm 1 to 629 → test output this session, lane run for TODO/core-189; export bytes unchanged on 10 shapes → bench/watertight-equivalence.mjs output this session; every STL side walked once each way in Chromium, WebKit and Firefox → production build driven by script this session
+**To Add:** none
