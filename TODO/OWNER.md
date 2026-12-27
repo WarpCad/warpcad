@@ -3991,11 +3991,11 @@ Lane a3's `ai-075` agent printed the token into its session transcript on 2026-1
 
 #### M51 · Lighten a part through the installed Mac app
 
-`ai-089` #1, `ai-091` · Mac · 10 min · filed 2026-12-25
+`ai-089` #1, `ai-091`, `ai-095` · Mac · 15 min · filed 2026-12-25
 
-**Steps:** 1. `cd ~/src/@WarpCad/warpcad-native && npm run mac:install` (it quits a running WarpCad and replaces it). 2. In the app, drag in a **Cube**, then **Assistant → Live MCP access…**, pick 1 hour and enable it. 3. In Claude Code, connected to the address the sheet shows (usually `http://127.0.0.1:5184/mcp`), ask: *lighten the cube: hold its bottom face, 100 N down on the top face*. Keep the WarpCad window behind other windows while it works. 4. In the sheet choose **Install for Claude desktop** (it installs extension 1.0.5) and ask Claude desktop the same on a fresh cube.
+**Steps:** 1. `cd ~/src/@WarpCad/warpcad-native && npm run mac:install` (it quits a running WarpCad and replaces it). 2. In the app, drag in a **Cube**, then **Assistant → Live MCP access…**, pick 1 hour and enable it. 3. In Claude Code, connected to the address the sheet shows (usually `http://127.0.0.1:5184/mcp`), ask: *lighten the cube: hold its bottom face, 100 N down on the top face*. Keep the WarpCad window behind other windows while it works. 4. In the sheet choose **Install for Claude desktop**. It installs extension **1.0.6** (check the version in Claude, Settings → Extensions → WarpCad; 1.0.5 means the app was built before `ai-095`). 5. Ask Claude desktop the same on a fresh cube, adding *use 50,000 cells* so that it takes minutes (204 s in headless Chromium on this Mac; if WarpCad refuses it as too slow, ask for 30,000).
 
-**Pass if:** both clients get the tool's result, not *did not answer*, and History shows the lightened part once. A lighten over a minute also shows that the app's progress notices reach the client (`ai-091`). In Other, say how long each took, and which client failed if one did.
+**Pass if:** both clients get the tool's result, not *did not answer*, and History shows the lightened part once. A lighten over a minute also shows that a client which asks for the app's progress notices is not cut off (`ai-091`; extension 1.0.6 passes them on as they arrive, `ai-095`). Whether Claude desktop asks for them, or drops a silent call, is not known: a pass here does not say which. In Other, say how long each took, which client failed if one did, after how long, and whether Claude desktop showed anything while it waited.
 
 **Answer:** validation
 

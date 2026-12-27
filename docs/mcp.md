@@ -549,6 +549,11 @@ or expired, someone turned it off in WarpCad: turn it on again under **Assistant
   gives up on a call after 60 seconds with no start of an answer, or 5 minutes with no progress. For example, ask
   Claude Code *lighten this part* on a large part: the call stays open until WarpCad answers, rather than stopping at
   *The operation timed out* after a minute. WarpCad's own limits above still apply.
+  The Mac app's [Claude desktop extension](other-mcp-clients.md#claude-desktop-app), from version 1.0.6, hands each
+  of these notices to Claude as it arrives, where earlier ones held them all until the answer. It does not lengthen
+  the extension's own wait. We do not know whether Claude desktop asks for progress, or gives up on a call that stays
+  silent, so this is not a fix for a failure anyone has seen. To get 1.0.6, choose **Install for Claude desktop**
+  again from a Mac app built after this change.
 - **You stay in charge of the editing.** MCP changes are made one at a time. If one arrives
   while you're dragging, or typing in a number field, it waits up to 10 seconds for you to
   finish. Then it's refused with *the user is editing; try again*, and the agent can retry. If the

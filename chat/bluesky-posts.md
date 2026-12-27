@@ -6664,3 +6664,12 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** cut-off "16.69": TODO/done/ui-231; reads 16.7 and angle unrounded: e2e/analysis-panel.e2e.js, this commit, nine-project run this session; write-back: RED unit run this session (NumberField emitted 16.7)
 **To Add:** none
+
+## [2026-12-27T13:20:13Z] — fix(ai): the Claude desktop extension passes progress on as it arrives (ai-095)
+
+**Post:** WarpCad's Claude desktop extension (1.0.6) now passes the app's progress notices on as they arrive, not with the answer. A 204 s lighten sent progress at each 30 s step in a test with a real MCP client. Whether Claude desktop asks for progress is unknown. Built with Claude Code. #CAD
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** extension 1.0.6 and progress passed on as it arrives → staged diff of mcp/desktop-extension/server/forwarder.js and manifest.json; 204 s lighten at each 30 s step, then the answer → real MCP client over stdio against the real web endpoint, headless Chromium, this Mac, this session (204.13 s answer); whether Claude desktop asks for progress → not known, the Claude desktop app was not run (TODO/OWNER.md M51)
+**To Add:** none

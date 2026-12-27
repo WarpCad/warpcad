@@ -1301,6 +1301,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `perf-016` | Lighten no longer leaves gigabytes uncollected in WebKit: the surface decimation reuses its neighbour lists. On the docs' bracket the worst run of a session fell from 510-5,425 MB to 265-350 MB, with the same results; the docs' block is not lowered. [`done/perf-016`](done/perf-016-lighten-tab-memory-in-webkit.md) | Finding | `core-156` ✅ | none |
 | ✅ `ai-093` | The create tool's Twist description says a Loft's walls run straight and the middle narrows, to add a slice every 30 to 45°, and that past about 130° between two slices the twist may not be followed. [`done/ai-093`](done/ai-093-twist-description-does-not-mention-the-narrowing.md) | Finding | `core-173` ✅ | 17 |
 | ✅ `ai-094` | The local web MCP host listens once for a kept-alive socket closing, not once for each request. [`done/ai-094`](done/ai-094-live-host-adds-a-close-listener-per-request.md) | S |
+| ✅ `ai-095` | The Claude desktop extension (1.0.6) passes the app's progress notices on as they arrive, not with the answer. Whether Claude desktop needs it is not known. [`done/ai-095`](done/ai-095-desktop-extension-holds-progress-until-the-answer.md) | S |
 | ✅ `ui-230` | The Slices card says when a Twist between two slices is too large to follow, and what Twist a slice in between needs. The solid built is unchanged. Filed `ai-096`. [`done/ui-230`](done/ui-230-slices-card-says-nothing-about-a-twist-too-large.md) | S |
 | ✅ `core-174` | Lighten says why when a part cannot be printed that way up, and names the beds that work. The four bracket cases refused before are refused rightly; the old advice could not work | Finding | `core-156` ✅ | none |
 | ✅ `ui-231` | The Tilt test's degrees field reads to one decimal and the angle is not rounded; a numeric field nobody has typed in writes nothing back when left. [`done/ui-231`](done/ui-231-tilt-degrees-field-cuts-off-the-angle.md) | Finding | — | 40 |
@@ -2153,5 +2154,6 @@ convention going forward.
 | `ai-094` | 2026-12-27 06:28 | about 1h30m from the preflight at about 04:59 UTC to this row, about 1h10m of it queued for the landing turn behind two other lanes. Sonnet wrote and drove it; Haiku ran the tests; the landing run still going. |
 | `ui-230` | 2026-12-27 07:18 | from the start at about 06:25 UTC to this row, about 40m of it queued behind other lanes for the shared slot; the landing run still going. Sonnet measured, built, drove, documented and landed it. Filed `ai-096`. |
 | `ui-231` | 2026-12-27 09:03 | from the preflight at about 06:55 UTC to this row, most of it queued for the test slot and the landing turn behind other lanes. Sonnet wrote and drove it; Haiku ran the targeted tests |
+| `ai-095` | 2026-12-27 13:21 | about 20m from the preflight at about 13:01 UTC to this row; the landing run still going. Sonnet wrote and drove it; Haiku ran the tests. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

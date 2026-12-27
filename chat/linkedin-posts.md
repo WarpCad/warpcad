@@ -9655,3 +9655,17 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** 64 px and "16.69": TODO/done/ui-231; write-back and fix: RED and GREEN unit runs this session, diff of src/components/controls/NumberField.vue
 **To Add:** none
+
+## [2026-12-27T13:20:13Z] — The Claude desktop extension passes progress on as it arrives (ai-095)
+
+**Post:** WarpCad's Mac app lets an AI client edit the open model over MCP. A long operation, such as lightening a part, can take minutes, and the app sends progress notices along the way. The Claude desktop extension held those notices until the final answer, so a client that asked for progress got nothing while it waited.
+
+Version 1.0.6 of the extension passes each notice on as it arrives. In a test with a real MCP client against the web endpoint, a 204 second lighten sent notices at 30, 60, 90, 120, 150 and 180 seconds, then the answer at 204.13 seconds. The old extension delivered all seven notices together with the answer, at 223.84 seconds.
+
+We have not run the Claude desktop app itself, so we do not know whether it asks for progress or drops a call that stays silent. This change does not claim to fix a failure anyone has seen. Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 1.0.6 passes notices as they arrive → staged diff of mcp/desktop-extension/server/forwarder.js and manifest.json; 30 to 180 s notices, answer at 204.13 s → real MCP client over stdio, this session; old extension, all seven notices with the answer at 223.84 s → same session run; Claude desktop asks for progress → not known, app not run (TODO/OWNER.md M51)
+**To Add:** none

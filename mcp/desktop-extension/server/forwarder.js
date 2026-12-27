@@ -26,8 +26,13 @@
  *   while WarpCad is closed, or before it was opened, re-runs that `initialize` (searching the ports
  *   again) and sends the call. After a refused connection the call is sent once more; after any other
  *   failure it is not, because it may have landed.
- * - **Reads both reply shapes.** The app answers a POST as JSON or as a short event stream; both
+ * - **Reads both reply shapes.** The app answers a POST as JSON or as an event stream; both
  *   come out as one JSON-RPC message per line.
+ * - **Passes notifications on as they arrive** (`TODO/ai-095`). While a call is running the app sends
+ *   `notifications/progress` on its event stream; each notification goes to `onNotification` when
+ *   its event is complete, not with the answer. Replies (and anything else with an id) are returned
+ *   together when the stream ends, as before. Progress does not lengthen a call's time limit. A
+ *   stream that ends without the answer is answered as possibly done.
  * - **Says what is wrong in plain words** when WarpCad is not open or access is off, as a
  *   JSON-RPC error the model can relay.
  * - **Never waits for ever** (`TODO/ai-075`). Every request has a time limit: a silent port is passed
@@ -108,6 +113,49 @@ export function parseReply(contentType, body) {
 }
 
 /**
+ * Read an event stream as it arrives, calling `onEvent` with each event's text as soon as its blank
+ * line is in; text left at the end is one last event. Splits where `parseReply` does, however the
+ * bytes are cut into chunks.
+ *
+ * @param {ReadableStream<Uint8Array>} stream The reply's body.
+ * @param {(event: string) => void} onEvent
+ * @returns {Promise<void>} Rejects as the stream does (broken, or out of time).
+ */
+async function readEvents(stream, onEvent) {
+  const reader = stream.getReader()
+  const decoder = new TextDecoder()
+  /** @type {string[]} The pieces of the event in hand. */
+  let parts = []
+  // Its last three characters, where a blank line cut in two by a chunk would begin. Searching only
+  // these and the new chunk keeps a reply of many megabytes (a picture) from being scanned again and again.
+  let tail = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    let text = done ? decoder.decode() : decoder.decode(value, { stream: true })
+    let blank
+    while ((blank = /\r?\n\r?\n/.exec(tail + text))) {
+      const taken = blank.index + blank[0].length - tail.length
+      onEvent((parts.join('') + text.slice(0, taken)).replace(/\r?\n\r?\n$/, ''))
+      text = text.slice(taken)
+      parts = []
+      tail = ''
+    }
+    parts.push(text)
+    tail = (tail + text).slice(-3)
+    if (done) break
+  }
+  onEvent(parts.join(''))
+}
+
+/**
+ * @param {any} message
+ * @returns {boolean} Whether it is a notification: a method and no id.
+ */
+function isNotification(message) {
+  return typeof message?.method === 'string' && message.id === undefined
+}
+
+/**
  * Treat an unset setting as absent. Claude Desktop passes an unfilled optional setting through as
  * an empty string, or leaves the `${user_config.…}` placeholder as it was.
  *
@@ -133,9 +181,12 @@ export function settingOrUndefined(value) {
  *   a call of a tool in {@link LONG_CALL_TIMEOUT_MS} has at least that one.
  * @param {typeof fetch} [options.fetch] The HTTP client; a test passes a fake.
  * @param {(line: string) => void} [options.log] Diagnostics; Claude Desktop writes stderr to its log.
+ * @param {(message: JsonRpcMessage) => void} [options.onNotification] Gets each notification on a
+ *   forwarded message's event stream as it arrives, which `forward` then does not return. Without
+ *   it they are returned with the replies.
  * @returns {{ forward: (message: JsonRpcMessage) => Promise<JsonRpcMessage[]>, close: (options?: { timeoutMs?: number }) => Promise<void> }}
  *   `forward` sends one client message to the app and returns the replies to write back
- *   (none for a notification). `close` ends the session with DELETE, waiting at most
+ *   (none for a notification), less what `onNotification` was given. `close` ends the session with DELETE, waiting at most
  *   `timeoutMs` ({@link CLOSE_TIMEOUT_MS} by default); it never throws, and sends nothing without
  *   a session.
  */
@@ -156,6 +207,9 @@ export function createForwarder(options = {}) {
   let initializeMessage
   /** @type {Promise<void>} Serialises initialize so concurrent calls wait for the session. */
   let sessionReady = Promise.resolve()
+
+  /** Errors from an event stream that had begun: the app had the call, whatever the error says. */
+  const midStream = new WeakSet()
 
   /**
    * The `authorization` header: only for the address the user set, never one found by search
@@ -178,10 +232,13 @@ export function createForwarder(options = {}) {
    * @param {string} url
    * @param {JsonRpcMessage} message
    * @param {number} timeoutMs How long to wait for the whole reply.
-   * @returns {Promise<{ status: number, headers: Headers, messages: JsonRpcMessage[] }>}
+   * @param {(message: JsonRpcMessage) => void} [relay] Gets an event stream's notifications as they
+   *   arrive.
+   * @returns {Promise<{ status: number, headers: Headers, messages: JsonRpcMessage[], streamed: boolean }>}
+   *   `messages` is what `relay` was not given; `streamed` says the reply was an event stream.
    *   Rejects with a `TimeoutError` when no reply comes in time.
    */
-  async function post(url, message, timeoutMs) {
+  async function post(url, message, timeoutMs, relay) {
     /** @type {Record<string, string>} */
     const headers = {
       'content-type': 'application/json',
@@ -191,16 +248,30 @@ export function createForwarder(options = {}) {
     if (sessionId) headers['mcp-session-id'] = sessionId
     const signal = AbortSignal.timeout(timeoutMs)
     const response = await doFetch(url, { method: 'POST', headers, body: JSON.stringify(message), signal })
-    const body = await response.text()
+    const type = response.headers.get('content-type') ?? ''
     /** @type {JsonRpcMessage[]} */
     let messages = []
-    try {
-      // Only a success carries replies.
-      if (response.ok) messages = parseReply(response.headers.get('content-type') ?? '', body)
-    } catch {
-      messages = []
+    // Only a success carries replies.
+    const streamed = response.ok && type.includes('text/event-stream') && response.body !== null
+    if (streamed) {
+      await readEvents(/** @type {ReadableStream<Uint8Array>} */ (response.body), (event) => {
+        for (const found of parseReply(type, event)) {
+          if (relay && isNotification(found)) relay(found)
+          else messages.push(found)
+        }
+      }).catch((error) => {
+        if (typeof error === 'object' && error !== null) midStream.add(error)
+        throw error
+      })
+    } else {
+      const body = await response.text()
+      try {
+        if (response.ok) messages = parseReply(type, body)
+      } catch {
+        messages = []
+      }
     }
-    return { status: response.status, headers: response.headers, messages }
+    return { status: response.status, headers: response.headers, messages, streamed }
   }
 
   /**
@@ -303,6 +374,7 @@ export function createForwarder(options = {}) {
    */
   function isRefused(error) {
     const e = /** @type {{ message?: string, cause?: { code?: string } }} */ (error ?? {})
+    if (midStream.has(e)) return false
     return e.cause?.code === 'ECONNREFUSED' || /ECONNREFUSED/.test(e.message ?? '')
   }
 
@@ -350,7 +422,7 @@ export function createForwarder(options = {}) {
     if (!endpoint) return errorReply(message, NOT_OPEN_MESSAGE)
     let reply
     try {
-      reply = await post(endpoint, message, limitFor(message))
+      reply = await post(endpoint, message, limitFor(message), options.onNotification)
     } catch (error) {
       forgetFoundEndpoint()
       if (isTimeout(error)) {
@@ -373,7 +445,7 @@ export function createForwarder(options = {}) {
       // The app restarted and forgot the session: start another and retry once.
       if (!(await reconnect()) || !endpoint) return errorReply(message, NOT_OPEN_MESSAGE)
       try {
-        reply = await post(endpoint, message, limitFor(message))
+        reply = await post(endpoint, message, limitFor(message), options.onNotification)
       } catch (error) {
         return isTimeout(error) ? unansweredReply(message) : errorReply(message, NOT_OPEN_MESSAGE)
       }
@@ -386,6 +458,14 @@ export function createForwarder(options = {}) {
     }
     if (reply.status >= 400 && reply.messages.length === 0) {
       return errorReply(message, `WarpCad answered HTTP ${reply.status}. Check Assistant → Live MCP access is on.`)
+    }
+    // A request is owed one answer, and an event stream can end cleanly without it.
+    const isRequest = message.method !== undefined && message.id !== undefined && message.id !== null
+    if (reply.streamed && isRequest && !reply.messages.some((m) => m?.id === message.id && m.method === undefined)) {
+      return [
+        ...reply.messages,
+        ...errorReply(message, 'WarpCad ended this call without an answer. The call may or may not have completed; check before repeating it.'),
+      ]
     }
     return reply.messages
   }

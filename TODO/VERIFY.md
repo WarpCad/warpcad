@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ai-095 — The Claude desktop extension passes progress on as it arrives (2026-12-27 13:21)
+
+Driven with a real MCP client over stdio: a fake streaming app, then the real web endpoint with a 204 s lighten, old
+extension against new. The Claude desktop app itself was not run.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Claude desktop with extension 1.0.6 gets the result of a lighten that takes minutes; whether it asks for progress or cuts a silent call off is not known | Owner | → `TODO/OWNER.md` M51. |
+
 ### ui-230 — The Slices card says when a Twist is too large to follow (2026-12-27 07:18 UTC)
 
 Driven on a production build, Chromium at 390 x 844, 820 x 1180 and 1440 x 900, light and dark. Nothing was tried on

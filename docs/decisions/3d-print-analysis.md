@@ -1740,7 +1740,7 @@ For candidate 3 only the seven failing cases were run; the other 21 rows are the
 | slab-90 | −36.5/0.0/7 | −36.4/0.1/7 |
 | push-45 | −29.4/2.2/7 | **−25.2**/1.5/7 |
 | corner-55 | −2.6/52.8/6 | −2.8/0.1/7 |
-| side-50 | −31.0/3.6/7 | −34.8/2.0/7 |
+| side-50 | −31.0/3.5/7 | −34.8/2.0/7 |
 | Mean median / mean spread / lands of 35 | −20.5 / 14.5 / 34 | −23.3 / 1.0 / 35 |
 
 **It fails on `push-45` alone**: its median rose 4.2 points, where the rule allows 2. `confirm` has now been looked at.

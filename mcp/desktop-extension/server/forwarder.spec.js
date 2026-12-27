@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:http'
+import { resolve as resolvePath } from 'node:path'
+import { createInterface } from 'node:readline'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { CALL_TIMEOUT_MS as HOST_TIMEOUT_MS, LONG_CALL_TIMEOUT_MS as HOST_LONG_TIMEOUT_MS } from '../../../src/ai/bridge/protocol.js'
@@ -539,6 +543,289 @@ describe('createForwarder waits longer for a long tool (ai-089)', () => {
     expect(Object.keys(limits.LONG_CALL_TIMEOUT_MS ?? {})).toEqual(Object.keys(HOST_LONG_TIMEOUT_MS))
     for (const [tool, ms] of Object.entries(HOST_LONG_TIMEOUT_MS)) {
       expect(limits.LONG_CALL_TIMEOUT_MS[tool]).toBeGreaterThan(ms)
+    }
+  })
+})
+
+describe('createForwarder passes notifications on as they arrive (ai-095)', () => {
+  const CALL = { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'lighten_part', _meta: { progressToken: 1 } } }
+  const ANSWER = { jsonrpc: '2.0', id: 9, result: { content: [{ type: 'text', text: 'Würfel · 20 g — 🎲' }] } }
+  /** @param {number} progress */
+  const note = (progress) => ({
+    jsonrpc: '2.0',
+    method: 'notifications/progress',
+    params: { progressToken: 1, progress, message: 'still at it — ⏳' },
+  })
+  const sse = (/** @type {unknown} */ message, eol = '\n') => `event: message${eol}data: ${JSON.stringify(message)}${eol}${eol}`
+
+  /**
+   * An event-stream reply the test feeds by hand.
+   *
+   * @returns {{ response: Response, push: (chunk: string|Uint8Array) => void, end: () => void, fail: (error: unknown) => void }}
+   */
+  function stream(headers = {}) {
+    /** @type {ReadableStreamDefaultController<Uint8Array>} */
+    let controller
+    const body = new ReadableStream({ start: (c) => void (controller = c) })
+    return {
+      response: new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream', ...headers } }),
+      push: (chunk) => controller.enqueue(typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk),
+      end: () => controller.close(),
+      fail: (error) => controller.error(error),
+    }
+  }
+
+  /**
+   * A forwarder with a session, whose calls are answered by `onCall`.
+   *
+   * @param {(message: any, init: RequestInit) => Response} onCall
+   */
+  async function connected(onCall) {
+    /** @type {any[]} */
+    const relayed = []
+    const { fetch, calls } = fakeFetch((url, init) => {
+      const message = JSON.parse(String(init.body))
+      if (message.method === 'initialize') return json(WARPCAD_INIT, { 'mcp-session-id': 's1' })
+      if (message.method === 'notifications/initialized') return new Response(null, { status: 202 })
+      return onCall(message, init)
+    })
+    const forwarder = createForwarder({
+      fetch,
+      endpoint: 'http://127.0.0.1:5184/mcp',
+      onNotification: (message) => relayed.push(message),
+    })
+    await forwarder.forward(INIT)
+    return { forwarder, relayed, calls }
+  }
+
+  /** Let the pending reads run. */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
+
+  /**
+   * Run one call over a stream that delivers `chunks`.
+   *
+   * @param {(string|Uint8Array)[]} chunks
+   */
+  async function over(chunks) {
+    const s = stream()
+    const { forwarder, relayed } = await connected(() => s.response)
+    for (const chunk of chunks) s.push(chunk)
+    s.end()
+    return { replies: await forwarder.forward(CALL), relayed }
+  }
+
+  it('relays progress before the app has answered', async () => {
+    const s = stream()
+    const { forwarder, relayed } = await connected(() => s.response)
+    /** @type {unknown} */
+    let replies
+    const call = forwarder.forward(CALL).then((r) => (replies = r))
+    s.push(sse(note(1)))
+    await settle()
+    expect(relayed).toEqual([note(1)])
+    expect(replies).toBeUndefined()
+    s.push(sse(ANSWER))
+    s.end()
+    await call
+    expect(replies).toEqual([ANSWER])
+    expect(relayed).toEqual([note(1)])
+  })
+
+  it('reads events split at any byte, inside a UTF-8 character and inside a CRLF', async () => {
+    for (const eol of ['\n', '\r\n']) {
+      const bytes = new TextEncoder().encode(sse(note(1), eol) + sse(note(2), eol) + sse(ANSWER, eol))
+      for (let cut = 1; cut < bytes.length; cut += 1) {
+        const { replies, relayed } = await over([bytes.slice(0, cut), bytes.slice(cut)])
+        expect([relayed, replies], `cut at ${cut}`).toEqual([[note(1), note(2)], [ANSWER]])
+      }
+      const single = await over(Array.from(bytes, (byte) => new Uint8Array([byte])))
+      expect([single.relayed, single.replies]).toEqual([[note(1), note(2)], [ANSWER]])
+    }
+  })
+
+  it('reads several events in one chunk, multi-line data, comments and empty events', async () => {
+    const { replies, relayed } = await over([
+      ': keep-alive\n\n\n\ndata: \nid: 0\nretry: 3000\n\n' +
+        'data: {"jsonrpc":"2.0",\ndata: "method":"notifications/message"}\n\ndata: nope\n\n' +
+        sse(note(1)) +
+        sse(ANSWER),
+    ])
+    expect(relayed).toEqual([{ jsonrpc: '2.0', method: 'notifications/message' }, note(1)])
+    expect(replies).toEqual([ANSWER])
+  })
+
+  it('reads a last event that has no blank line after it, as before', async () => {
+    const { replies } = await over([sse(note(1)), `data: ${JSON.stringify(ANSWER)}`])
+    expect(replies).toEqual([ANSWER])
+  })
+
+  it('holds a request from the app with the reply: only notifications go early', async () => {
+    const asked = { jsonrpc: '2.0', id: 'srv-1', method: 'roots/list' }
+    const { replies, relayed } = await over([sse(asked) + sse(ANSWER)])
+    expect(relayed).toEqual([])
+    expect(replies).toEqual([asked, ANSWER])
+  })
+
+  it('answers a stream that breaks after progress once, and does not send the call again', async () => {
+    for (const error of [new TypeError('terminated'), new TypeError('ECONNREFUSED')]) {
+      const s = stream()
+      const { forwarder, relayed, calls } = await connected(() => s.response)
+      const call = forwarder.forward(CALL)
+      s.push(sse(note(1)))
+      await settle()
+      s.fail(error)
+      const replies = await call
+      expect(relayed).toEqual([note(1)])
+      expect(replies).toHaveLength(1)
+      expect(replies[0]).toMatchObject({ id: 9, error: { code: NOT_REACHABLE } })
+      expect(replies[0].error?.message).toMatch(/may or may not have completed/)
+      expect(calls.filter((c) => String(c.init.body).includes('lighten_part'))).toHaveLength(1)
+    }
+  })
+
+  it('answers a timeout in the middle of a stream as unanswered', async () => {
+    const s = stream()
+    const { forwarder, relayed } = await connected(() => s.response)
+    const call = forwarder.forward(CALL)
+    s.push(sse(note(1)))
+    await settle()
+    s.fail(new DOMException('timed out', 'TimeoutError'))
+    const [reply] = await call
+    expect(reply.error?.message).toMatch(/did not answer this call in time/)
+    expect(relayed).toEqual([note(1)])
+  })
+
+  it('answers a request whose stream ends without its answer', async () => {
+    const { replies, relayed } = await over([sse(note(1)), 'data: {"jsonrpc":"2.0","id":9,"res'])
+    expect(relayed).toEqual([note(1)])
+    expect(replies).toHaveLength(1)
+    expect(replies[0]).toMatchObject({ id: 9, error: { code: NOT_REACHABLE } })
+    expect(replies[0].error?.message).toMatch(/may or may not have completed/)
+  })
+
+  it('relays once what the retried call sends after the app forgot the session', async () => {
+    let calls = 0
+    const { forwarder, relayed } = await connected(() => {
+      calls += 1
+      if (calls === 1) return new Response(sse(note(1)), { status: 404, headers: { 'content-type': 'text/event-stream' } })
+      return new Response(sse(note(2)) + sse(ANSWER), { status: 200, headers: { 'content-type': 'text/event-stream' } })
+    })
+    expect(await forwarder.forward(CALL)).toEqual([ANSWER])
+    expect(relayed).toEqual([note(2)])
+  })
+
+  it('keeps notifications from initialize with its reply: initialize relays nothing', async () => {
+    /** @type {any[]} */
+    const relayed = []
+    const { fetch } = fakeFetch(
+      () => new Response(sse(note(1)) + sse(WARPCAD_INIT), { status: 200, headers: { 'content-type': 'text/event-stream' } }),
+    )
+    const forwarder = createForwarder({ fetch, endpoint: 'http://127.0.0.1:5184/mcp', onNotification: (m) => relayed.push(m) })
+    expect(await forwarder.forward(INIT)).toEqual([note(1), WARPCAD_INIT])
+    expect(relayed).toEqual([])
+  })
+})
+
+describe('createForwarder over a real socket (ai-095)', () => {
+  /**
+   * A loopback app whose call handler writes the response itself.
+   *
+   * @param {(res: import('node:http').ServerResponse) => void} onCall
+   */
+  async function app(onCall) {
+    const server = createServer((req, res) => {
+      let body = ''
+      req.on('data', (d) => (body += d))
+      req.on('end', () => {
+        const message = JSON.parse(body || '{}')
+        if (message.method === 'initialize') {
+          res.writeHead(200, { 'content-type': 'application/json', 'mcp-session-id': 's1' })
+          return res.end(JSON.stringify(WARPCAD_INIT))
+        }
+        if (message.method === 'notifications/initialized' || req.method === 'DELETE') return res.writeHead(202).end()
+        res.writeHead(200, { 'content-type': 'text/event-stream' })
+        res.write('data: {"jsonrpc":"2.0","method":"notifications/progress","params":{"progress":1}}\n\n')
+        onCall(res)
+      })
+    })
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)))
+    const { port } = /** @type {import('node:net').AddressInfo} */ (server.address())
+    return {
+      endpoint: `http://127.0.0.1:${port}/mcp`,
+      stop: () => {
+        server.closeAllConnections()
+        server.close()
+      },
+    }
+  }
+
+  it.each([
+    ['the connection is cut', (/** @type {any} */ res) => setTimeout(() => res.destroy(), 30), /dropped the connection/, 70_000],
+    ['the time runs out', () => {}, /did not answer this call in time/, 200],
+  ])('relays progress, then answers once when %s', async (_name, onCall, words, callTimeoutMs) => {
+    const host = await app(onCall)
+    /** @type {any[]} */
+    const relayed = []
+    try {
+      const forwarder = createForwarder({ endpoint: host.endpoint, callTimeoutMs, onNotification: (m) => relayed.push(m) })
+      await forwarder.forward(INIT)
+      const replies = await forwarder.forward({ jsonrpc: '2.0', id: 4, method: 'tools/list' })
+      expect(relayed).toHaveLength(1)
+      expect(replies).toHaveLength(1)
+      expect(replies[0].error?.message).toMatch(words)
+    } finally {
+      host.stop()
+    }
+  })
+})
+
+describe('the extension process (ai-095)', () => {
+  it('writes each notification as it arrives, one whole message per line, with two calls in flight', async () => {
+    /** @type {Map<number, () => void>} Answers each held call. */
+    const held = new Map()
+    const big = 'x'.repeat(300_000)
+    const server = createServer((req, res) => {
+      let body = ''
+      req.on('data', (d) => (body += d))
+      req.on('end', () => {
+        if (req.method === 'DELETE') return res.writeHead(200).end()
+        const message = JSON.parse(body)
+        if (message.method === 'initialize') {
+          res.writeHead(200, { 'content-type': 'application/json', 'mcp-session-id': 's1' })
+          return res.end(JSON.stringify(WARPCAD_INIT))
+        }
+        res.writeHead(200, { 'content-type': 'text/event-stream' })
+        const note = { jsonrpc: '2.0', method: 'notifications/progress', params: { progressToken: message.id, progress: 1 } }
+        res.write(`data: ${JSON.stringify(note)}\n\n`)
+        held.set(message.id, () => res.end(`data: ${JSON.stringify({ jsonrpc: '2.0', id: message.id, result: { big } })}\n\n`))
+      })
+    })
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)))
+    const { port } = /** @type {import('node:net').AddressInfo} */ (server.address())
+    const child = spawn(process.execPath, [resolvePath(import.meta.dirname, 'index.js')], {
+      env: { WARPCAD_MCP_ENDPOINT: `http://127.0.0.1:${port}/mcp` },
+    })
+    /** @type {any[]} */
+    const out = []
+    createInterface({ input: child.stdout }).on('line', (line) => out.push(JSON.parse(line)))
+    const say = (/** @type {object} */ message) => child.stdin.write(`${JSON.stringify(message)}\n`)
+    try {
+      say(INIT)
+      await vi.waitFor(() => expect(out).toHaveLength(1))
+      say({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
+      say({ jsonrpc: '2.0', id: 3, method: 'tools/list' })
+      // Both notifications are out while neither call has been answered.
+      await vi.waitFor(() => expect(out).toHaveLength(3))
+      expect(out.slice(1).map((m) => m.params.progressToken).sort()).toEqual([2, 3])
+      held.get(3)?.()
+      held.get(2)?.()
+      await vi.waitFor(() => expect(out).toHaveLength(5))
+      expect(out.slice(3).map((m) => m.id).sort()).toEqual([2, 3])
+      expect(out.slice(3).every((m) => m.result.big === big)).toBe(true)
+    } finally {
+      child.kill()
+      server.closeAllConnections()
+      server.close()
     }
   })
 })
