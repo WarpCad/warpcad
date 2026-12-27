@@ -916,13 +916,16 @@ describe('the app and the server edit one file (TODO/io-010)', () => {
       ...real,
       run(/** @type {any} */ ctx, /** @type {any} */ name, /** @type {any} */ input) {
         runs += 1
-        // A waiter wrongly judged this call's lock stale and replaced it, the first time only.
-        if (runs === 1) writeFileSync(`${file}.lock`, JSON.stringify({ pid: process.pid, token: 'someone-else', at: Date.now() }))
+        // A waiter wrongly judged this call's lock stale and replaced it, the first time only. It lets go
+        // shortly after, so the second attempt can take the lock. Timed from the replacement: a timer
+        // started before the call fired first under load, and nothing removed the lock.
+        if (runs === 1) {
+          writeFileSync(`${file}.lock`, JSON.stringify({ pid: process.pid, token: 'someone-else', at: Date.now() }))
+          setTimeout(() => rmSync(`${file}.lock`, { force: true }), 60)
+        }
         return real.run(ctx, name, input)
       },
     })
-    // The other holder lets go shortly after, so the second attempt can take the lock.
-    setTimeout(() => rmSync(`${file}.lock`, { force: true }), 60)
     const session = createProjectSession({ path: file, tools, lock: { retryMs: 5 } })
     const result = await session.call('create', { op: 'primitive.sphere', positionMm: [0, 0, 0] })
 

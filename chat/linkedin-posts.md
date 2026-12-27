@@ -9780,3 +9780,15 @@ On one Apple M4 Pro laptop, the bracket in the docs went from 75 to 45 seconds i
 **Disclosure:** Built with Claude Code.
 **Evidence:** 45 s against 75 s in Chromium, 34 against 80 in WebKit, 69 and 80 against 178 and 192 in Firefox, docs' bracket, production builds, one Apple M4 Pro → docs/decisions/3d-print-analysis.md "The two-axis layout's solve", this commit; same records after Apply old and new → same section; same additions in the same order → diffs of assemble.js, multigrid.js and filters.js and their bit-for-bit specs, this commit; no phone or tablet timed → same section
 **To Add:** none
+
+## [2026-12-27T20:32:08Z] — fix(ui): keep Send inside the Assistant's sheet in a short window (ui-236)
+
+**Post:** WarpCad's Assistant is a bottom sheet on tablets. In a short window, such as a phone held sideways, that sheet was smaller than what was in it, and Send ended up off the screen.
+
+The message box is now held at the sheet's foot while the rest scrolls above it. The cost is less 3D view on a sideways phone: 81 px at 844 x 390 with the sheet at Half, and Fold gives it back. Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** Send 101 px below the sheet's foot at 820 x 600 and 176 px at 844 x 390 before, inside after → scripted drive on the dev host, Chromium; inside on Chromium, Firefox and WebKit → e2e/ai-half-sheet.e2e.js diff and the lane's targeted runs, this commit; 81 px of 3D view at 844 x 390 in Half → same drive, TODO/OWNER.md Q335; no real phone or keyboard tried → TODO/VERIFY.md ui-236
+**To Add:** none

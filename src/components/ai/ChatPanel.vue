@@ -450,8 +450,47 @@ const HEIGHTS = /** @type {const} */ ([
     --layout-chat-sheet-height: max(68dvh, 27rem);
   }
 
-  /* `TODO/ui-233`: the composer is held at the sheet's foot and what is above it scrolls, so the
-     message box and Send stay in view whatever else the sheet is showing, or with a keyboard up. */
+  /* Beside **Ask about**, Half leaves the token readout and the step limit to Tall, so that
+     **Undo AI turn** fits (the limit is kept when it is warning that the project raised it). */
+  .chat[data-sheet='half'] .chat__bar > .usage,
+  .chat[data-sheet='half'] .chat__bar:has([data-testid='ai-ask-selection']) > [data-untrusted='false'] {
+    display: none;
+  }
+}
+
+/*
+ * `TODO/ui-236`: the same fault from 481 to 1099 px wide in a window under 700 px tall (a short split
+ * window, a phone held sideways): 36 % of the height did not hold the header, the Model line, the bar and
+ * the composer. The header is one row here, so the floors are 3rem under the phone's. `AppView` insets the
+ * viewport by the same heights.
+ */
+@media (min-width: 481px) and (max-width: 1099px) and (max-height: 699px) {
+  .chat[data-sheet='half'] {
+    --layout-chat-sheet-height: max(36dvh, 16rem);
+  }
+
+  /* Never less than Half. */
+  .chat[data-sheet='full'] {
+    --layout-chat-sheet-height: max(60dvh, 20rem);
+  }
+
+  .chat[data-sheet='half'][data-card='open']:not(.chat--linked) {
+    --layout-chat-sheet-height: max(60dvh, 20rem);
+  }
+}
+
+/* A Save proposal, or the card's folded row, needs more height to be seen without scrolling. Not below
+   500 px, where it would leave no viewport: there the body scrolls. Not the linked sheet, which is compact. */
+@media (min-width: 481px) and (max-width: 1099px) and (min-height: 500px) and (max-height: 699px) {
+  .chat--deciding[data-sheet='half'],
+  .chat[data-sheet='half'][data-card='folded']:not(.chat--linked) {
+    --layout-chat-sheet-height: max(36dvh, 19.5rem);
+  }
+}
+
+/* `TODO/ui-233`, `ui-236`: in a short window the composer is held at the sheet's foot and what is above it
+   scrolls, so the message box and Send stay in view whatever else the sheet is showing, or with a keyboard up. */
+@media (max-width: 480px) and (max-height: 720px), (min-width: 481px) and (max-width: 1099px) and (max-height: 699px) {
   .chat__body {
     display: flex;
     flex-direction: column;
@@ -479,12 +518,13 @@ const HEIGHTS = /** @type {const} */ ([
     max-height: 6rem;
   }
 
-  /* Half leaves to Tall what is only read or set once in a while: the Model line (kept when it is the
-     way out: no key, or a failure), the token readout, and, so that **Ask about** fits beside **Undo
-     AI turn**, the step limit (kept when it is warning that the project raised it). */
-  .chat[data-sheet='half'] .chat__connection:not([data-status='failed']) + .chat__model:has(strong),
-  .chat[data-sheet='half'] .chat__bar > .usage,
-  .chat[data-sheet='half'] .chat__bar:has([data-testid='ai-ask-selection']) > [data-untrusted='false'] {
+  /* Half leaves the Model line, only read or set once in a while, to Tall (kept when it is the way out:
+     no key, or a failure). */
+  .chat[data-sheet='half'] .chat__connection:not([data-status='failed']) {
+    display: none;
+  }
+
+  .chat[data-sheet='half'] .chat__connection:not([data-status='failed']) + .chat__model:has(strong) {
     display: none;
   }
 

@@ -6,8 +6,16 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-27 (found doing ui-228)
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-27.** From 481 to 1099 px wide in a window under 700 px tall, the composer is held at the sheet's
+foot and what is above it scrolls, as `ui-233` did for a short phone. Half is at least 16rem (256 px) and Tall at least
+20rem (320 px); from 500 px tall, a folded **Connect an agent** row or a waiting Save makes Half 19.5rem (312 px). Half
+leaves the Model line, with **Key and model…**, to Tall. The viewport's inset follows Half, not Tall. It was wider than
+filed: the fault started at 481 px, not 641, and with the **Connect an agent** card offered **Tall** was also broken at
+844 x 390 (**Send** 83 px past the foot). `docs/ai-partner.md` and `e2e/offline-strip.e2e.js` changed too. The same
+card breaks Half from 700 px up, filed as `ui-240`.
 
 ## Problem
 

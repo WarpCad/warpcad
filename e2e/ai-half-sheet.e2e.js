@@ -232,3 +232,114 @@ test.describe('TODO/ui-233 Send stays on screen at 320x568', () => {
     })
   }
 })
+
+/**
+ * `TODO/ui-236` — from 481 to 1099 px wide, in a window under 700 px tall, Half was 36 % of the height and
+ * held more than it could show: at 820 x 600 **Send** ended below the sheet's foot, and at 844 x 390 (a
+ * phone held sideways) it was off the screen. The composer is now held at the sheet's foot with the rest
+ * scrolling above it, and Half and Tall have a floor. `AppView` insets the viewport by the same height.
+ */
+const SHORT = [
+  { width: 820, height: 600 },
+  { width: 844, height: 390 },
+  { width: 560, height: 600 },
+]
+
+/** @param {import('@playwright/test').Page} page @param {string} testid */
+async function expectInsideSheet(page, testid) {
+  const control = page.getByTestId(testid)
+  await expect
+    .poll(
+      () =>
+        control.evaluate((element) => {
+          const box = element.getBoundingClientRect()
+          const sheet = /** @type {Element} */ (element.closest('[data-testid="assistant-panel"]')).getBoundingClientRect()
+          return Math.max(0, Math.round(box.bottom - Math.min(sheet.bottom, window.innerHeight)), Math.round(sheet.top - box.top))
+        }),
+      { message: `${testid} outside the sheet, px` },
+    )
+    .toBe(0)
+  const hit = await control.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect()
+    const top = document.elementFromPoint(x + width / 2, y + height / 2)
+    return top !== null && (element === top || element.contains(top))
+  })
+  expect(hit, `${testid} is not covered`).toBe(true)
+}
+
+/** The viewport's navigation controls stand above the sheet, not under it. @param {import('@playwright/test').Page} page */
+async function expectControlsAboveSheet(page) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const sheet = /** @type {Element} */ (document.querySelector('[data-testid="assistant-panel"]')).getBoundingClientRect()
+          const scale = document.querySelector('[data-testid="grid-scale-readout"]')?.getBoundingClientRect()
+          return scale ? Math.max(0, Math.round(scale.bottom - sheet.top)) : -1
+        }),
+      { message: 'the scale readout under the sheet, px' },
+    )
+    .toBe(0)
+}
+
+for (const size of SHORT) {
+  test.describe(`TODO/ui-236 the sheet holds the message box in a ${size.width}x${size.height} window`, () => {
+    test.use({ viewport: size })
+
+    test('the box and Send are inside the sheet in Half and Tall, on the offline strip too', async ({ page }) => {
+      await page.goto('/')
+      await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+      await clickAssistant(page)
+      await page.evaluate(async () => {
+        const { useAssistantStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/assistant.js')
+        useAssistantStore().view = 'chat'
+      })
+      // With the strip's height set and without it: the strip itself is the production build's (`offline-strip`).
+      for (const strip of [0, 61]) {
+        await page.evaluate((px) => document.documentElement.style.setProperty('--layout-app-strip-height', `${px}px`), strip)
+        for (const sheet of ['half', 'full']) {
+          await page.getByTestId(`ai-sheet-${sheet}`).click()
+          await expectInsideSheet(page, 'ai-send')
+          await expectInsideSheet(page, 'ai-input')
+        }
+      }
+      await page.evaluate(() => document.documentElement.style.removeProperty('--layout-app-strip-height'))
+      await page.getByTestId('ai-sheet-half').click()
+      await expectControlsAboveSheet(page)
+    })
+
+    test('after a turn with a body selected, and with a Save waiting, in Half and Tall', async ({ page }) => {
+      test.skip(process.env.E2E_PREVIEW === '1', 'the scripted provider exists only on the dev host')
+      await turnWithActivityRow(page)
+      await page.getByTestId('ai-sheet-half').click()
+      await page.getByTestId('ai-transcript').locator('button.row').last().click()
+      await expect(page.getByTestId('ai-ask-selection')).toBeAttached()
+      for (const sheet of ['half', 'full']) {
+        await page.getByTestId(`ai-sheet-${sheet}`).click()
+        await expectInsideSheet(page, 'ai-send')
+        await expectInsideSheet(page, 'ai-input')
+        expect((await page.getByTestId('ai-transcript').boundingBox()).height).toBeGreaterThanOrEqual(44)
+        await page.getByTestId('ai-transcript').locator('button.row').last().scrollIntoViewIfNeeded()
+        await expectRowVisibleInTranscript(page)
+        await page.getByTestId('ai-undo-turn').scrollIntoViewIfNeeded()
+        await expectInsideSheet(page, 'ai-undo-turn')
+      }
+      await page.getByTestId('ai-sheet-half').click()
+      await expectControlsAboveSheet(page)
+
+      await page.evaluate(async () => {
+        const { useAiChatStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/aiChat.js')
+        const chat = useAiChatStore()
+        chat.items = [...chat.items, { kind: 'save', status: 'proposed', name: 'Board' }]
+      })
+      for (const sheet of ['half', 'full']) {
+        await page.getByTestId(`ai-sheet-${sheet}`).click()
+        await page.getByTestId('ai-save-confirm').scrollIntoViewIfNeeded()
+        await expectInsideSheet(page, 'ai-save-confirm')
+        await expectInsideSheet(page, 'ai-send')
+      }
+      await page.getByTestId('ai-sheet-half').click()
+      await expectControlsAboveSheet(page)
+    })
+  })
+}

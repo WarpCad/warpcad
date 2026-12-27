@@ -127,10 +127,14 @@ of the screen, so the model stays visible above it; on a laptop it is a column b
 The sheet has three heights, **Fold**, **Half** and **Tall**. **Fold** shrinks it to one line of
 status (*Working… step 4*), so a long request stays in view while you look at the model.
 
-On a short phone (up to 480 px wide and 720 px high, such as 320 x 568) the message box and **Send**
-stay at the foot of the sheet, and what is above them scrolls. **Half** there leaves out the model's
-name with **Key and model…**, the count of tokens used and, once a body is selected, the step limit;
-tap **Tall** to see them.
+In a short window the message box and **Send** stay at the foot of the sheet, and what is above them
+scrolls. That covers a short phone (up to 480 px wide and 720 px high, such as 320 x 568) and a wider
+window under 700 px high (a split window, or a phone held sideways). **Half** there leaves out the
+model's name with **Key and model…**; tap **Tall** to see them. On a short phone **Half** also leaves out
+the count of tokens used and, once a body is selected, the step limit.
+
+For example, on a phone held sideways: open the **Assistant**, type *make it 5 mm taller* and tap
+**Send**, both at the foot of the sheet. To change the model, tap **Tall**, then **Key and model…**.
 
 1. Type what you want in the box. Enter sends; Shift+Enter starts a new line; **Send** does the
    same on a touch screen.

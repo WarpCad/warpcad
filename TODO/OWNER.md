@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 231 (numbers between Q16 and Q334, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 232 (numbers between Q16 and Q335, with gaps; 93 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 21 + 15 | ~65 + 51 + 53 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 22 + 15 | ~65 + 54 + 53 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 20 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -2509,6 +2509,21 @@ before). **Use the mesh now** still ends the search. Blocks and slabs wait no lo
 
 **Answer:** question
 
+#### Q335 · Keep how much of the view Half covers in a short window (ui-236)?
+
+**Question:** So that the message box and **Send** fit, **Half** is now at least 256 px tall in a tablet-width window under 700 px high. Assumed that is right even on a phone held sideways, where it leaves 81 px of 3D view. Keep that?
+
+**Background:** At 844 x 390, Half used to be 140 px with **Send** off the screen, leaving 197 px of view; it is now 256 px, leaving 81 px (20 px with the offline strip up, until **OK**). **Fold** leaves 276 px. At 820 x 600 Half leaves 291 px, or 235 px with the **Connect an agent** row. Half also leaves **Key and model…** to **Tall** there.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **A smaller Half on a sideways phone:** more view; **Undo AI turn** and the conversation are reached by scrolling the sheet.
+- **Explain more**
+
+**If deferred:** it stays as built.
+
+**Answer:** question
+
 ### Q-group: Sketch editor
 
 17 decisions from `testing-033`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
@@ -4478,7 +4493,7 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Answer:** validation
 
-### 5b. iPhone session (21 checks, ~51 min)
+### 5b. iPhone session (22 checks, ~54 min)
 
 **Setup (action):** iPhone in hand, Safari on https://app.warpcad.com (or the home-screen app where a check
 says so). Unless a check says otherwise, start each from a fresh project (File ▾ → New).
@@ -4672,6 +4687,16 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 **Steps:** 1. Open https://app.warpcad.com with your API key saved and tap **Assistant**. 2. Tap the message box so the keyboard comes up, type a few words. 3. With the keyboard still up, drag the conversation above the box. 4. Put the keyboard away and tap **Tall**, then **Half**.
 
 **Pass if:** the message box and **Send** stay above the keyboard the whole time, the middle of the sheet scrolls, and after step 4 nothing is cut off.
+
+**Answer:** validation
+
+#### H20 · The Assistant on an iPhone held sideways, with the keyboard up
+
+`ui-236` #1 · iPhone · 3 min · filed 2026-12-27 · **waits on:** `ui-236` being in the deployed app
+
+**Steps:** 1. Open https://app.warpcad.com with your API key saved and turn the phone on its side. 2. Tap **Assistant**, then **Half**. 3. Tap the message box so the keyboard comes up and type a few words. 4. Put the keyboard away, tap **Tall**, then **Half**, then **Fold**.
+
+**Pass if:** the message box and **Send** stay on screen and can be tapped in Half and Tall, with and without the keyboard, and **Fold** gives the view back.
 
 **Answer:** validation
 

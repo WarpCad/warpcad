@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-236 — The Assistant's sheet in a short window (2026-12-27 19:44 UTC)
+
+Scripted drives on Chromium, WebKit and Firefox at short sizes from 481 to 1099 px wide, with the keyboard only
+simulated. A real on-screen keyboard on a phone held sideways has not been seen.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A real iPhone held sideways, keyboard up: the message box and **Send** stay in reach | Owner | → `TODO/OWNER.md` H20. |
+| 2 | How much view Half leaves on a sideways phone | Owner | → `TODO/OWNER.md` Q335. |
+
 ### perf-017 — Lighten's two-axis pocket layout, faster (2026-12-27 19:05 UTC)
 
 Timed on production builds in headless Chromium, WebKit and Firefox at 1440 x 900, old against new, with the same answers

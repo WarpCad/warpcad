@@ -363,14 +363,20 @@ test.describe('TODO/ui-228 — at tablet width the Assistant sheet stands on the
     await expect.poll(() => sheetLiftPx(page), { message: 'without the strip' }).toBe(300)
   })
 
-  test('on a short window the message box and Send stay in reach', async ({ page }) => {
-    await page.setViewportSize({ width: 820, height: 600 })
+  test('on a short window the message box and Send stay in reach, inside the sheet', async ({ page }) => {
     await openChat(page)
-    for (const height of ['half', 'full']) {
-      await page.getByTestId(`ai-sheet-${height}`).click()
-      await expectOnStrip(page)
-      await expectTopmost(page, 'pwa-offline-ready-dismiss')
-      await expectComposerInReach(page)
+    // A short split window and a phone held sideways (`TODO/ui-236`).
+    for (const size of [{ width: 820, height: 600 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(size)
+      for (const height of ['half', 'full']) {
+        await page.getByTestId(`ai-sheet-${height}`).click()
+        await expectOnStrip(page)
+        await expectTopmost(page, 'pwa-offline-ready-dismiss')
+        await expectComposerInReach(page)
+        const sheet = await page.getByTestId('assistant-panel').boundingBox()
+        const send = await page.getByTestId('ai-send').boundingBox()
+        expect(send.y + send.height, `Send inside the sheet, ${size.width}x${size.height} ${height}`).toBeLessThanOrEqual(sheet.y + sheet.height + 0.5)
+      }
     }
   })
 })

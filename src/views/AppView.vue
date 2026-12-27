@@ -991,6 +991,26 @@ function onInspectorClaim() {
   }
 }
 
+/* `TODO/ui-236`: the same from 481 to 1099 px in a short window. Tall's floor is not followed, as on a
+   phone: above it there is no room left to lift anything into. */
+@media (min-width: 481px) and (max-width: 1099px) and (max-height: 699px) {
+  .app__body[data-chat-sheet='half'] {
+    --layout-viewport-bottom-inset: calc(max(36dvh, 16rem) + 12px);
+  }
+
+}
+
+@media (min-width: 481px) and (max-width: 1099px) and (min-height: 500px) and (max-height: 699px) {
+  .app__body[data-chat-sheet='half']:has(> :deep(.chat--deciding)),
+  .app__body[data-chat-sheet='half']:has(> :deep(.chat[data-card='folded'])) {
+    --layout-viewport-bottom-inset: calc(max(36dvh, 19.5rem) + 12px);
+  }
+
+  .app__body[data-chat-sheet='half']:has(> :deep(.chat[data-card='open'])) {
+    --layout-viewport-bottom-inset: calc(max(60dvh, 20rem) + 12px);
+  }
+}
+
 /* Laptop: the chat is a persistent column, an explicit fourth grid cell. */
 @media (min-width: 1100px) {
   /* The fourth track stays on this media query so it always agrees with `ChatPanel.vue`'s own

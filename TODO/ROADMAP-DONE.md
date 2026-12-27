@@ -1313,6 +1313,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-231` | The Tilt test's degrees field reads to one decimal and the angle is not rounded; a numeric field nobody has typed in writes nothing back when left. [`done/ui-231`](done/ui-231-tilt-degrees-field-cuts-off-the-angle.md) | Finding | — | 40 |
 | ✅ `ui-233` | On a short phone the Assistant's message box and **Send** stay on screen: the composer is held at the sheet's foot and what is above it scrolls; at 320 x 568 Half is 304 px and Tall fills the window under the header. [`done/ui-233`](done/ui-233-assistant-half-sheet-pushes-the-message-box-off-a-320-phone.md) | Finding | — | 25 |
 | ✅ `testing-080` | In a Section view a cut face is drawn over a surface in the same plane (a part standing on another showed it through about half of its floor); the two checking-fit Section stills match again. [`done/testing-080`](done/testing-080-checking-fit-section-still-differs.md) | Finding | — | none |
+| ✅ `ui-236` | From 481 to 1099 px in a window under 700 px tall, the Assistant's message box and **Send** stay inside the sheet: the composer is held at its foot, Half is at least 256 px and Tall 320 px. Filed `ui-240`. [`done/ui-236`](done/ui-236-assistant-half-sheet-is-shorter-than-its-contents-in-a-short-window.md) | S |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2171,5 +2172,6 @@ convention going forward.
 | `core-186` | 2026-12-27 17:30 | about 2h20m from claim at 15:08 UTC, most of it waiting: for `core-185` to land (it held `asPockets.js`), for the shared test slot and for the landing turn. Sonnet built, drove and tested it. |
 | `ui-234` | 2026-12-27 18:26 | about 1h01m from the preflight at 17:25 UTC to this row, most of it queued behind other lanes for the test slot; the landing run not yet run. Sonnet built, drove and tested it. |
 | `perf-017` | 2026-12-27 19:05 | about 2h40m from the start at 16:23 UTC to this row, much of it queued behind other lanes for the build slot, the test slot and the landing turn. Opus built the change and its specs; Sonnet timed it in the app, documented and landed it. |
+| `ui-236` | 2026-12-27 19:44 | about 44m from the preflight at 19:00 UTC to this row, most of it queued behind other lanes for the test slot. Landed after a second run (a race in the `io-054` lock test failed the first): unit 15984/0, e2e 1867/0 on chromium-tablet + webkit-laptop, dev 151/0. Sonnet measured, built, drove and tested it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
