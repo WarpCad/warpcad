@@ -37,6 +37,9 @@
  *   stiffness, so the optimiser only ever sees material that could be printed on what is below it.
  *   The build direction must lie along an axis of the grid. The final design is checked, not
  *   repaired: {@link TopologySolution.overhang} counts cells unsupported within the angle.
+ * - **A bed no design works on** (`TODO/FIND-core-174`). When even the most that prints leaves the held, loaded and kept
+ *   cells apart, no share of the volume joins them. A run that then finds no shape says that, naming the faces that
+ *   work. It is looked at only then: the smooth filter lets a little through, so a run near the limit can still find one.
  * - **Solid cells.** The final design is the densest cells, as many as the physical densities add
  *   up to (a volume-preserving threshold): the 0.5 cut on a settled field, and on a run stopped
  *   early it keeps the load paths a fixed cut would sever.
@@ -89,6 +92,7 @@ import {
   createOverhangFilter,
   openSolid,
   overhangViolations,
+  printableCells,
 } from './filters.js'
 import { THIN_COARSEST_NODES, createScaledSolver, solveScaled } from './innerSolve.js'
 import { createObjective } from './objective.js'
@@ -499,6 +503,14 @@ async function optimiseGrid(problem, options, cut) {
     )
   }
 
+  /** A run that found no shape: when none can be printed this way up, that is why, and no other advice helps. @param {string} reason */
+  const noShape = (reason) =>
+    refuse(
+      cut || maxOverhangDeg === null || joins(grid, printableCells(grid, { buildDirection, maxOverhangDeg, passive }), passive, held)
+        ? reason
+        : cannotPrint(grid, passive, held, buildDirection, maxOverhangDeg),
+    )
+
   // The loop.
   const filterRadiusCells = Math.max(options.filterRadiusCells ?? (cut ? CUT_SETTINGS.filterRadiusMm / h : DEFAULT_FILTER_RADIUS_CELLS), minMemberMm / h)
   const field = cuts === undefined ? undefined : createProductField(elements, cuts, { filterRadiusCells, buildDirection, maxOverhangDeg })
@@ -582,7 +594,7 @@ async function optimiseGrid(problem, options, cut) {
       solveStep !== undefined ? await solveStep(b, solving) : cut ? await solvePcg(operator, b, { ...solving, preconditioner }) : await solveScaled({ grid, ke, scale, operator }, b, solving)
     if (solved.reason === 'cancelled') return cancelled()
     if (!solved.converged) {
-      return refuse(
+      return noShape(
         `An inner solve did not converge at iteration ${iterations + 1} (${solved.reason}, relative residual ` +
           `${solved.relativeResidual.toExponential(1)}). The layout has made part of the body nearly free; hold it more firmly, or raise the target.`,
       )
@@ -687,7 +699,7 @@ async function optimiseGrid(problem, options, cut) {
   const pieces = keepLoadedPieces(grid, solid, passive)
   if (pieces.dropped > 0) notes.push(`${pieces.dropped} loose cell${pieces.dropped === 1 ? '' : 's'} carrying no load ${pieces.dropped === 1 ? 'was' : 'were'} dropped.`)
   if (pieces.count > 1) {
-    return refuse(
+    return noShape(
       `The lightened shape is in ${pieces.count} pieces, not one part. Each load found its own way to a support. ` +
         'Optimise each piece on its own, or raise the target so the material joins up.',
     )
@@ -702,7 +714,7 @@ async function optimiseGrid(problem, options, cut) {
     signal,
     sliceMs,
   })
-  if (!printed.ok) return printed.cancelled ? cancelled() : refuse(`The lightened shape cannot carry the loads as printed: ${printed.reason}`)
+  if (!printed.ok) return printed.cancelled ? cancelled() : noShape(`The lightened shape cannot carry the loads as printed: ${printed.reason}`)
 
   progress(0.96, { phase: 'extract' })
   const surface = options.extract === false ? null : surfaceOf(grid, solid)
@@ -765,6 +777,62 @@ function keepLoadedPieces(grid, solid, passive) {
   let count = 0
   for (const a of anchored) count += a
   return { count, dropped }
+}
+
+/**
+ * Whether cells join every kept and loaded cell in one piece that is held somewhere.
+ *
+ * @param {VoxelGrid} grid
+ * @param {Uint8Array} cells One an element.
+ * @param {Uint8Array} passive One an element: kept, or under a load.
+ * @param {Uint8Array} held One a degree of freedom.
+ * @returns {boolean}
+ */
+function joins(grid, cells, passive, held) {
+  const solid = new Uint8Array(grid.occupancy.length)
+  for (let e = 0; e < grid.elementCount; e++) if (cells[e] === 1) solid[grid.elementCell[e]] = 1
+  if (keepLoadedPieces(grid, solid, passive).count !== 1) return false
+  for (let e = 0; e < grid.elementCount; e++) {
+    if (solid[grid.elementCell[e]] === 0) continue
+    for (let a = 0; a < 8; a++) {
+      const dof = 3 * grid.elementNodes[e * 8 + a]
+      if (held[dof] + held[dof + 1] + held[dof + 2] > 0) return true
+    }
+  }
+  return false
+}
+
+/**
+ * The refusal of a bed no design can be printed on, naming the faces one can. A face is named only when the held, loaded
+ * and kept cells print there too, though the optimiser counts them as printed wherever they are.
+ *
+ * @param {VoxelGrid} grid
+ * @param {Uint8Array} passive
+ * @param {Uint8Array} held
+ * @param {Vec3} buildDirection Along an axis.
+ * @param {number} maxOverhangDeg
+ * @returns {string}
+ */
+function cannotPrint(grid, passive, held, buildDirection, maxOverhangDeg) {
+  /** The face the build direction points away from. @param {number} axis @param {number} sign Of the build direction. */
+  const faceOf = (axis, sign) => `${sign > 0 ? '\u2212' : '+'}${'XYZ'[axis]}`
+  const build = /** @type {{ axis: number, sign: number }} */ (buildAxisOf(buildDirection))
+  /** @type {string[]} */
+  const faces = []
+  for (const axis of [0, 1, 2]) {
+    for (const sign of [1, -1]) {
+      const up = [0, 0, 0]
+      up[axis] = sign
+      const cells = printableCells(grid, { buildDirection: up, maxOverhangDeg })
+      if (passive.every((flag, e) => flag === 0 || cells[e] === 1) && joins(grid, cells, passive, held)) faces.push(faceOf(axis, sign))
+    }
+  }
+  const named = faces.length > 1 ? `${faces.slice(0, -1).join(', ')} or ${faces[faces.length - 1]}` : faces[0]
+  return (
+    `Printed on its ${faceOf(build.axis, build.sign)} face, the part needs support. However much of it is kept, no shape cut from it joins ` +
+    `its held, loaded and kept faces without leaning more than ${maxOverhangDeg}° from upright. ` +
+    (faces.length > 0 ? `Print it on its ${named} face instead.` : 'No other face on the bed avoids that: hold or load it on a different face.')
+  )
 }
 
 /**

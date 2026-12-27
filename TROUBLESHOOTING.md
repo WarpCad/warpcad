@@ -1075,3 +1075,16 @@ screenshot and an unsigned total both mislead. Split and Bisect use the correcte
 **Steps taken to resolve:** compared each cut face's area with the true section before and after the merge,
 traced the sweep height by height to the step that lost it, then cut 200 wings before and after.
 
+### 2026-12-27 — A refusal whose advice could not work
+
+**What happened:** Lighten refused four cases with "raise the target so the material joins up" and "hold it more
+firmly". None of those could help: on that bed the loaded end hangs over nothing, so no printable shape joins it to the
+held face at any target (`core-174`).
+
+**Why it happened:** the refusal described the symptom the optimiser saw (two pieces, or a solve that did not converge),
+not the constraint that caused it.
+
+**Fix / Prevention:** before telling a person what to change, check that the change can work. Here `printableCells`
+gives the largest set of cells printable that way up, and what it does not join, no design does. The check runs after
+the run has failed, not before it: run first, it would refuse some parts that land today, because the smooth overhang
+filter lets a little through.

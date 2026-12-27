@@ -295,7 +295,9 @@ it says which first:
   bracket can instead get *Editable: 2 pockets in two sketches*: *Pockets along Y* and *Pockets along Z* (or
   another two directions), each with its own Subtract.
 - **A mesh, not editable**, followed by the reason in one sentence. The result is a new body with no sketch or
-  dimensions, shaped to print without support, and the old body is hidden, not deleted.
+  dimensions, shaped to print without support where it can be (see
+  [When it cannot be printed that way up](#when-it-cannot-be-printed-that-way-up)), and the old body is hidden, not
+  deleted.
 
 You can ask the Assistant, as below, or [do it by hand](#lightening-without-the-assistant) with no key or
 connection.
@@ -321,7 +323,8 @@ prints. The Assistant asks for any you leave out, because it will not guess wher
 **What it keeps.** The material under every load and every kept face, and for a mesh no overhang steeper than
 the printer's limit (45 degrees from the build direction unless you say otherwise) and no member thinner than a
 printable wall. Say which way the part prints: a part printed on its back face has the build direction out of that
-face.
+face. The overhang limit does not cover every case: see
+[When it cannot be printed that way up](#when-it-cannot-be-printed-that-way-up).
 
 **Where the faces end up.** A flat held, loaded or kept face that is square to the X, Y or Z axis stays in the
 original's own plane. A mesh has a small chamfer, half a cube wide, along the edges of such a face, and steps a
@@ -412,7 +415,8 @@ scroll the Inspector to **Analyse** and tap **Lighten**.
 3. Tap **−X** under **Keep solid**: the back is where it is bolted. Tap as many faces as must stay, and at least
    one; **Lighten** stays off until you do.
 4. This bracket prints on its back, so tap **−X** under **Prints on**. The side you pick is the one on the print
-   bed, and the new shape is made to print that way up without support. It starts on **−Z**, the part as it sits.
+   bed, and the new shape is made to lean no more than 45° from upright that way up. A held, loaded or kept face
+   with nothing under it that way up still needs support. It starts on **−Z**, the part as it sits.
 5. Set **Keep** to `40` % with the slider or the number (20 to 80 % of the volume), leave **PLA** chosen, and tap
    **Lighten**. A bar fills while it works, with **Stop** beside it and a line under it saying what it is doing, and
    the view stays live. See [How long it takes](#how-long-it-takes). Only want the mesh? See **Use the mesh now**
@@ -463,6 +467,27 @@ stress, with no safety factor. Above 1 the estimate holds the load; below 1 the 
 panel still lets you apply it. Stress grows with the load: at ten times this load, 200 N, the margin would be a
 tenth, about 0.21, so this bracket would break. If the margin is too low, keep more of the volume or keep the part
 as it is.
+
+### When it cannot be printed that way up
+
+On some beds no lighter shape of the part can be printed without support: the face the load is on hangs over
+nothing, and every shape that leans no more than 45° leaves it apart from the face that is held. Lighten then
+changes nothing and says so, naming the faces that do work. Keeping more of the part does not help.
+
+**Example.** Make a post on a base: a **Cube** 60 × 30 × 12 mm at X `0`, Y `0`, Z `6`, and a **Cube** 14 × 18 × 32 mm
+at X `-15`, Y `4`, Z `26`. Select both and press **Union**. Then, in **Analyse → Lighten**:
+
+1. **Held face** **−Z**, **Load face** **+Z**, **Force** `150` N, **Direction** **+X**, **Keep solid** **−Z**,
+   **Prints on** **−X**, and tap **Lighten**. After the usual wait (the shape is tried first) the panel says *Printed
+   on its −X face, the part needs support. … Print it on its −Z face instead.*
+2. Tap **−Z** under **Prints on** and **Lighten** again. This time you get a result to **Apply**.
+
+When no face of the bed works, the sentence says to hold or load the part on a different face.
+
+Two cases are not caught, so look at the shape before you print it:
+
+- A held, loaded or kept face with nothing under it on the chosen bed is accepted, and needs support.
+- If you keep more of the part than can be printed that way up, the result can lean past 45° in places.
 
 **Discard** drops the result and brings the form back as you filled it in. Editing the bracket, closing the panel
 or opening another analysis drops it too. Nothing is written to the project until **Apply**. The panel does not ask

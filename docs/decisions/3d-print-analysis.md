@@ -1470,7 +1470,7 @@ loaded faces.
 
 Of 14 cases on 6 bodies, 7 pass in every run made, 4 only in some, and 3 never (they get the mesh). Several of the
 large passes are partly a poor mesh, not only good pockets. Four more cases (post -x, offset -y, sideload -y, gallows
--z) have no comparison, because the mesh stage itself is refused there today. Nothing was printed.
+-z) have no comparison, because the mesh stage itself is refused there today. Nothing was printed. The four refusals are explained in "The four refused beds (`core-174`)" below.
 
 The gate leaves out 5 mm at the held and loaded faces, so the whole-part peak can be worse than the mesh's while the
 judged peak is better: on the docs bracket on -z, on the same 59,268 cells of 0.33 mm, it is 25.0 MPa for the pockets,
@@ -1498,6 +1498,33 @@ the split-level fit (gallows -y). So those three cases are not held-out.
 |---|---|
 | Reuse the multigrid's buffers | 792-802 MB against 718 (development builds) |
 | Another pair of axes | corner along x and z was +38.6 %; post with a z axis fell in 2 pieces |
+
+### The four refused beds (`core-174`)
+
+2026-12-27 UTC, Node. All four refusals are right. Count the cells that could be printed at all on that bed: those on
+the plate, and those over another such cell within the 45° fan (`printableCells`). In all four the loaded end of the
+part hangs over nothing, so that set falls into two pieces and no design joins the loaded faces to the held ones. The
+fault was the advice the refusal gave ("raise the target", "hold it more firmly"), which could not work: all four are
+still refused with 80 % kept.
+
+| Case | Printable cells, of all | Held piece / loaded piece | Beds that work |
+|---|---|---|---|
+| post, -x | 3,204 of 3,645 | 2,952 / 252 | -z |
+| offset, -y | 2,517 of 3,057 | 2,352 / 165 | -x, -z |
+| sideload, -y | 2,517 of 3,057 | 2,352 / 165 | -x, -z |
+| gallows, -z | 1,188 of 2,322 | 1,080 / 108 | -x, -y, +y, +z |
+
+On six bodies and six beds each, the 10 beds where this set does not join are exactly the 10 that are refused. The
+refusal now says so and names the beds that do. Three cases land with a 70° overhang limit, which the sentence does not
+offer, since that limit is a property of the printer.
+
+The check runs only after the mesh run has failed. Run first, it would refuse 6 of 600 random parts that land today
+(the smooth filter lets a little through), so a refusal takes as long as before, about 15 to 50 s. Results that were
+accepted are unchanged: 28 of 28 cases are bit-identical, and on 800 random parts 288 landed identically, 182 were
+refused as before and 330 got the new sentence.
+
+Two gaps were found and filed as findings, not fixed: a held, loaded or kept cell over air counts as printed, and a
+target larger than what can be printed can land a shape over the limit.
 
 ### Wait and memory
 

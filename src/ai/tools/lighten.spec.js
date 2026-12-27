@@ -404,6 +404,25 @@ describe('lighten_part — refusals, each a sentence, before any solve', () => {
   })
 })
 
+describe('lighten_part — a bed the part cannot be printed on (TODO/FIND-core-174)', () => {
+  it('names the bed and the one that works, to the Assistant and by hand, and writes nothing; the one it names works', async () => {
+    // The finding's `post`, printed on a side: the post's loaded end hangs over nothing.
+    const document = createDocument()
+    document.append({ id: 'base', op: 'primitive.cuboid', name: 'Base', params: { size: [60, 30, 12], center: [0, 0, 6] } }, { origin: 'local' })
+    document.append({ id: 'post', op: 'primitive.cuboid', name: 'Post', params: { size: [14, 18, 32], center: [-15, 4, 26] } }, { origin: 'local' })
+    document.append({ id: 'whole', op: 'boolean.union', name: 'Whole', target: 'base', operands: ['post'], consumes: ['base', 'post'] }, { origin: 'local' })
+    const input = { ...BRACKET, ids: [document.bodies()[0].id], fixed: [{ side: 'minusZ' }], keep: [{ side: 'minusZ' }], loads: [{ side: 'plusZ', force: { value: 150, unit: 'N' }, direction: [1, 0, 0] }], cellCount: 600 }
+    const entries = document.entries.length
+    const said =
+      'The part could not be lightened: Printed on its \u2212X face, the part needs support. However much of it is kept, no shape cut from it joins its held, loaded and kept faces without leaning more than 45° from upright. ' +
+      'Print it on its \u2212Z face instead.'
+    expect((await call(makeContext({ document }), 'lighten_part', input)).error).toBe(said)
+    expect((await /** @type {any} */ (optimiseLighten(document, input, { byHand: true })).pending).error).toBe(said)
+    expect(document.entries.length).toBe(entries)
+    expect((await call(makeContext({ document }), 'lighten_part', { ...input, buildDirection: [0, 0, 1] })).error).toBeUndefined()
+  })
+})
+
 describe('lighten_part — in the worker, with progress, Stop and a stale body', () => {
   it('posts the optimisation to the analysis worker, asks it to decimate, and reports progress that never goes backwards, ending at 1', async () => {
     const { document, id } = block()

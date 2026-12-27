@@ -6,8 +6,14 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-26 (found by core-156)
 depends: [core-156]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-27).** All four refusals are right: on that bed the loaded end hangs over nothing, and no
+> printable shape joins it to the held face. The fault was the advice ("raise the target", "hold it more firmly"), which
+> could not work. The refusal now says the part needs support on that bed and names the beds that work. Which parts are
+> accepted did not change. Two gaps found on the way are filed: `core-197` and `core-198`. Reasons and figures:
+> `docs/decisions/3d-print-analysis.md`, "The four refused beds".
 
 ## Problem
 

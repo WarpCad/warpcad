@@ -194,6 +194,83 @@ describe('optimiseTopology: printability', () => {
   })
 })
 
+describe('optimiseTopology: a part that cannot be printed that way up (TODO/FIND-core-174)', () => {
+  /**
+   * A body of 2 mm cells drawn as boxes of cells, each `[from, to)`, held and loaded on whole faces; the held one is kept.
+   *
+   * @param {[Vec3, Vec3][]} boxes
+   * @param {(at: Vec3) => boolean} heldAt In cells, of a node.
+   * @param {((at: Vec3) => boolean)[]} loadedAt
+   * @param {Vec3} buildDirection
+   * @returns {TopologyProblem}
+   */
+  function body(boxes, heldAt, loadedAt, buildDirection) {
+    const dims = /** @type {Vec3} */ ([0, 1, 2].map((axis) => Math.max(...boxes.map(([, to]) => to[axis]))))
+    const occupancy = new Uint8Array(dims[0] * dims[1] * dims[2])
+    for (const [from, to] of boxes) for (let k = from[2]; k < to[2]; k++) for (let j = from[1]; j < to[1]; j++) for (let i = from[0]; i < to[0]; i++) occupancy[i + dims[0] * (j + dims[1] * k)] = 1
+    const grid = createVoxelGrid({ originMm: [0, 0, 0], cellSizeMm: 2, dims, occupancy })
+    /** @param {(at: Vec3) => boolean} at */
+    const nodes = (at) => {
+      /** @type {number[]} */
+      const found = []
+      for (let k = 0; k <= dims[2]; k++) {
+        for (let j = 0; j <= dims[1]; j++) {
+          for (let i = 0; i <= dims[0]; i++) {
+            const node = grid.nodeOfLattice[i + (dims[0] + 1) * (j + (dims[1] + 1) * k)]
+            if (node >= 0 && at([i, j, k])) found.push(node)
+          }
+        }
+      }
+      return Int32Array.from(found)
+    }
+    const held = new Set(nodes(heldAt))
+    const kept = Uint8Array.from({ length: grid.elementCount }, (_, e) => (grid.elementNodes.subarray(8 * e, 8 * e + 8).some((node) => held.has(node)) ? 1 : 0))
+    return { grid, kept, material: { id: 'pla' }, volumeFraction: 0.5, buildDirection, supports: [{ nodes: nodes(heldAt) }], loads: loadedAt.map((at) => ({ nodes: nodes(at), forceN: [0, 0, -10] })) }
+  }
+  /** A plate with an arm out from its top, as the finding's `gallows`: held at the plate's back, loaded at the arm's end. @param {Vec3} up */
+  const gallows = (up) => body([[[0, 0, 0], [3, 8, 14]], [[3, 0, 11], [16, 8, 14]]], ([i]) => i === 0, [([i]) => i === 16], up)
+
+  it('refuses an arm that hangs over nothing, says why, and names the faces it does print on', async () => {
+    const outcome = await optimiseTopology(gallows([0, 0, 1]), { maxIterations: 10 })
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.reason).toBe(
+      'Printed on its \u2212Z face, the part needs support. However much of it is kept, no shape cut from it joins its held, loaded and kept faces without leaning more than 45° from upright. ' +
+        'Print it on its \u2212X, \u2212Y, +Y or +Z face instead.',
+    )
+  })
+
+  for (const [face, up] of /** @type {[string, Vec3][]} */ ([['\u2212X', [1, 0, 0]], ['\u2212Y', [0, 1, 0]], ['+Y', [0, -1, 0]], ['+Z', [0, 0, -1]]])) {
+    it(`and on its ${face} face, which it names, the same part is lightened with nothing over the limit`, async () => {
+      const result = await solved(optimiseTopology(gallows(up), { maxIterations: 40 }))
+      expect(result.overhang?.violations).toBe(0)
+    })
+  }
+
+  it('says so when more is kept too, and not with the overhang filter off', async () => {
+    const most = await optimiseTopology({ ...gallows([0, 0, 1]), volumeFraction: 0.6 }, { maxIterations: 10 })
+    expect(most.ok ? '' : most.reason).toMatch(/needs support/)
+    await solved(optimiseTopology({ ...gallows([0, 0, 1]), maxOverhangDeg: null }, { maxIterations: 40 }))
+  })
+
+  it('does not offer a face on which a held or loaded face would hang, though a kept cell counts as printed', async () => {
+    // A post on a base, the finding's `post`: on ±Y and +Z the optimiser finds a shape, with the post's end or the base's rim over nothing.
+    const post = body([[[0, 0, 0], [16, 10, 3]], [[5, 3, 3], [9, 7, 14]]], ([, , k]) => k === 0, [([, , k]) => k === 14], [1, 0, 0])
+    const outcome = await optimiseTopology(post, { maxIterations: 4 })
+    expect(outcome.ok ? '' : outcome.reason).toMatch(/needs support\..* Print it on its \u2212Z face instead\.$/)
+  })
+
+  it('with no face that works, says to hold or load it elsewhere, which does', async () => {
+    // An arm out of either side of a tall plate, held at the plate's foot: something hangs whichever way it lies.
+    /** @type {[Vec3, Vec3][]} */
+    const cross = [[[8, 0, 0], [10, 14, 16]], [[0, 6, 7], [8, 8, 9]], [[10, 6, 7], [18, 8, 9]]]
+    const ends = [(/** @type {Vec3} */ [i]) => i === 0, (/** @type {Vec3} */ [i]) => i === 18]
+    const outcome = await optimiseTopology(body(cross, ([, , k]) => k === 0, ends, [0, 0, 1]), { maxIterations: 4 })
+    expect(outcome.ok ? '' : outcome.reason).toMatch(/from upright\. No other face on the bed avoids that: hold or load it on a different face\.$/)
+    await solved(optimiseTopology(body(cross, ends[0], [ends[1]], [1, 0, 0]), { maxIterations: 40 }))
+  })
+})
+
 describe('optimiseTopology: degenerate cases', () => {
   it('refuses a target fraction of 0, above 1, or not a number', async () => {
     for (const volumeFraction of [0, -0.1, 1.5, Number.NaN]) {

@@ -3941,6 +3941,7 @@ preview strip and the rollback strip (with **Roll forward**), and the header's *
   moves or disappears, the refused `25` is committed (the row reads `25 mm`), or nothing at all
   is said — the exact failure class `SECOND-ATTEMPT.md` and this file both exist to catch.
 
+**Last run**: 2026-12-27 05:51 UTC (`core-174`, lane a1; spec) — **PASS (by spec)**: editing a Lighten sketch is in `e2e/analysis-panel.e2e.js`, green in the landing run on `webkit-tablet` and `firefox-laptop`. `core-174` changes only the words of a refusal.
 **Last run**: 2026-12-27 03:31 UTC (`perf-016`, lane a1; spec) — **PASS (by spec)**: editing a Lighten sketch is in `e2e/analysis-panel.e2e.js`, green in the landing run on `firefox-laptop` and `webkit-phone`.
 **Last run**: 2026-12-26 22:35 UTC (`perf-015`, lane a1; spec) — **PASS (by spec)**: editing a Lighten sketch is in `e2e/analysis-panel.e2e.js`, green in the targeted run on `chromium-laptop`, `webkit-phone` and `firefox-tablet`. **NOT DRIVEN** by hand.
 **Last run**: 2026-12-26 17:49 UTC (`core-170`, lane a1; spec) — **PASS (by spec)**: editing a point of a Lighten sketch is in `e2e/analysis-panel.e2e.js`, green in the targeted chromium-laptop run and the landing pair (`webkit-laptop` + `chromium-phone`). NOT DRIVEN by hand: the change only touches which fits are refused.
@@ -4730,6 +4731,7 @@ not that a model's turn stays out of the way.
   header **Undo** that removes an Assistant step, a Watch that writes to the project, or a chip
   that stays after the turn ends.
 
+**Last run**: 2026-12-27 05:51 UTC (`core-174`, lane a1; spec) — **PASS (by spec)**: `e2e/ai-lighten.e2e.js` (scripted provider) in the landing dev run. No real model run. The new refusal was driven through `lighten_part` on the file MCP server, not through the Assistant.
 **Last run**: 2026-12-27 03:31 UTC (`perf-016`, lane a1; spec) — **PASS (by spec)**: `e2e/ai-lighten.e2e.js` (scripted provider) in the landing dev run. No real model run.
 **Last run**: 2026-12-26 22:35 UTC (`perf-015`, lane a1; spec) — **PASS (by spec)**: `e2e/ai-lighten.e2e.js` (scripted provider, dev run). No real model run.
 **Last run**: 2026-12-26 21:31 UTC (`core-175`, lane a3; spec) — **PASS (by spec)**: `e2e/ai-lighten.e2e.js` on the dev server, `chromium-laptop`, 2 passed, scripted provider. No real model run.

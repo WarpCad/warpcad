@@ -6600,3 +6600,13 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 2,400 / 1,600 mm3 from the TODO/done/ai-093 text (re-measured after core-178 and core-179); create-tool description text from the diff of src/ai/tools/schema.js in this commit
 **To Add:** before/after picture of the 90 degree twisted square
+
+## [2026-12-27T04:45:00Z] — A refusal that now says what to change
+
+**Post:** WarpCad's Lighten refused some parts with advice that could not work, like keeping more of the part. On that print bed the loaded end hung over nothing. It now says the part needs support that way up, and names the faces that do work. Built with Claude Code. #CAD #3DPrinting
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** four refusals and old sentences: TODO/done/core-174 and Node runs this session; printable set in two pieces: docs/decisions/3d-print-analysis.md, 'The four refused beds'; new sentence driven in Chromium, WebKit and Firefox this session; 6 of 600 random parts: same section
+**Not checked:** nothing was printed; no real phone or tablet
+**To Add:** repo URL once public, docs site URL once it exists

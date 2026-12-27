@@ -11,6 +11,7 @@ import {
   openSolid,
   overhangStencil,
   overhangViolations,
+  printableCells,
 } from './filters.js'
 
 /** @typedef {[number, number, number]} Dims */
@@ -251,6 +252,33 @@ describe('createOverhangFilter (Langelaar AM filter)', () => {
   it('refuses a tilted build direction (the filter works layer by layer on the grid)', () => {
     const grid = gridOf([2, 2, 2])
     expect(() => createOverhangFilter(grid, { buildDirection: [0, 1, 1], maxOverhangDeg: 45 })).toThrow(RangeError)
+  })
+})
+
+describe('printableCells (TODO/FIND-core-174)', () => {
+  /** A column at i = 0, and an arm two cells deep out from its top, i = 0…7. */
+  const gallows = gridOf([8, 1, 6], (i, _, k) => i === 0 || k >= 4)
+  /** @param {Uint8Array} cells @param {number} k The cells of a row, as 0 and 1. */
+  const row = (cells, k) => Array.from({ length: 8 }, (_, i) => gallows.elementCell.findIndex((cell) => cell === i + 8 * k)).map((e) => (e < 0 ? '.' : cells[e])).join('')
+
+  it('is what stands on the plate and the 45° fan over it: one cell more of the arm a layer', () => {
+    const cells = printableCells(gallows, { buildDirection: [0, 0, 1], maxOverhangDeg: 45 })
+    expect([3, 4, 5].map((k) => row(cells, k))).toEqual(['1.......', '11000000', '11100000'])
+  })
+
+  it('is everything when the part is turned over, the arm on the plate', () => {
+    expect(printableCells(gallows, { buildDirection: [0, 0, -1], maxOverhangDeg: 45 }).every((cell) => cell === 1)).toBe(true)
+  })
+
+  it('takes a kept cell as printed wherever it is, as the filter does, with what stands on it', () => {
+    const passive = new Uint8Array(gallows.elementCount)
+    passive[gallows.elementCell.findIndex((cell) => cell === 6 + 8 * 4)] = 1
+    const cells = printableCells(gallows, { buildDirection: [0, 0, 1], maxOverhangDeg: 45, passive })
+    expect([4, 5].map((k) => row(cells, k))).toEqual(['11000010', '11100111'])
+  })
+
+  it('refuses a tilted build direction', () => {
+    expect(() => printableCells(gallows, { buildDirection: [0, 1, 1], maxOverhangDeg: 45 })).toThrow(RangeError)
   })
 })
 

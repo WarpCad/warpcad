@@ -32,7 +32,7 @@
  * ## Checks
  *
  * {@link overhangViolations} counts solid cells with nothing solid in the fan below them (with a
- * tolerance in cells); {@link openSolid} is a morphological opening, which removes every member
+ * tolerance in cells); {@link printableCells} gives the most that can be printed at all; {@link openSolid} is a morphological opening, which removes every member
  * thinner than a structuring element and is how the minimum member size is enforced on the final design.
  *
  * Framework-free, DOM-free, worker-safe; typed arrays only (`CLAUDE.md`, Performance).
@@ -249,6 +249,68 @@ function layerFrame(dims, build) {
 }
 
 /**
+ * What each element of a grid is printed on: the elements of the layer below within the overhang fan.
+ *
+ * @param {VoxelGrid} grid
+ * @param {{ axis: 0 | 1 | 2, sign: 1 | -1 }} build
+ * @param {Int8Array} stencil {@link overhangStencil}'s.
+ * @returns {{ support: Int32Array, layer: Int32Array, order: Int32Array }} `support`: `stencil.length / 2` element
+ *   numbers an element (−1: empty, or outside the grid); `layer` 0 is on the plate; `order`: plate first.
+ */
+function supportRegions(grid, build, stencil) {
+  const size = stencil.length / 2
+  const { dims, elementCount: elements } = grid
+  const frame = layerFrame(dims, build)
+  const [ua, va] = frame.lateral
+  const cellElement = elementOfCell(grid)
+  const strides = frame.strides
+  const support = new Int32Array(elements * size).fill(-1)
+  const layer = new Int32Array(elements)
+  for (let e = 0; e < elements; e++) {
+    const cell = grid.elementCell[e]
+    const index = [cell % dims[0], Math.floor(cell / dims[0]) % dims[1], Math.floor(cell / (dims[0] * dims[1]))]
+    layer[e] = frame.layerOf(index[build.axis])
+    if (layer[e] === 0) continue
+    const below = cell + frame.downStride
+    for (let s = 0; s < size; s++) {
+      const u = index[ua] + stencil[2 * s]
+      const v = index[va] + stencil[2 * s + 1]
+      if (u < 0 || v < 0 || u >= dims[ua] || v >= dims[va]) continue
+      support[e * size + s] = cellElement[below + stencil[2 * s] * strides[ua] + stencil[2 * s + 1] * strides[va]]
+    }
+  }
+  const order = Int32Array.from({ length: elements }, (_, e) => e).sort((a, b) => layer[a] - layer[b])
+  return { support, layer, order }
+}
+
+/**
+ * Every cell of a design volume that some printable design could fill: on the plate, or over another such cell within
+ * the overhang fan (`TODO/FIND-core-174`). Every printable design lies inside it, so what it does not join, none does.
+ *
+ * @param {VoxelGrid} grid
+ * @param {OverhangFilterInput} input As {@link createOverhangFilter}'s: a `passive` cell counts as printed wherever it is.
+ * @returns {Uint8Array} One an element.
+ * @throws {RangeError} For a build direction not along an axis, or an angle out of range.
+ */
+export function printableCells(grid, input) {
+  const build = buildAxisOf(input.buildDirection)
+  if (build === null) throw new RangeError('printable cells: the build direction must lie along an axis of the grid (±x, ±y or ±z)')
+  const stencil = overhangStencil(input.maxOverhangDeg)
+  const size = stencil.length / 2
+  const { support, layer, order } = supportRegions(grid, build, stencil)
+  const printable = new Uint8Array(grid.elementCount)
+  for (const e of order) {
+    let held = layer[e] === 0 || input.passive?.[e] === 1
+    for (let s = 0; s < size && !held; s++) {
+      const below = support[e * size + s]
+      held = below >= 0 && printable[below] === 1
+    }
+    if (held) printable[e] = 1
+  }
+  return printable
+}
+
+/**
  * @typedef {object} OverhangFilterInput
  * @property {ArrayLike<number>} buildDirection Along a grid axis.
  * @property {number} maxOverhangDeg
@@ -280,30 +342,8 @@ export function createOverhangFilter(grid, input) {
   const stencil = overhangStencil(input.maxOverhangDeg)
   const size = stencil.length / 2
   const passive = input.passive ?? new Uint8Array(grid.elementCount)
-  const dims = grid.dims
-  const frame = layerFrame(dims, build)
-  const [ua, va] = frame.lateral
   const elements = grid.elementCount
-  const cellElement = elementOfCell(grid)
-  const strides = frame.strides
-  // The support region of each element, as element numbers (−1: empty, or outside the grid).
-  const support = new Int32Array(elements * size).fill(-1)
-  const layer = new Int32Array(elements)
-  for (let e = 0; e < elements; e++) {
-    const cell = grid.elementCell[e]
-    const index = [cell % dims[0], Math.floor(cell / dims[0]) % dims[1], Math.floor(cell / (dims[0] * dims[1]))]
-    layer[e] = frame.layerOf(index[build.axis])
-    if (layer[e] === 0) continue
-    const below = cell + frame.downStride
-    for (let s = 0; s < size; s++) {
-      const u = index[ua] + stencil[2 * s]
-      const v = index[va] + stencil[2 * s + 1]
-      if (u < 0 || v < 0 || u >= dims[ua] || v >= dims[va]) continue
-      support[e * size + s] = cellElement[below + stencil[2 * s] * strides[ua] + stencil[2 * s + 1] * strides[va]]
-    }
-  }
-  // Elements in layer order, plate first.
-  const order = Int32Array.from({ length: elements }, (_, e) => e).sort((a, b) => layer[a] - layer[b])
+  const { support, layer, order } = supportRegions(grid, build, stencil)
   const q = SMAX_P + logOf(size) / logOf(SMAX_XI0)
   const sqrtEpsilon = Math.sqrt(SMIN_EPSILON)
   const dXiDRho = new Float64Array(elements)

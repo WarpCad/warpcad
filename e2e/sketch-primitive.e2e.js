@@ -462,7 +462,13 @@ test('Loft looks past side points on different sides of two 5-point outlines: 87
   // each point's X and Y typed.
   const drawFive = async (/** @type {[number, number][]} */ clicks, /** @type {[number, number][]} */ pointsMm) => {
     await armLine(page)
-    await clickPoints(page, [...clicks, clicks[0]])
+    // On the second slice, webkit-tablet can drop a press made at once after arming Line: press
+    // until the chain has its first point.
+    await expect(async () => {
+      await clickPoints(page, [clicks[0]])
+      await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-chain-points', '1', { timeout: 250 })
+    }).toPass({ timeout: 10_000 })
+    await clickPoints(page, [...clicks.slice(1), clicks[0]])
     await expect(page.locator('[data-testid^="sketch-profile-"][data-closed="true"]')).toHaveCount(1)
     await page.getByTestId('sketch-tool-select').click()
     const { cx, cy, pxPerMm } = await sketchScreen(page)

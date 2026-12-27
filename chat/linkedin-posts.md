@@ -9567,3 +9567,19 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 2,400 / 1,600 / 2,166 / 2,339 mm3 from the TODO/done/ai-093 text; three-run slice counts (old: two slices 3 of 3; new: a slice every 30 degrees or closer 3 of 3) from the claude -p --model haiku MCP runs this session; wording from the diff of src/ai/tools/schema.js in this commit; geometry unchanged from the same diff, which touches only the description
 **To Add:** before/after picture of the 90 degree twisted square
+
+## [2026-12-27T04:45:00Z] — A refusal that now says what to change
+
+**Post:** WarpCad's Lighten removes material a part does not need, and shapes what is left so it can be printed without leaning more than 45 degrees. On four of my test cases it refused, and suggested raising the target or holding the part more firmly. Neither could ever work.
+
+The cause was the print direction. Lying that way, the loaded end of the part hung over nothing, so no printable shape could reach it from the face that was held. I checked by counting every cell that could be printed at all: in all four cases that set fell into two pieces.
+
+The message now says the part needs support on that face of the bed, and names the faces that work. It still takes the usual wait to tell you, because checking first would have refused a few parts that lighten today.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** four refusals and old sentences: TODO/done/core-174 and Node runs this session; printable set in two pieces: docs/decisions/3d-print-analysis.md, 'The four refused beds'; new sentence driven in Chromium, WebKit and Firefox this session; 6 of 600 random parts: same section
+**Not checked:** nothing was printed; no real phone or tablet
+**To Add:** repo URL once public, docs site URL once it exists

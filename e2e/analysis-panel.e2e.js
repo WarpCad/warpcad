@@ -2265,3 +2265,54 @@ test.describe('TODO/ui-227 — on a phone the panel steps aside for the Library�
     await expect.poll(() => panelStatus(page)).toBe('idle')
   })
 })
+
+test.describe('TODO/FIND-core-174 — Lighten on a bed the part cannot be printed on', () => {
+  test('a post on a base on its −X face is refused, naming the −Z face, and lightening on that face works', async ({ page }) => {
+    const RUN_MS = 300_000
+    test.setTimeout(2 * RUN_MS)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    // Every stage is real, on coarse cells: the refusal turns on which cells can be printed, not on their size.
+    await page.evaluate(async () => {
+      const load = /** @type {any} */ (window).__e2eImport
+      const { setAnalysisClientDependencies } = await load('/src/core/analysis/analysisClient.js')
+      setAnalysisClientDependencies({ pocketOptions: { designCellMm: 1.25, iterations: 40, checkCells: 6000 } })
+      Object.assign(window, { __e2eLightenCells: 1200 })
+      const { useDocumentStore } = await load('/src/stores/document.js')
+      const { useSelectionStore } = await load('/src/stores/selection.js')
+      const documentStore = useDocumentStore()
+      const local = { origin: 'local' }
+      documentStore.append({ id: 'base-1', op: 'primitive.cuboid', name: 'Base', params: { size: [60, 30, 12], center: [0, 0, 6] } }, local)
+      documentStore.append({ id: 'post-1', op: 'primitive.cuboid', name: 'Post', params: { size: [14, 18, 32], center: [-15, 4, 26] } }, local)
+      documentStore.append({ id: 'part-1', op: 'boolean.union', name: 'Post on a base', target: 'base-1', operands: ['post-1'], consumes: ['base-1', 'post-1'] }, local)
+      useSelectionStore().select('part-1')
+    })
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+    const before = await projectContents(page)
+
+    // Held and kept at the foot, the post's end pushed sideways, printed on a side.
+    await tapLighten(page)
+    await page.getByTestId('analysis-panel-lighten-held-minus-z').click()
+    await page.getByTestId('analysis-panel-lighten-load-face-plus-z').click()
+    const force = page.getByTestId('analysis-panel-lighten-force')
+    await force.fill('150')
+    await force.blur()
+    await page.getByTestId('analysis-panel-lighten-direction').selectOption('+x')
+    await page.getByTestId('analysis-panel-lighten-keep-solid-minus-z').click()
+    await page.getByTestId('analysis-panel-lighten-bed-minus-x').click()
+    await page.getByTestId('analysis-panel-lighten-run').click()
+
+    const refusal = page.getByTestId('analysis-panel-error')
+    await expect(refusal).toContainText('Printed on its \u2212X face, the part needs support.', { timeout: RUN_MS })
+    await expect(refusal).toContainText('Print it on its \u2212Z face instead.')
+    await refusal.scrollIntoViewIfNeeded()
+    await expect(refusal).toBeInViewport({ ratio: 1 })
+    await noHorizontalScroll(page)
+    expect(await projectContents(page)).toBe(before)
+
+    await page.getByTestId('analysis-panel-lighten-bed-minus-z').click()
+    await page.getByTestId('analysis-panel-lighten-run').click()
+    await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: RUN_MS })
+    await expect(refusal).toHaveCount(0)
+  })
+})

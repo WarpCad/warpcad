@@ -59,6 +59,18 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-174 — Lighten refuses a bed the part cannot be printed on, and names the ones that work (2026-12-27 04:40)
+
+The finding's `post` (a 14 × 18 × 32 mm post on a 60 × 30 × 12 mm base), built through the Library, Inspector and Union
+on a production build, then lightened by script. The sentence is new and no acceptance scenario refuses a Lighten run.
+Emulated viewports only; no phone or tablet in the hand.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | −X refused with the new sentence, −Z lightens and applies | OK | Chromium 1440x900, Firefox 820x1180, WebKit 390x844: refused after 40, 85 and 33 s; −Z gave 6 pockets in two sketches, 36.2 g to 14.3 g, on all three. |
+| 2 | The whole sentence can be read at phone and tablet width | OK | Not clipped, no sideways scroll, face names match the **Prints on** buttons. On the phone it is below the fold of the sheet until the panel scrolls to it, which it does by itself (`ui-232`). |
+| 3 | `lighten_part` over the MCP server says the same | OK | A real client over stdio on a project file: the same words, after 37 s. The live bridge was not driven. |
+
 ### core-180 — A Loft with equal point counts still cut corners past side points (2026-12-27 04:58 UTC)
 
 Driven on production builds of the old and new code, Chromium 1440x900, with a real mouse: 5 points over 5 drawn with
