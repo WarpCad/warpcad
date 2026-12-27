@@ -6793,3 +6793,16 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** old kernel text → red test output this session; new sentence at 5 mm over a 4 mm step, Fillet and Chamfer → production build driven by script this session
 **To Add:** screenshot of the popover
+
+## 2026-12-27T23:05:00Z — Lighten's pocket layout reuses its factor's memory (perf-018)
+
+**Post:** Lighten in WarpCad made a new 17 MB matrix factor at each of 200 steps and left WebKit to clean up. It now refills one. Alone in a worker, that layout peaks at 250-335 MB, down from about 700, with identical results. Built with Claude Code. #CAD #WebKit #OpenSource
+**Links:** none yet
+**Hashtags:** #CAD #WebKit #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+3.4 GB of 3.9 GB typed arrays, 200 steps, 17 MB a step -> Node allocation count, this session
+250-335 MB vs 687-734 MB, 11 s -> four fresh WebKit worker sessions each, Playwright WebKit, 14-CPU Mac, this session
+identical results -> old/new comparison: 400 random grids, 150 random layouts, 9 real layouts, this session
+1,018 MB not repeated -> TODO/done/perf-018, and 13 app sessions this session
+**To Add:** a before/after memory chart

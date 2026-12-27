@@ -343,6 +343,21 @@ describe('a cut axis: the size of the load (TODO/FIND-core-167)', () => {
   })
 })
 
+/** FNV-1a over an array's bytes. @param {Float64Array} values */
+const bytesHash = (values) => {
+  let h = 2166136261
+  for (const byte of new Uint8Array(values.buffer, values.byteOffset, values.byteLength)) h = Math.imul(h ^ byte, 16777619) >>> 0
+  return h.toString(16)
+}
+
+describe('a cut axis: the same outline to the bit (TODO/perf-018)', () => {
+  it('40 steps of the arm, each factored in the last one’s buffers, end where fresh buffers ended', async () => {
+    const loads = arm([24, 6, 12]).loads.map((load) => ({ ...load, forceN: /** @type {Vec3} */ ([0.3, 0, -1]) }))
+    const result = await solved(arm([24, 6, 12], { loads }), { maxIterations: 40 })
+    expect(bytesHash(result.outline.density)).toBe('34a1c56d')
+  })
+})
+
 describe('a cut axis: the browser engine (TODO/FIND-core-169)', () => {
   afterEach(() => vi.restoreAllMocks())
 

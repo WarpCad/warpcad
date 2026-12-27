@@ -54,6 +54,9 @@ export async function factorStiffness(grid, ke, operator, addDiagonal, options =
  * each call adds up the values again and factors them. Worth it on a mesh one cell thick, whose factor
  * is small and whose conjugate gradient is slow (empty cells are 10⁹ times softer than full ones).
  *
+ * The factor's memory is used again (`TODO/perf-018`): **a `precondition` is good only until the next call**, and the
+ * calls are one at a time.
+ *
  * @param {VoxelGrid} grid
  * @param {Float64Array} ke The 24 × 24 element stiffness `operator` was assembled from.
  * @param {VoxelOperator} operator
@@ -114,10 +117,11 @@ export function createScaledFactor(grid, ke, operator, elementScale) {
   })
   const values = new Float64Array(colPtr[n])
   const permuted = new Float64Array(n)
+  const reuse = {}
   return async (options = {}) => {
     values.fill(0)
     for (let p = 0; p < places; p++) values[to[p]] += elementScale[cell[p]] * ke[from[p]]
-    const outcome = await factorLdl({ size: n, colPtr, rowIndex, values }, options)
+    const outcome = await factorLdl({ size: n, colPtr, rowIndex, values }, { ...options, reuse })
     if (!outcome.ok) return outcome
     const { factor } = outcome
     return {

@@ -9848,3 +9848,20 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** old message and new sentence → red and green test output this session; depth from flat polygons, rounded down → diff (stepDepth, stepSentence); narrow face follow-up → TODO/FIND-core-211
 **To Add:** screenshot of the popover
+
+## 2026-12-27T23:05:00Z — Lighten's pocket layout reuses its factor's memory (perf-018)
+
+**Post:** WarpCad's Lighten tool cuts pockets through a part to save material. On a 60 x 20 x 30 mm block its layout runs 200 steps, and every step factored the mesh into newly allocated arrays. Of 3.9 GB of typed arrays allocated in one layout, 3.4 GB was the factor's values alone.
+
+The factor is only used until the next step, so it now lives in the same buffers. Run by itself in a WebKit worker, the layout peaks at 250 to 335 MB where it peaked at 687 to 734, in the same 11 seconds. Old and new code give bit-identical results on every grid and part compared.
+
+One 1,018 MB session that prompted the work never came back, before or after, so I am not claiming that one is fixed. Built with Claude Code.
+**Links:** none yet
+**Hashtags:** #CAD #WebKit #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+3.4 GB of 3.9 GB typed arrays, 200 steps, 17 MB a step -> Node allocation count, this session
+250-335 MB vs 687-734 MB, 11 s -> four fresh WebKit worker sessions each, Playwright WebKit, 14-CPU Mac, this session
+identical results -> old/new comparison: 400 random grids, 150 random layouts, 9 real layouts, this session
+1,018 MB not repeated -> TODO/done/perf-018, and 13 app sessions this session
+**To Add:** a before/after memory chart

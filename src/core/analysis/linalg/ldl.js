@@ -51,6 +51,9 @@ import { yieldToEventLoop } from './pcg.js'
  * @property {AbortSignal} [signal]
  * @property {(fraction: number) => void} [onProgress] The share of the arithmetic done, about every `sliceMs`.
  * @property {number} [sliceMs] Default 100 ms.
+ * @property {Record<string, any>} [reuse] For a caller that factors one pattern again and again (`TODO/perf-018`): the
+ *   factor's arrays are kept in this object and filled again by the next call with it, so **a factor made with it is
+ *   good only until the next call**. Left to the collector, a new set each step was gigabytes. Start it as `{}`.
  */
 
 /**
@@ -73,10 +76,12 @@ export async function factorLdl(matrix, options = {}) {
   const aborted = () => signal?.aborted === true
   if (aborted()) return { ok: false, reason: 'cancelled' }
 
+  const { reuse } = options
+
   // Symbolic: the elimination tree and how many entries each column of L holds.
-  const parent = new Int32Array(n).fill(-1)
-  const flag = new Int32Array(n)
-  const count = new Int32Array(n)
+  const parent = zeros(reuse, 'parent', Int32Array, n).fill(-1)
+  const flag = zeros(reuse, 'flag', Int32Array, n)
+  const count = zeros(reuse, 'count', Int32Array, n)
   for (let k = 0; k < n; k++) {
     flag[k] = k
     for (let p = colPtr[k]; p < colPtr[k + 1]; p++) {
@@ -95,7 +100,7 @@ export async function factorLdl(matrix, options = {}) {
   }
   // Where each column's row list starts. Column k − 1's rows are k and then column k's rows when k is
   // its parent and it holds one entry more, so k then reads the tail of k − 1's list.
-  const lr = new Int32Array(n)
+  const lr = zeros(reuse, 'lr', Int32Array, n)
   let rows = 0
   for (let k = 0; k < n; k++) {
     if (k > 0 && parent[k - 1] === k && count[k - 1] === count[k] + 1) lr[k] = lr[k - 1] + 1
@@ -113,19 +118,19 @@ export async function factorLdl(matrix, options = {}) {
   /** @type {Float64Array} */
   let lx
   try {
-    li = new Int32Array(rows)
-    lx = new Float64Array(entries)
+    li = zeros(reuse, 'li', Int32Array, rows)
+    lx = zeros(reuse, 'lx', Float64Array, entries)
   } catch {
     return { ok: false, reason: 'too-large' }
   }
-  const lp = new Int32Array(n + 1)
+  const lp = zeros(reuse, 'lp', Int32Array, n + 1)
   for (let k = 0; k < n; k++) lp[k + 1] = lp[k] + count[k]
 
   // Numeric: rows k … k + lanes − 1 of L from the rows above them, along the elimination tree.
-  const d = new Float64Array(n)
+  const d = zeros(reuse, 'd', Float64Array, n)
   // What is left of the rows in hand, three lanes an unknown. A lane not in use stays zero.
-  const y = new Float64Array(3 * n)
-  const pattern = new Int32Array(n)
+  const y = zeros(reuse, 'y', Float64Array, 3 * n)
+  const pattern = zeros(reuse, 'pattern', Int32Array, n)
   // Only a block's first row sets its own flag below, so none may be left from the pass above.
   flag.fill(-1)
   count.fill(0)
@@ -275,6 +280,24 @@ export async function factorLdl(matrix, options = {}) {
       },
     },
   }
+}
+
+/**
+ * `length` zeros: the array kept in `reuse` under `name`, filled again, when it is that long, else a new one.
+ *
+ * @template {Int32ArrayConstructor | Float64ArrayConstructor} T
+ * @param {Record<string, any> | undefined} reuse
+ * @param {string} name
+ * @param {T} Type
+ * @param {number} length
+ * @returns {InstanceType<T>}
+ */
+function zeros(reuse, name, Type, length) {
+  const kept = reuse?.[name]
+  if (kept?.length === length) return kept.fill(0)
+  const made = /** @type {InstanceType<T>} */ (new Type(length))
+  if (reuse !== undefined) reuse[name] = made
+  return made
 }
 
 /** @param {number} value */

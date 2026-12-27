@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createVoxelGrid } from '../mesh/grid.js'
 import { assembleOperator } from './assemble.js'
@@ -21,6 +21,52 @@ function ell() {
 }
 
 describe('factorStiffness', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('factored again, it makes no new buffer as long as the unknowns (TODO/perf-018)', async () => {
+    const { grid, held, ke } = ell()
+    const scale = new Float64Array(grid.elementCount).fill(1)
+    const operator = assembleOperator(grid, ke, held, scale)
+    const refactor = createScaledFactor(grid, ke, operator, scale)
+    expect((await refactor()).ok).toBe(true)
+    /** @type {string[]} */
+    const made = []
+    for (const Real of [Float64Array, Int32Array]) {
+      vi.stubGlobal(Real.name, new Proxy(Real, {
+        construct(target, args) {
+          const view = Reflect.construct(target, args)
+          if (view.length >= operator.size) made.push(`${Real.name} of ${view.length}`)
+          return view
+        },
+      }))
+    }
+    for (const softest of [0.01, 0.5]) {
+      for (let e = 0; e < scale.length; e++) scale[e] = e % 3 === 0 ? softest : 1
+      expect((await refactor()).ok).toBe(true)
+    }
+    expect(made).toEqual([])
+  })
+
+  it('in buffers used before, the factor is that of fresh ones to the bit, after a refused matrix too (TODO/perf-018)', async () => {
+    const { grid, held, ke } = ell()
+    const scale = new Float64Array(grid.elementCount)
+    const operator = assembleOperator(grid, ke, held, scale)
+    const refactor = createScaledFactor(grid, ke, operator, scale)
+    const b = Float64Array.from({ length: operator.size }, (_, i) => Math.cos(i))
+    // −1 makes the matrix not positive-definite part of the way through, with the buffers half written.
+    for (const softest of [1, 0.01, -1, 0.3, 1]) {
+      for (let e = 0; e < scale.length; e++) scale[e] = e % 3 === 0 ? softest : 1
+      const [again, fresh] = [await refactor(), await createScaledFactor(grid, ke, operator, scale)()]
+      expect(again.ok).toBe(softest > 0)
+      expect(fresh.ok).toBe(softest > 0)
+      if (!again.ok || !fresh.ok) continue
+      const [x, y] = [new Float64Array(operator.size), new Float64Array(operator.size)]
+      again.precondition(b, x)
+      fresh.precondition(b, y)
+      expect(new Uint8Array(x.buffer)).toEqual(new Uint8Array(y.buffer))
+    }
+  })
+
   it('orders every free unknown exactly once', () => {
     const { grid, operator } = ell()
     const order = dissectionOrder(grid, operator.equationOf, operator.size)

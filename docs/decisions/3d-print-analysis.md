@@ -1774,6 +1774,45 @@ bracket against 77 to 81 s before.
   the most when the heap was large, but it does not lower the peak.
 - One laptop, one WebKit build. The older figures above (`core-156`: 880 to 1,969 MB) were taken another way.
 
+## The one-axis pocket layout's garbage (2026-12-27, `perf-018`)
+
+`perf-016` left one swing unexplained: a session of the docs' 60 x 20 x 30 mm block, printed on its front, that reached
+1,018 MB in the pocket layout. The layout factors its mesh again at every step (`fem/factorStiffness.js`,
+`createScaledFactor`), and `linalg/ldl.js` made the factor's arrays anew each time: 17 MB for L alone, 200 steps,
+3.4 GB of the 3.9 GB of typed arrays one layout allocated. **The arrays are now kept and filled again**, so a factor is
+good only until the next one, which is how the layout used it. No arithmetic changed.
+
+| One layout, the docs' block | Before | After |
+|---|---|---|
+| Typed arrays allocated, Node | 3,935 MB | 235 MB |
+| Alone in a fresh WebKit worker, process peak (four processes) | 687, 707, 710, 734 MB | 250, 254, 254, 335 MB |
+| Time alone, WebKit | 11.3-11.4 s | 11.4-11.5 s |
+
+The method is `perf-016`'s: macOS physical footprint of the one web-content process, sampled every 0.1 s. Load average
+was 6.5 to 10 for the old sessions and 4.6 to 5.8 for the new ones, on the same 14-CPU Mac.
+
+**In the app**, production builds, WebKit at 1440 x 900, each session a fresh browser and two runs in one tab, load
+average 6 to 20. The first five old sessions were served by Vite's preview server; the other four old ones and the four
+new ones by one static file server, old and new alternating:
+
+| The docs' block, WebKit | Before (nine sessions) | After (four sessions) |
+|---|---|---|
+| Layout stage, peak on a session's first run | 346 to 688 MB | 229 to 308 MB |
+| Layout stage, rise above where it started, first run | 137 to 475 MB | 32 to 88 MB |
+| Whole run, peak on a session's first run | 382 to 688 MB | 340 to 477 MB |
+
+The 477 MB session peaked in a later stage (the fit or the check), which this change does not touch. **The 1,018 MB
+session was not repeated** before or after, so that figure is not shown to be gone; what is shown is that the layout no
+longer leaves hundreds of MB uncollected on its way through.
+
+**Same results.** Old and new modules side by side: 1,918 factorisations over 400 random grids (and 482 refusals), 150
+random layouts (120 cut along one axis, 30 along two) and nine layouts of real parts, every output array the same to
+the bit.
+
+**Left as they are.** The two-axis layout solves by multigrid and allocates about 1.6 GB of typed arrays a run, but in
+pieces of a few MB that WebKit does collect: the docs' bracket, alone, peaked at 119 to 123 MB (four processes). The
+remaining 235 MB on the block is mostly the five vectors each `solvePcg` makes.
+
 ## How far the pocket layout moves on tiny differences (2026-12-26, `core-169`)
 
 `core-167` removed one source of difference, the size of the load, and the layout stayed sensitive: a load turned by 1e-9

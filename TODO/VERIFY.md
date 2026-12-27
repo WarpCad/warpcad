@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### perf-018: the pocket layout's memory in WebKit (2026-12-27 23:00 UTC)
+
+Measured on the Mac only, in Playwright's WebKit (physical footprint of the web-content process). The figures are in
+`docs/decisions/3d-print-analysis.md`, "The one-axis pocket layout's garbage".
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A block lightened by hand on an iPhone or iPad finishes without the page being reloaded or closed | Owner | → `TODO/OWNER.md` E15, the same phone run. |
+| 2 | Panel text and the saved project, old and new: the docs' block, pockets and **Use the mesh now** | OK | By script, WebKit, one run of each, ids normalised; also **Apply**, **Undo**, **Redo**, reload and **Stop** then **Lighten** again. |
+
 ### core-191 — A Loft is the same solid whichever way both outlines face (2026-12-27 22:11 UTC)
 
 Scenarios 9, 17 and 38 were re-driven. The rhombus-under-L and plus-sign Lofts were built by script on a production

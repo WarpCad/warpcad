@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-27 (found by perf-016)
 depends: [perf-016]
-status: open
+status: done
 ---
+
+**What shipped** (2026-12-27): the garbage was the pocket layout's factor. `linalg/ldl.js` made new arrays for every
+step's factorisation (3.4 GB of the 3.9 GB of typed arrays one layout of the docs' block allocated); they are now kept
+and filled again, with the same results to the bit. The change is in `linalg/ldl.js` and `fem/factorStiffness.js`, not
+`simp.js`. Alone in a WebKit worker the layout peaks at 250 to 335 MB where it peaked at 687 to 734; in the app its stage peaks at
+229 to 308 MB on a first run where it peaked at 346 to 688 (nine sessions before, four after). The 1,018 MB session was
+never repeated. Figures in `docs/decisions/3d-print-analysis.md`, "The one-axis pocket layout's garbage".
 
 ## Problem
 
