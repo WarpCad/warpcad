@@ -59,6 +59,18 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-228: the Assistant's sheet over the offline and update strip on a tablet (2026-12-27 00:05)
+
+Driven by script with taps on production builds before and after, in emulated `chromium` and `webkit` at 641 x 1180,
+820 x 1180, 1099 x 800, 1100 x 800 and 820 x 600, in Fold, Half and Tall. `e2e/offline-strip.e2e.js` runs on all three
+engines. A real safe area cannot be emulated, and the on-screen keyboard was simulated through `visualViewport`.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A real iPad with the strip up: the sheet stands on it, and with the keyboard up leaves no extra gap | Owner | → `TODO/OWNER.md` I25. |
+| 2 | **OK**, **Reload** and **Later** take a tap with the sheet open | OK | Before: **OK** was under **Send** (Half, Tall) or the close button (Fold), **Reload** and **Later** under the message box and **Send**. After: all on top; 1100 px unchanged. |
+| 3 | A window under about 690 px tall | Moved | Half is shorter than its contents, with or without a strip: `ui-236`. |
+
 ### ui-232: a new answer in the Analyse panel comes into view (2026-12-26 23:05)
 
 Driven by script with real clicks and keys on production builds before and after the change, in emulated Chromium at

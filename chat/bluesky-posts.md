@@ -6508,3 +6508,15 @@ Built with Claude Code.
 **Evidence:** opened underneath, and the tab covered at 320x568 -> TODO/done/ui-227 Problem section and the RED phone e2e run this session (12 of 15 failed); steps aside and comes back as left -> staged src/stores/analysisPanel.js and the ui-227 specs in e2e/analysis-panel.e2e.js, 0 failed in the landing e2e pair run this session
 **Not checked:** a real phone
 **To Add:** before and after screenshot at 320 x 568
+
+## 2026-12-27T00:14:00Z · The Assistant sheet covered the strip's buttons on tablets (ui-228)
+
+**Post:** On a tablet-width screen, WarpCad's Assistant sheet sat on top of the strip that offers Reload after an update. Tapping the strip's OK hit the Assistant. The sheet now stands on the strip. Checked in emulated Chromium and WebKit, not yet on a real tablet. #CAD #OpenSource
+
+Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** covered before, tap on OK landed on the Assistant -> before and after drive with taps in emulated Chromium and WebKit at 820x1180 this session; new tablet specs failed before the change and pass on Chromium, Firefox and WebKit -> e2e/offline-strip.e2e.js runs this session; up to 1099 px -> ChatPanel.vue diff
+**Not checked:** a real tablet
+**To Add:** before and after screenshot at 820 x 1180

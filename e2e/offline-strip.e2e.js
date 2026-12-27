@@ -218,3 +218,105 @@ test.describe('TODO/ui-223 — on a phone the foot sheets stand on the offline s
     await expectClearOfStrip(page, 'assistant-panel')
   })
 })
+
+/** Open the Assistant on its chat view, whatever the key says. @param {Page} page */
+async function openChat(page) {
+  await clickAssistant(page)
+  await page.evaluate(async () => {
+    const { useAssistantStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/assistant.js')
+    useAssistantStore().view = 'chat'
+  })
+  await expect(page.getByTestId('assistant-panel')).toBeVisible()
+}
+
+/** The gap between the sheet's foot and the strip's top, or the window's foot with no strip: 0 is standing on it. @param {Page} page */
+const expectOnStrip = (page) =>
+  expect.poll(() => overStripPx(page, 'assistant-panel'), { message: 'the Assistant sheet off the strip, px' }).toBe(0)
+
+/** The message box and Send are on screen and what a tap lands on. @param {Page} page */
+async function expectComposerInReach(page) {
+  await expectTopmost(page, 'ai-input')
+  await expectTopmost(page, 'ai-send')
+}
+
+/** Raise a keyboard that covers `px` of the layout viewport, as `visualViewport` reports it. @param {Page} page @param {number} px */
+async function raiseKeyboard(page, px) {
+  await page.evaluate((covered) => {
+    const visual = /** @type {VisualViewport} */ (window.visualViewport)
+    Object.defineProperty(visual, 'height', { configurable: true, get: () => window.innerHeight - covered })
+    visual.dispatchEvent(new Event('resize'))
+  }, px)
+}
+
+/** How far the sheet's foot is above the window's. @param {Page} page */
+const sheetLiftPx = (page) =>
+  page.evaluate(() => Math.round(window.innerHeight - (document.querySelector('[data-testid="assistant-panel"]')?.getBoundingClientRect().bottom ?? NaN)))
+
+test.describe('TODO/ui-228 — at tablet width the Assistant sheet stands on the offline strip', () => {
+  test.skip(!PREVIEW, 'the service worker exists only in the production build — run with E2E_PREVIEW=1')
+  test.use({ serviceWorkers: 'allow' })
+  test.setTimeout(120_000)
+
+  test.beforeEach(async ({ page }, info) => {
+    test.skip(!info.project.name.endsWith('-tablet'), 'from 641 to 1099 px, where the chat is a sheet')
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await expect(page.getByTestId('pwa-offline-ready')).toBeVisible({ timeout: 60_000 })
+  })
+
+  test('at 641, 820 and 1099 px, folded, half and tall, the strip can be pressed', async ({ page }) => {
+    await openChat(page)
+    for (const width of [641, 820, 1099]) {
+      await page.setViewportSize({ width, height: 1180 })
+      for (const height of ['peek', 'half', 'full']) {
+        await page.getByTestId(`ai-sheet-${height}`).click()
+        await expectOnStrip(page)
+        await expectTopmost(page, 'pwa-offline-ready-dismiss')
+        if (height !== 'peek') await expectComposerInReach(page)
+      }
+    }
+    // 1100 px: the column beside the viewport, inside the app, so above the strip without the rule.
+    await page.setViewportSize({ width: 1100, height: 900 })
+    await expect(page.getByTestId('assistant-panel')).toHaveCSS('position', 'static')
+    await expectTopmost(page, 'pwa-offline-ready-dismiss')
+    await expectClearOfStrip(page, 'assistant-panel')
+  })
+
+  test('the sheet comes down when the strip goes, and up again for the update strip', async ({ page }) => {
+    await openChat(page)
+    await page.getByTestId('pwa-offline-ready-dismiss').click()
+    await expect(page.getByTestId('pwa-offline-ready')).toBeHidden()
+    await expect.poll(() => sheetLiftPx(page), { message: 'no strip: at the window’s foot' }).toBe(0)
+
+    await raiseUpdateStrip(page)
+    await expectOnStrip(page)
+    await expectTopmost(page, 'pwa-update-reload')
+    await expectTopmost(page, 'pwa-update-later')
+    await expectComposerInReach(page)
+
+    await page.getByTestId('pwa-update-later').click()
+    await expect(page.getByTestId('pwa-update-toast')).toBeHidden()
+    await expect.poll(() => sheetLiftPx(page), { message: 'the strip dismissed' }).toBe(0)
+  })
+
+  test('a raised keyboard lifts the sheet by the taller of the keyboard and the strip', async ({ page }) => {
+    await openChat(page)
+    await raiseKeyboard(page, 300)
+    await expect.poll(() => sheetLiftPx(page), { message: 'with the strip' }).toBe(300)
+    await expectComposerInReach(page)
+    await page.getByTestId('pwa-offline-ready-dismiss').click()
+    await expect(page.getByTestId('pwa-offline-ready')).toBeHidden()
+    await expect.poll(() => sheetLiftPx(page), { message: 'without the strip' }).toBe(300)
+  })
+
+  test('on a short window the message box and Send stay in reach', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 600 })
+    await openChat(page)
+    for (const height of ['half', 'full']) {
+      await page.getByTestId(`ai-sheet-${height}`).click()
+      await expectOnStrip(page)
+      await expectTopmost(page, 'pwa-offline-ready-dismiss')
+      await expectComposerInReach(page)
+    }
+  })
+})

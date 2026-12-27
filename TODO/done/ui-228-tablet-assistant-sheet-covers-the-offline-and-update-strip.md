@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found doing ui-223)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped 2026-12-27.** As proposed: `ui-223`'s rule in `ChatPanel.vue` now applies to 1099 px, so the sheet
+stands on the offline or update strip from a phone up to the laptop column. Tests: `e2e/offline-strip.e2e.js`, tablet
+projects. The other sheets at tablet width (Analyse, Tilt test, Overlap, Hinge between, Repeat) were measured and do
+not reach the strip. On a window under about 690 px tall the Half sheet is shorter than its contents, with or without
+a strip, filed as `ui-236`.
 
 ## Problem
 

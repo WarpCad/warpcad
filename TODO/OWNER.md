@@ -18,7 +18,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [2](#2-questions--answer-from-anywhere) | Questions | 221 (numbers between Q16 and Q323, with gaps; 89 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 20 + 15 | ~63 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 20 + 15 | ~65 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 20 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -4058,7 +4058,7 @@ warpcad.com's new picture (a Pi 5 case) is published by the app, so it exists on
 
 ## 5. Device sessions
 
-### 5a. iPad session (23 checks, ~63 min)
+### 5a. iPad session (24 checks, ~65 min)
 
 **Setup (action):** 1. Plug Socrates in over the cable and unlock it. 2. Say `/owner ipad`. The agent
 installs the current local build (`scripts/ios-release.sh --install "Socrates"`) and writes three test files to
@@ -4308,6 +4308,18 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 **Steps:** 1. With a local build installed, open WarpCad on the iPad, then open Files in Split View beside it (drag Files up from the Dock onto a screen edge). 2. In Files → On My iPad → WarpCad, tap `bracket.warpcad` (any saved project). Do not touch WarpCad. 3. Note whether WarpCad opens the project, and how long it takes. 4. Tap a second project the same way and note the same.
 
 **Pass if:** each tap opens its project in WarpCad within a second or two, without you touching WarpCad, and the chip reads `Opened <name>`. A pass closes `io-063` as verified for the iPad. **Fail if** the project opens only after you tap WarpCad or leave and return: say so. A fail means the event does not reach the page: open a task, with whether the first or second tap failed.
+
+**Answer:** validation
+
+#### I25 · The Assistant sheet above the update strip on a real iPad, with the keyboard
+
+`ui-228` #1 · iPad · 2 min · filed 2026-12-27 · **waits on:** `ui-228` being deployed, and a later release after it
+
+**Why:** the keyboard was only simulated, and the home-indicator edge cannot be emulated.
+
+**Steps:** 1. On the iPad, held upright, use https://app.warpcad.com with your API key saved (no message needs to be sent). 2. When **A new version of WarpCad is available** shows at the foot, do not tap **Reload**. 3. Tap **Assistant** in the header. 4. Tap the message box so the keyboard comes up, then put the keyboard away. 5. Tap **Later**.
+
+**Pass if:** in step 3 the sheet stands on the strip with **Reload** and **Later** clear of the home indicator; in step 4 the message box and **Send** stay just above the keyboard with no gap the height of the strip; step 5 removes the strip and the sheet drops to the screen's foot.
 
 **Answer:** validation
 

@@ -9430,3 +9430,17 @@ Built with Claude Code.
 **Evidence:** sheet under the panel, and tab covered at 320x568 -> TODO/done/ui-227 Problem section; steps aside, returns with typed values and result -> docs/strength-checks.md (staged) and the ui-227 specs in e2e/analysis-panel.e2e.js, 0 failed in the landing e2e pair run this session; drag ends the analysis -> the ui-227 drag spec in the same file
 **Not checked:** a real phone
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-27T00:14:00Z · A bottom sheet that covered the buttons under it (ui-228)
+
+**Post:** In WarpCad, my browser CAD project, a strip at the foot says when the app is ready offline or has a new version. At tablet width the Assistant's sheet was placed from the window's foot, so it covered that strip: a tap on OK landed on the Assistant.
+
+Phones had already been fixed. The same rule now reaches 1099 px, the widest screen where the Assistant is a sheet, and the laptop column is unchanged. New tablet tests failed before the change and pass on Chromium, Firefox and WebKit. No real tablet has been tried yet.
+
+Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** covered before, tap on OK landed on the Assistant -> before and after drive with taps in emulated Chromium and WebKit at 820x1180 this session; new tablet specs failed before the change and pass on Chromium, Firefox and WebKit -> e2e/offline-strip.e2e.js runs this session; up to 1099 px -> ChatPanel.vue diff
+**Not checked:** a real tablet
+**To Add:** before and after screenshot at 820 x 1180
