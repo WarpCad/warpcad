@@ -2184,6 +2184,6 @@ convention going forward.
 | `core-188` | 2026-12-27 21:32 | about 40m from the preflight at 20:52 UTC to this row, about 10 of them queued behind `core-189` for the test slot |
 | `core-191` | 2026-12-27 22:11 | from about 21:15 UTC (the Sonnet half) to this row, much of it queued behind other lanes for the test slot; the Opus half that wrote the code and unit tests is not timed here. Sonnet drove, documented and landed it. |
 | `perf-018` | 2026-12-27 23:00 | about 1h50m from the claim at 21:13 UTC to this row, much of it queued behind other lanes for the slot and the landing turn. Sonnet measured, fixed, documented and landed it. |
-| `core-192` | 2026-12-27 23:30 | from about 22:12 UTC (after `core-191` landed) to this row; the Opus half that wrote the code and unit tests is not timed separately. Sonnet documented, drove and landed it. |
+| `core-192` | 2026-12-27 23:48 | about 48m from the claim at 23:00 UTC to the landing, the Opus half included. Sonnet documented, drove and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
