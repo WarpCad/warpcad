@@ -4,9 +4,9 @@ category: ui
 kind: finding
 priority: low
 model: sonnet
-milestone: none — Findings table, filed 2026-12-27 (found doing ui-233)
+milestone: none — Findings table, filed 2026-12-27 (found doing ui-233). Parked 2026-12-27 (filing bar): a 320 x 568 window with the Assistant and the offline strip both up
 depends: []
-status: open
+status: deferred
 ---
 
 ## Problem

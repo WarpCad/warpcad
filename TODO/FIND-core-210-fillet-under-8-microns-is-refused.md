@@ -4,9 +4,9 @@ category: core
 kind: finding
 priority: low
 model: opus
-milestone: none — Findings table, filed 2026-12-27 (found while building core-188)
+milestone: none — Findings table, filed 2026-12-27 (found while building core-188). Parked 2026-12-27 (filing bar): a radius under 0.008 mm, which nobody types
 depends: [core-188]
-status: open
+status: deferred
 ---
 
 ## Problem

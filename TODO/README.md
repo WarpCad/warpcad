@@ -224,6 +224,32 @@ whether `/fix-todo`'s own Step 4 delegates its RED/GREEN sub-steps to a
 same-conversation opus agent (see that step's note on why it skips this when
 already running inside a `/run-todos`-spawned agent).
 
+## The filing bar
+
+Owner, 2026-12-27: the queue has to be finishable. In two days the lanes closed 53 tasks and filed 78, mostly
+leftovers of the fix just made. So a task that is running may add a task of its own only when one of these holds:
+
+1. **The owner asked for it.**
+2. **A person would meet it in ordinary use, and it is serious.** It was reproduced in the built app, on a model
+   someone would make, at one of the three test sizes (phone 390 x 844, tablet 820 x 1180, laptop 1440 x 900), and it
+   gives a wrong result with no message, loses work, or stops the person going on. It is filed `medium` or `high`.
+3. **The same test failed in three separate landings** and passed alone each time: one `testing` task for it.
+
+Everything else is **one line in [`NOTICED.md`](NOTICED.md)**, with no task file, no roadmap row and no id:
+
+- what is left of the fault this task fixed (a share of a random sweep that still misses, the half left open). Say
+  the limit where a person will read it (the docs page, the decision record) and stop. **A leftover never gets a
+  sequel task**;
+- a rate from random or generated shapes with no model someone would make;
+- a size nobody types, or a window smaller than the three test sizes;
+- wording, a look, or a tidy-up that harms nobody;
+- a test that failed once or twice and passed alone (the second table in `NOTICED.md`).
+
+A fault this task **caused** is neither: fix it before landing.
+
+The same goes for owner questions. "Assumed X; keep it?" gets an item in `OWNER.md` only when the other answer means
+work someone would want. An assumption nobody would overturn goes in the task's retirement note.
+
 ## Rules for files in this directory
 
 - One suggestion per file. Don't bundle unrelated changes.

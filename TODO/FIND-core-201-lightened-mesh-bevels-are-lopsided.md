@@ -4,9 +4,9 @@ category: core
 kind: finding
 priority: low
 model: opus
-milestone: none — Findings table, filed 2026-12-27 (found by core-185)
+milestone: none — Findings table, filed 2026-12-27 (found by core-185). Parked 2026-12-27 (filing bar): half a cell of bevel on a lightened mesh
 depends: []
-status: open
+status: deferred
 ---
 
 ## Problem

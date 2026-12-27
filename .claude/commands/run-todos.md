@@ -260,7 +260,7 @@ Every question starts with "Lane a2:". The check-in also names `waiting`, `faile
 ### Rules a lane session cannot see
 
 Claude's saved memory is kept per folder, so a session in a lane does not have the owner's rules from the main
-checkout. These three go into every agent brief:
+checkout. These four go into every agent brief:
 
 1. **Mark the task done right after it lands**: `node scripts/todo-progress.mjs done <id>`, straight after `land
    finish` prints `landed`, before reporting. Otherwise the progress mod shows it running for hours.
@@ -273,6 +273,10 @@ checkout. These three go into every agent brief:
    convert that folder alone, as its own `moviesDir`:
    `node --input-type=module -e "import { convertMovies } from './scripts/docs-gifs.mjs'; console.log(convertMovies({ moviesDir: '<folder>', outDir: 'docs/media', root: process.cwd() }))"`.
    Editing a `*.docs.js` makes all of that spec's movies stale, so re-record those, and only those.
+4. **File a new task only over the filing bar** (`TODO/README.md`, "The filing bar"; owner, 2026-12-27). A
+   leftover of the task's own fix, a rate from random shapes, a size nobody types, a window smaller than the test
+   sizes, wording, or a test that failed once is one line in `TODO/NOTICED.md`, not a task. If the report names more
+   than one new task, read each against the bar before the landing and have the agent move what falls short.
 
 ---
 
@@ -454,6 +458,9 @@ needs its outcome):
   - Tell it that **nobody is there to answer**. It must not stop to ask anything it can drive or decide
     reversibly (`/fix-todo`, "Finish the task" at the top). It finishes the task, puts what truly needs the owner
     into `TODO/OWNER.md` as items in that file's format, and reports how many items it added and their codes.
+  - Tell it the **filing bar** (`TODO/README.md`): a new task only for what the owner asked for, a serious fault a
+    person would meet in ordinary use, or a test that failed in three landings. The rest is a line in
+    `TODO/NOTICED.md`. It reports how many tasks it filed and how many lines it noted.
   - Tell it to report back: which files it touched, the final test output (all
     stages, not just the targeted tests), the Step 6 acceptance-scenario PASS/FAIL
     report in full, and — since Step 9's commit happens inside this agent and its own

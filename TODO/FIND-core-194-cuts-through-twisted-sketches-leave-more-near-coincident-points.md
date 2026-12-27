@@ -4,9 +4,9 @@ category: core
 kind: finding
 priority: low
 model: opus
-milestone: none — Findings table, filed 2026-12-26 (found while building core-179)
+milestone: none — Findings table, filed 2026-12-26 (found while building core-179). Parked 2026-12-27 (filing bar): a rate from random holes; no slicer was tried
 depends: [core-179]
-status: open
+status: deferred
 ---
 
 ## Problem

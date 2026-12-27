@@ -4,9 +4,9 @@ category: testing
 kind: finding
 priority: low
 model: sonnet
-milestone: none — Findings table, filed 2026-12-27 (seen landing ui-234)
+milestone: none — Findings table, filed 2026-12-27 (seen landing ui-234). Parked 2026-12-27 (filing bar): failed once, passed alone (NOTICED.md)
 depends: []
-status: open
+status: deferred
 ---
 
 ## Problem

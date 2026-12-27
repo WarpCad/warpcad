@@ -4,9 +4,9 @@ category: core
 kind: finding
 priority: low
 model: opus
-milestone: none — Findings table, filed 2026-12-27 (found while building core-181)
+milestone: none — Findings table, filed 2026-12-27 (found while building core-181). Parked 2026-12-27 (filing bar): a share of random rounded outlines, median 1.9 % of volume
 depends: [core-181]
-status: open
+status: deferred
 ---
 
 ## Problem

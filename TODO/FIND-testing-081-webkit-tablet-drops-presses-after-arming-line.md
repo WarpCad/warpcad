@@ -4,9 +4,9 @@ category: testing
 kind: finding
 priority: low
 model: sonnet
-milestone: none — Findings table, filed 2026-12-27 (found landing core-174)
+milestone: none — Findings table, filed 2026-12-27 (found landing core-174). Parked 2026-12-27 (filing bar): the test was already made to wait; a person does not press that fast
 depends: [core-180]
-status: open
+status: deferred
 ---
 
 ## Problem

@@ -24,6 +24,13 @@ itself, then go a little more"):
   pushing, spending money or API tokens).
 - **Park the owner's part; finish the rest.** Anything that truly needs the owner goes to `TODO/OWNER.md` in
   its item format (Step 9), and the task still finishes: tests, docs, retirement, commit.
+- **File a new task only over the filing bar** (owner, 2026-12-27; `TODO/README.md`, "The filing bar"). The owner
+  asked for it; or a person would meet it in ordinary use, it was reproduced in the built app at a test size, and it
+  gives a wrong result with no message, loses work or blocks them (`medium` or `high`); or the same test has failed
+  in three landings. Anything else you notice is **one line in `TODO/NOTICED.md`**: what is left of the fault you
+  just fixed, a rate from random shapes, a size nobody types, a window smaller than the test sizes, wording, a test
+  that failed once. Write the limit of your own fix in the docs page or decision record, never as a sequel task. A
+  fault you caused is fixed before landing. Report how many tasks you filed and how many lines you noted.
 - **End by naming what's next** (Step 9, last paragraph).
 
 Trigger on requests like "fix the todo core-013", "do core-013", "implement

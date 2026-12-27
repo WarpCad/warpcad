@@ -4,9 +4,9 @@ category: core
 kind: finding
 priority: low
 model: opus
-milestone: none — Findings table, filed 2026-12-27 (the half of core-186 left open)
+milestone: none — Findings table, filed 2026-12-27 (the half of core-186 left open). Parked 2026-12-27 (filing bar): the leftover of core-186: the peak depends on cell size
 depends: [core-186]
-status: open
+status: deferred
 ---
 
 ## Problem

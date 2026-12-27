@@ -4,9 +4,9 @@ category: core
 kind: finding
 priority: low
 model: sonnet
-milestone: none — Findings table, filed 2026-12-24 (found by core-153)
+milestone: none — Findings table, filed 2026-12-24 (found by core-153). Parked 2026-12-27 (filing bar): failed 2026-12-25; since core-175 it may be nothing to do
 depends: [core-153]
-status: open
+status: deferred
 ---
 
 ## Problem

@@ -4,9 +4,9 @@ category: core
 kind: finding
 priority: low
 model: opus
-milestone: none — Findings table, filed 2026-12-27 (found while building core-180)
+milestone: none — Findings table, filed 2026-12-27 (found while building core-180). Parked 2026-12-27 (filing bar): about 10 of 2,800 random Lofts
 depends: [core-180]
-status: open
+status: deferred
 ---
 
 ## Problem

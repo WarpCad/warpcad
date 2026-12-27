@@ -15,11 +15,11 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 235 (numbers between Q16 and Q338, with gaps; 95 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
-| [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
+| [2](#2-questions--answer-from-anywhere) | Questions | 237 (numbers between Q16 and Q338, with gaps; 95 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 43 | about 200 min total | closes rows |
+| [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 22 + 15 | ~65 + 54 + 53 min | Gate 1 follow-ups, file types, Live MCP |
-| [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
+| [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 20 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
 | [9](#9-parked--not-asked) | Parked | 20 | none until reopened | — |
@@ -942,19 +942,6 @@ before). **Use the mesh now** still ends the search. Blocks and slabs wait no lo
 - **Add a per-step legacy flag:** a follow-up task that keeps the old arithmetic for steps saved before this change.
 - **Explain more**
 
-#### Q201 · Should Union keep a hairline gap under 0.01 mm between facing faces (core-111)?
-
-**Decided 2026-12-17:** keep the hairline gap; no follow-up task. The owner chose this in `/whats-next`. No reason beyond the recommendation was given.
-
-**Question:** Assumed Union keeps a hairline gap (under 0.01 mm) between facing faces; keep it?
-
-**Background:** `core-111` treats faces that miss flush by under 0.01 mm as flush. Subtract and Intersect cut through or drop the sliver, and Union lays a near-flush step level. Union does not close a gap between two faces that face each other: closing gaps broke the print-in-place hinge, whose captive pin sits 4.3 µm clear of a flush body (`core-097`, `core-102`).
-
-**Options:**
-- **Keep the gap (Recommended):** no work.
-- **Close it:** a follow-up task that closes the gap without touching a recipe's own clearances.
-- **Explain more**
-
 #### Q200 · With every part hidden, should Save to gist still save the project (io-050)?
 
 **Question:** Keep it: **File ▾ → Save to gist** with **Include STL files** remembered and every part hidden or unticked saves the project and README, removes the STLs an earlier save wrote, and names the hidden parts in the note? Assumed yes for now.
@@ -1145,24 +1132,6 @@ before). **Use the mesh now** still ends the search. Blocks and slabs wait no lo
 - **Defer:** it stays as it is.
 
 **If deferred:** it stays as it is.
-
-**Answer:** question
-
-#### Q187 · Wait for Playwright 1.66.0, or pin its nightly now (testing-059)?
-
-**Decided 2026-12-17:** wait for the stable 1.66.0 release; no nightly pin. No reason beyond the recommendation was given.
-
-**Question:** Playwright stays at 1.64.1, because 1.65 makes every Firefox file pick in the tests look cancelled. The fix is only in prerelease builds. Assumed waiting for the stable 1.66.0 rather than pinning a nightly. Keep it?
-
-**Background:** WarpCad itself is not affected (desktop Firefox 158 opens a project correctly). The 1.66.0 nightly of 2026-12-05 cleared the failures: on the Firefox projects 2093 passed, 455 skipped, 10 failed, all picture comparisons. A nightly would mean re-recording snapshots now and again at 1.66.0.
-
-**Options:**
-- **Wait for 1.66.0 (Recommended): one re-recording, on a released browser build.**
-- **Pin the nightly now: newer browser builds sooner; the runner takes it as `testing-059`.**
-- **Explain more**
-- **Defer:** it stays on 1.64.1.
-
-**If deferred:** it stays on 1.64.1.
 
 **Answer:** question
 
@@ -2260,22 +2229,6 @@ before). **Use the mesh now** still ends the search. Blocks and slabs wait no lo
 
 **Answer:** question
 
-#### Q109 · Is the dense-model cut done when its 50 ms landing target is met on a real GPU but not headless?
-
-**Question:** `core-085` asked that a whole-model Subtract of two copies of the `5036 RGB Matrix 2.5mm` 3MF never block the main thread for more than 16 ms at the click or 50 ms when the result lands. After the fix, in Chromium with the Mac's GPU, the click reads 14 ms (worst 17) and the landing 47 ms (worst 48), with no Long Tasks at either moment. In headless Chromium, which draws with a software rasteriser, the landing still reads about 110 ms. Most of that is the rasteriser drawing the 220,000-triangle result: a bare WebGL test of the same size takes 79 to 113 ms per frame there. Count the GPU numbers as meeting the target, and file the headless draw cost as its own finding?
-
-**Background:** Assumed yes. Before the fix the same pair read 208 ms at the click and 119 ms at landing on the GPU, and 210 and 244 ms headless. The app's own work at landing is now about 30 ms (fold, mesh build, normals). Getting the headless number under 50 ms would mean drawing fewer vertices, for example an indexed mesh with flat shading in the material. That is a rendering change with a visual risk, so it is out of this task's scope. Update 2026-12-05: `core-085` was closed on 2026-11-19. `testing-050` (2026-12-04) then traced the headless frame cost to the software GPU's pixel read-back, with about no main-thread CPU, and took drawing out of the test's landing window (Q108). No separate headless-draw finding was ever filed.
-
-**Options:**
-1. **Count the GPU numbers, file the headless draw separately (Recommended)**: the TODO itself calls software-rasteriser numbers pessimistic.
-2. **Keep core-085 open until headless is under 50 ms too**: this needs the rendering change above.
-3. **Explain more**
-4. **Defer**
-
-**If deferred:** the GPU numbers count, and the headless draw is a separate finding.
-
-**Answer:** question
-
 #### Q108 · Should the dense-cut e2e test cut a Cube with the dense model, and time the landing without drawing it?
 
 **Question:** `e2e/import-3mf.e2e.js` imports a generated dense 3MF (25 parts, 217,800 triangles), drops a Cube on it and subtracts the whole model from the Cube, on the laptop project of all three engines. It asserts under 50 ms of main-thread blocking at the click and under 90 ms when the result lands. Since `testing-050` the landing is timed with WebGL drawing switched off from the moment the result appears, because a software rasteriser's frame alone took 55 to 150 ms depending on load. So the test covers the app's own work and not the cost of drawing the frame. Keep it that way?
@@ -2420,19 +2373,6 @@ before). **Use the mesh now** still ends the search. Blocks and slabs wait no lo
 - **Rename it:** an S-M task: one string, 30 quoted copies and a phone-width check.
 
 **If deferred:** nothing changes.
-
-#### Q95 · Keep the home page on manual deploys, with a release-checklist step?
-
-**Question:** `build-039` assumed you want to keep manual-only deploys of `warpcad.com` (your `b3c72b6` choice); keep that?
-
-**Background:** The home page's Help links come from the app's live `help/index.json` when its `pages` workflow runs, and nothing runs it after a release. `native-apps` and `import` were missing for that reason. I took the option that respects your choice: file those two pages into `docs-groups.json`, fix the README, and add "run the home page's `pages` workflow" to `docs/decisions/release.md`.
-
-**Options:**
-- **Keep manual deploys (Recommended):** no token, no cost; the step can be forgotten, so the gap can come back after a release.
-- **Restore a daily `schedule`:** the page never goes stale; one cheap build a day (the workflow runs no tests now).
-- **Dispatch it from the app's Release workflow:** automatic, but needs a token with access to the other repository.
-
-**If deferred:** manual deploys stay. They did on 2026-12-18: warpcad.github.io `build-045` added a release check instead of a `schedule` (that repository's `TODO/OWNER.md` Q226).
 
 #### Q94 · Keep the spacing snap I chose when `ui-123` put padding and gap on tokens?
 
@@ -2759,20 +2699,6 @@ before). **Use the mesh now** still ends the search. Blocks and slabs wait no lo
 - **Allow Holes in a Loft:** larger kernel work; file it when a model needs it.
 
 **If deferred:** nothing changes; `sketch-001` #3 stay `Owner`.
-
-**Answer:** question
-
-#### Q31 · Should the nav chrome fold to the ✥ toggle while editing on a narrow viewport?
-
-**Question:** Keep the nav chrome folded to ✥ at narrow widths while a sketch is open, even with no sheet open?
-
-**Background:** It extends `ui-046` and is what keeps the resting editor's reachable canvas at or above 69 % (67 % to 76 % at 390 px) (`sketch-001` #4).
-
-**Options:**
-- **Keep it (Recommended):** it is the measured way to stay above the floor.
-- **Show the full chrome:** the editor would drop below the floor at 390 px.
-
-**If deferred:** nothing changes; `sketch-001` #4 stay `Owner`.
 
 **Answer:** question
 
@@ -3354,20 +3280,6 @@ before). **Use the mesh now** still ends the search. Blocks and slabs wait no lo
 
 **Answer:** question
 
-#### Q74 · Should the Fillet refusal read as user wording?
-
-**Question:** Replace the engineering message (`modify.filletRim: the solid is not prismatic over the rim band … see the core-003 addendum`) with plain wording, and rewrite scenario 12 step 12?
-
-**Background:** Fillet Top (+Z) 4 on a cube that already has a 5 mm top chamfer is refused with the kernel's message. Scenario 12 step 12 cannot be driven as written (`docs-015` #2). Re-driven 2026-12-05 (Chromium 1440x900): the popover still shows the whole kernel message, ending `see the core-003 addendum in docs/decisions/geometry-kernel.md`. `ui-129` reworded other kernel messages, not this one.
-
-**Options:**
-- **Reword the refusal and fix the step (Recommended):** a user sees this text. An S-size task.
-- **Leave the wording:** only the step is rewritten.
-
-**If deferred:** nothing changes; `docs-015` #2 stay `Owner`.
-
-**Answer:** question
-
 #### Q75 · Should the History dock be taller or resizable at laptop width?
 
 **Question:** Leave the fixed ~220 px History dock?
@@ -3485,20 +3397,6 @@ before). **Use the mesh now** still ends the search. Blocks and slabs wait no lo
 - **Stand the peg on the pad:** a shape change from V1.
 
 **If deferred:** nothing changes; `core-018` #3 stay `Owner`.
-
-**Answer:** question
-
-#### Q84 · Which side moves for a second Fillet/Chamfer on a perpendicular face?
-
-**Question:** Narrow the wording ("a different face, provided the band is still prismatic") or teach the guard to accept it?
-
-**Background:** Fillet a cube's Top at r=3, then Chamfer Right (+X) at r=2: the popover refuses with "the solid is not prismatic over the rim band". The guard is correct and fails loudly, but `ui-027`'s promise is wrong as written (`core-017` #1).
-
-**Options:**
-- **Narrow the wording in `docs/fillet-chamfer.md` and `ui-027` (Recommended):** it is the smaller, reversible change and the refusal is already safe. An XS task.
-- **Teach the guard:** an L-size kernel task.
-
-**If deferred:** nothing changes; `core-017` #1 stay `Owner`.
 
 **Answer:** question
 
@@ -3623,24 +3521,6 @@ before). **Use the mesh now** still ends the search. Blocks and slabs wait no lo
 - **Change the limit or the wording:** say which in Other. An S-size task.
 
 **If deferred:** the note stays as shipped.
-
-**Answer:** question
-
----
-
-#### Q209 · Keep the Section button hidden on a phone while sketching?
-
-**Decided 2026-12-17:** keep the Section button hidden on a phone while sketching. The owner chose this in `/whats-next`. No reason beyond the recommendation was given.
-
-**Question:** At phone width the **Section** button now disappears while the Sketch editor is open (it was shown disabled). Keep it that way?
-
-**Background:** `testing-062` assumed yes. Section cannot be used while sketching, and the disabled button took 3 of the 100 canvas sample points at 390 px, which put the drawing area under its 69 % floor. Tablet and laptop widths still show it disabled.
-
-**Options:**
-- **Keep it hidden on phones (Recommended):** the drawing area gets the space back; the Operations toolbar already hides while sketching.
-- **Show it again:** it then has to move elsewhere in sketch mode. An S-size task.
-
-**If deferred:** it stays hidden on phones.
 
 **Answer:** question
 
@@ -3779,18 +3659,6 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 **Steps:** 1. Laptop width. 2. Drop a Bolt, open ⟳ **Repeat**. 3. Try to drop the first copy in the lower middle of the view.
 
 **Pass if:** The floating panel does not get in your way in real use (you naturally drop higher). Fail if it does.
-
-**Answer:** validation
-
-#### M16 · Retry the Mac DMG build with Finder free
-
-`build-034` #5 · 5 min · filed 2026-11-16
-
-**Steps:** 1. Close any Finder dialogs. 2. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`. 3. If macOS asks whether Terminal may control Finder, click **Allow**.
-
-**Pass if:** A `.dmg` appears under `src-tauri/target/release/bundle/dmg/` with no `-1712` error.
-
-**Seen 2026-12-05 (`testing-054`):** run again from an agent shell: the `.app` (1.30.0) built, then `bundle_dmg.sh` failed with `Finder got an error: AppleEvent timed out. (-1712)` after the AppleScript sat about 2 minutes. An unanswered "control Finder" prompt would look the same; the agent cannot see the screen and granted nothing. If a prompt is still open, this item is where to answer it. `npm run mac:build` also re-stamps six version files in `warpcad-native` (1.25.0 to 1.30.0); the agent restored them.
 
 **Answer:** validation
 
@@ -3939,20 +3807,6 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 **Steps:** 1. In a scratch folder: `git clone https://github.com/WarpCad/warpcad.git && cd warpcad && npm install && npm start`. 2. Open the address it prints in Safari, then in Firefox. 3. Open **Assistant**, choose **15 minutes**, **Enable access**, then **Copy setup command**, paste it in a terminal. 4. Start Claude Code, **Copy for Claude Code**, paste it, ask *add a 40 mm cube*.
 
 **Pass if:** Every step works with no flags, in both browsers, the card reads **Waiting for an agent…** then the chip says **MCP agent · connected**, and the cube appears. In Other, say the minutes taken and where it stuck.
-
-**Answer:** validation
-
-#### M32 · Refresh the Inspector baselines the Opacity row moved on the seven projects the runner did not reach (ui-174)
-
-`ui-174` · Mac · 5 min · filed 2026-12-06
-
-**Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad && npm run test:e2e:full`. 2. Every failure should be a picture of the Inspector (for example `number-entry-inspector`) that now has an **Opacity** row under the swatch. Open one `-diff.png` under `test-results/` and check it is only that row. 3. If so, refresh them: `npx playwright test e2e/number-entry.e2e.js --update-snapshots` for that spec, or the failing spec's name for another.
-
-**Runner note 2026-12-18 (`ui-185`):** the Inspector, Split sheet and Fillet fields moved onto the base parts, which moved six `number-entry` pictures too, so the runner refreshed them rather than leave them red: `number-entry-inspector` on chromium-phone, firefox-phone and firefox-tablet, `number-entry-split` on webkit-laptop and webkit-tablet, and `number-entry-fillet` on webkit-phone (this one also clears the second stale baseline filed with this item). It read the firefox-tablet and webkit-laptop ones: they show the Opacity row and the current header and view cube as well as the new field look. If you still run this item, the diffs to expect are now those six files in `git log`; step 1 should come out green apart from any project they did not cover.
-
-**Runner note 2026-12-18 (overnight wrap-up):** nothing is left to refresh. `npm run test:e2e:full` ran all nine projects (7699 passed, 15 failed, 2332 skipped, HEAD `744fefa1`) and none of the failures was in `number-entry`, so every Inspector, Split and Fillet baseline is current. You do not need to run the steps above; answer **Done**.
-
-**Pass if:** The only differences are the new Opacity row and the lines that moved down with it, and a second `npm run test:e2e:full` is green. In Other, name any picture that changed in some other way.
 
 **Answer:** validation
 
@@ -4153,18 +4007,6 @@ Lane a3's `ai-075` agent printed the token into its session transcript on 2026-1
 ## 4. Accounts and settings
 
 Things only your signed-in accounts can do.
-
-#### K0 · Push the home page fix and run its `pages` workflow
-
-`build-039` · 3 min · filed 2026-11-18
-
-**Narrowed 2026-12-18 (warpcad.github.io `build-045`):** the local commits now group all 40 Help pages, and the next app release stops until they are pushed (`scripts/check-home-help.mjs` names 8 pages missing from the remote `main`).
-
-**Steps:** 1. In `~/src/@WarpCad/warpcad.github.io`, review the local commits and `git push origin main` (if the hook refuses, `npm run test:record` first). 2. github.com → warpcad.github.io → Actions → pages → Run workflow, from `main`. 3. When it finishes, open `https://warpcad.com/` and look for **Gears**, **Import** and **Native apps** under the Help links, and no **More** heading.
-
-**Pass if:** Every slug in `https://app.warpcad.com/help/index.json` has an `app.warpcad.com/#/help/<slug>` link on the home page (the runner re-compares it if you type "done" in Other).
-
-**Answer:** action
 
 #### K1 · Is Git LFS overage blocked on the WarpCad organization?
 
@@ -4983,18 +4825,6 @@ date, and asks for the check when it falls due.
 
 **Answer:** validation
 
-#### W9 · Playwright 1.66.0 is out
-
-`testing-059` #3 · Mac · 1 min · filed 2026-12-05 · **waits on:** the 1.66.0 release
-
-**Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad && npm view @playwright/test version`. 2. If it prints 1.66.0 or later, run `/fix-todo testing-059`.
-
-**Pass if:** It prints 1.66.0 or later and the task has been started. If it still prints 1.65.x, choose Skip.
-
-**Answer:** action
-
----
-
 ## 7. At the printer or bench
 
 Needs printed parts, calipers or a real object. Print the files the item names, then answer.
@@ -5216,6 +5046,18 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-27 · W9 · Settled by an agent: `npm view @playwright/test version` prints 1.66.1, so `testing-059` is back in the runner's queue · `testing-059`
+- 2026-12-27 · K0 · Settled by an agent: `warpcad.github.io` has nothing unpushed, its `pages` run of 2026-12-24 passed, and all 58 Help slugs are linked from warpcad.com (to `/docs/` pages since `build-048`) · `build-039`
+- 2026-12-27 · M32 · Settled by the runner's own note of 2026-12-18: the full nine-project run had no `number-entry` failure, so no baseline is left to refresh · `ui-174`
+- 2026-12-27 · M16 · Settled by an agent: `WarpCad_1.36.0_aarch64.dmg` was built on 2026-12-24 and `hdiutil verify` calls it valid. The build log was not seen · `build-034` #5
+- 2026-12-27 · Q84 · Settled by later work: `docs/fillet-chamfer.md`, "Two faces that share an edge", now says the second one is mostly refused (`core-187`), which is the recommended narrowing · `core-017` #1
+- 2026-12-27 · Q74 · Settled by later work: the refusal is in plain words (`core-176`, `core-188`) and scenario 12 step 12 was rewritten (`testing-034`). `core-211` covers one kernel text that is left · `docs-015` #2
+- 2026-12-27 · Q31 · Overtaken by your request of 2026-12-21: since `ui-202` the navigation controls fold with the Library tier at every narrow width, sketch or not · `sketch-001` #4
+- 2026-12-27 · Q109 · Settled by later work: the GPU numbers counted, and the headless draw was filed and closed as `render-009` (the rasteriser is the floor; no code change) · `core-085`
+- 2026-12-27 · Q95 · You decided it on 2026-12-18 in the home page's list (its Q226): keep the release check, no daily rebuild · `build-039`
+- 2026-12-27 · Q209 · You decided it on 2026-12-17: keep the Section button hidden on a phone while sketching. The item was never moved here · `ui-175`
+- 2026-12-27 · Q187 · You decided it on 2026-12-17: wait for the stable 1.66.0 release, no nightly pin. The item was never moved here · `testing-059`
+- 2026-12-27 · Q201 · You decided it on 2026-12-17: keep the hairline gap, no follow-up task. The item was never moved here · `core-111`
 - 2026-12-24 · Q278 · Decided by you: keep saying that no safety factor is applied and asking for theirs; no unsourced minimum is named · `ai-078`
 - 2026-12-24 · Q279 · Decided by you: keep both: a cancelled solve is a result with a reason, and a singular system stops early with its reason · `core-139`
 - 2026-12-24 · Q277 · Decided by you: keep XFOIL off the allow-list; thin-airfoil theory covers a model wing's loads · `docs-051`

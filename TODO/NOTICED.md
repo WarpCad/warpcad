@@ -1,0 +1,30 @@
+# TODO/NOTICED.md — Noticed, not queued
+
+What a task saw on the way and did not fix, kept here so that it is not lost and does not become a task by itself.
+**`/run-todos` never reads this file.** The owner, or `/whats-next`, promotes a line to a task when it earns one.
+The rule for what goes here and what gets a task is in [README.md](README.md#the-filing-bar).
+
+Started 2026-12-27 (owner: "update the roadmap so the list can be finished without runs creating so many new
+issues"). In the two days before, the lanes closed 53 tasks and filed 78.
+
+## How to add a line
+
+One line per thing, newest first, in the table it fits. Say what was seen, the numbers, and where the detail is (the
+closed task's file, a decision record, a spec). No task file, no roadmap row, no id.
+
+## Leftovers and rare cases
+
+| Date | Seen by | What | Detail |
+|---|---|---|---|
+
+## Tests that failed once and passed alone
+
+One row per test and project. Add the date and task to **Seen** each time. On the third landing that sees it, file one
+`testing` task for it and move the row out.
+
+| Test | Project | Seen | What it read |
+|---|---|---|---|
+| `e2e/share-link-heavy.e2e.js`, "Make my own copy → Replace loads the heavy project without freezing the tab" | `firefox-phone` | 2026-12-27 `ui-235` | `shared-view` stayed `incomplete` to the 80 s limit. Parked as [`testing-083`](FIND-testing-083-heavy-share-link-copy-stays-incomplete-on-firefox-phone.md) |
+| `e2e/analysis-panel.e2e.js`, "the bracket as it sits: in two sketches" | `firefox-laptop` | 2026-12-27 `ui-234` | Lighten's 5 minutes read as spent after 141 s. Parked as [`testing-084`](FIND-testing-084-two-axis-lighten-test-runs-out-of-time-under-load.md) |
+
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

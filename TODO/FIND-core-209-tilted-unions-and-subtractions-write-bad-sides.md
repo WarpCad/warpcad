@@ -4,9 +4,9 @@ category: core
 kind: finding
 priority: low
 model: opus
-milestone: none — Findings table, filed 2026-12-27 (found while building core-189)
+milestone: none — Findings table, filed 2026-12-27 (found while building core-189). Parked 2026-12-27 (filing bar): 11 of 900 generated cases; core-190 and core-207 may explain them
 depends: []
-status: open
+status: deferred
 ---
 
 ## Problem
