@@ -128,6 +128,29 @@ A Loft that leans needs the new slice's outline shifted by the same amount as th
 rectangle at Z 0 and another at Z 6 with **Centre X** `3`, add a third at Z `9.5`, also with **Centre X** `3`. A
 3 mm Chamfer on **Top (+Z)** is then accepted.
 
+## A step inside the radius
+
+The radius must also stop short of the first step or floor behind the face: the shoulder round a raised block, the floor
+of a pocket or blind hole, the underside of an overhang. A radius that reaches it is refused, the shape is left alone,
+and the popover says how far in the step is. The number is a limit, not a promise: a narrow face can need a smaller
+radius than that. Where walls also slope or curve, the message is about whichever is nearer the face.
+
+Try it with a small block on top of a cube:
+
+1. Drag a **Cube** into the view and, in the Inspector, set its **Position X** and **Y** to `0`.
+2. Drag in a second **Cube**. Set its **Size** to `12`, `12` and `4`, and its **Position** to `0`, `0` and `42`. It
+   now stands on the first one.
+3. Hold **Shift** and click the first cube (on a touch screen, tick it in the Objects list), then press **∪ Union**.
+4. Click **Fillet**, leave **Face** at **Top (+Z)**, type **5** and press **Fillet**. It is refused:
+
+   > Fillet reaches 5 mm in from the face, but the shape has a step or floor 4 mm in: the radius must be less than 4 mm
+   > here, or pick another face.
+
+5. Change the radius to **3** and press **Fillet**. The top of the small block rounds off.
+
+**Chamfer** says the same, and works the same way. A very small step is the exception: one that changes the outline's
+area by less than 1 % is not caught, and the rim cuts it off or fills it in.
+
 ## Two faces that share an edge
 
 **Top** and **Bottom** never share an edge, so do both, in either order. Two faces that do, such as **Top** and

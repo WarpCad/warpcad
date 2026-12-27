@@ -669,7 +669,120 @@ describe('rim ops name sloped or curved walls in plain words (TODO/core-176)', (
     expect(() => filletRim({ radius: 3, orientation: 'x+' }, twisted)).toThrow(/wider than the cross-section/)
     // A step inside the band, every wall upright.
     const stepped = booleans.union(cube20(), primitives.cuboid({ size: [6, 6, 2], center: [0, 0, 11] }))
-    expect(() => filletRim({ radius: 3 }, stepped)).toThrow(/not prismatic/)
+    expect(() => filletRim({ radius: 3 }, stepped)).toThrow(/has a step or floor 2 mm in/)
+  })
+})
+
+describe('rim ops name a step inside the radius in plain words (TODO/core-188)', () => {
+  const ops = /** @type {const} */ ([['Fillet', filletRim], ['Chamfer', chamferRim]])
+  /** @param {number[]} size @param {number[]} center */
+  const box = (size, center) => primitives.cuboid({ size: /** @type {[number, number, number]} */ (size), center: /** @type {[number, number, number]} */ (center) })
+  /** @param {number} radius @param {number} x @param {number} z @param {number} height */
+  const peg = (radius, x, z, height) => primitives.cylinder({ radius, height, center: [x, 0, z], segments: 32 })
+  const boss = () => booleans.union(cube20(), box([6, 6, 2], [0, 0, 11]))
+  /** @param {typeof filletRim} op @param {{ radius: number, orientation?: string }} options @param {Geom3} solid */
+  const messageOf = (op, options, solid) => {
+    try {
+      op({ segments: 16, ...options }, solid)
+    } catch (error) {
+      return /** @type {Error} */ (error).message
+    }
+    return 'accepted'
+  }
+  /** @param {string} name @param {number} size @param {string} depth @param {string} [what] */
+  const sentence = (name, size, depth, what = 'radius') =>
+    `modify.${name.toLowerCase()}Rim: ${name} reaches ${size} mm in from the face, but the shape has a step or floor ${depth} mm in: ` +
+    `the ${what} must be less than ${depth} mm here, or pick another face.`
+
+  it.each([
+    ['a boss', boss, 2, 3],
+    ['a radius exactly as deep as the step', boss, 2, 2],
+    ['a blind square pocket', () => booleans.subtract(cube20(), box([8, 8, 4], [0, 0, 10])), 2, 3],
+    ['a counterbored through hole', () => booleans.subtract(cube20(), peg(2, 0, 0, 30), peg(5, 0, 10, 4)), 2, 5],
+    ['stacked bosses: the step nearest the face', () => booleans.union(cube20(), box([14, 14, 2], [0, 0, 11]), box([8, 8, 3], [0, 0, 13.5])), 3, 8],
+    ['an L-shaped part', () => booleans.union(box([20, 10, 10], [0, 0, 0]), box([8, 10, 10], [-6, 0, 10])), 10, 12],
+    ['a notch along an edge', () => booleans.subtract(cube20(), box([20, 6, 4], [0, 10, 10])), 2, 3],
+    ['an overhang, seen from above', () => booleans.union(box([8, 8, 10], [0, 0, -5]), box([20, 20, 3], [0, 0, 1.5])), 3, 5],
+    ['a floating piece over a gap', () => booleans.union(box([20, 20, 10], [0, 0, 0]), box([20, 20, 2], [0, 0, 8])), 2, 3],
+    ['a moved part', () => transforms.translate([500, -300, 77.7], boss()), 2, 3],
+    ['a part turned about Z', () => transforms.rotateZ(0.4, boss()), 2, 3],
+    ['a cross hole deeper than the step', () => booleans.subtract(boss(), transforms.rotateY(Math.PI / 2, peg(1, 0, 0, 40))), 2, 12],
+  ])('%s', (_label, make, depth, radius) => {
+    const solid = make()
+    for (const [name, op] of ops) {
+      expect(messageOf(op, { radius }, solid)).toBe(sentence(name, radius, String(depth)))
+      // The limit is real: a radius just under it is not refused for the step.
+      expect(messageOf(op, { radius: depth - 0.01 }, solid)).not.toMatch(/step or floor/)
+    }
+  })
+
+  it.each([
+    ['a boss', boss, 1.99],
+    ['a blind square pocket', () => booleans.subtract(cube20(), box([8, 8, 4], [0, 0, 10])), 1.99],
+    ['a counterbored through hole', () => booleans.subtract(cube20(), peg(2, 0, 0, 30), peg(5, 0, 10, 4)), 1.99],
+    ['stacked bosses', () => booleans.union(cube20(), box([14, 14, 2], [0, 0, 11]), box([8, 8, 3], [0, 0, 13.5])), 2.99],
+  ])('%s: a radius under the step is accepted', (_label, make, radius) => {
+    for (const [, op] of ops) expect(messageOf(op, { radius }, make())).toBe('accepted')
+  })
+
+  it.each(RIM_ORIENTATIONS.map((orientation) => [orientation]))('a step on the %s face', (orientation) => {
+    const axis = 'xyz'.indexOf(orientation[0])
+    const sign = orientation[1] === '+' ? 1 : -1
+    const size = [6, 6, 6]
+    const center = [0, 0, 0]
+    size[axis] = 2
+    center[axis] = sign * 11
+    const solid = booleans.union(cube20(), box(size, center))
+    for (const [name, op] of ops) {
+      expect(messageOf(op, { radius: 3, orientation }, solid)).toBe(sentence(name, 3, '2'))
+      expect(messageOf(op, { radius: 1.99, orientation }, solid)).toBe('accepted')
+    }
+  })
+
+  it('a flare: the limit is on the flare', () => {
+    for (const [name, op] of ops) {
+      expect(messageOf(op, { radius: -3 }, boss())).toBe(sentence(name, 3, '2', 'flare'))
+      expect(messageOf(op, { radius: -1.99 }, boss())).toBe('accepted')
+    }
+  })
+
+  it.each([
+    [1.9996, '1.999'],
+    [0.0199, '0.019'],
+  ])('never rounds the step %s mm in up: says %s', (depth, shown) => {
+    const solid = booleans.union(cube20(), box([6, 6, depth], [0, 0, 10 + depth / 2]))
+    for (const [name, op] of ops) {
+      expect(messageOf(op, { radius: 3 }, solid)).toBe(sentence(name, 3, shown))
+      expect(messageOf(op, { radius: Number(shown) - 0.001 }, solid)).toBe('accepted')
+    }
+  })
+
+  it('names no radius when the step is too close to the face for one', () => {
+    const solid = booleans.union(cube20(), box([6, 6, 0.005], [0, 0, 10.0025]))
+    for (const [name, op] of ops) {
+      expect(messageOf(op, { radius: 1 }, solid)).toBe(
+        `modify.${name.toLowerCase()}Rim: ${name} reaches 1 mm in from the face, but the shape has a step or floor only 0.005 mm in: pick another face.`
+      )
+    }
+  })
+
+  it('a slope nearer the face than the step keeps the sloped sentence', () => {
+    // A round cross hole under the top, above a shoulder 8 mm in.
+    const post = booleans.union(cube20(), box([6, 6, 8], [0, 0, 14]))
+    const holed = booleans.subtract(post, transforms.translate([0, 0, 14], transforms.rotateY(Math.PI / 2, peg(1, 0, 0, 40))))
+    for (const [name, op] of ops) {
+      expect(messageOf(op, { radius: 9 }, holed)).toMatch(new RegExp(`^modify\\.\\w+: ${name} needs walls square to the face`))
+    }
+  })
+
+  it('keeps the measured detail as the cause', () => {
+    try {
+      filletRim({ radius: 3 }, boss())
+    } catch (error) {
+      expect(String(/** @type {Error} */ (error).cause)).toMatch(/400\.000mm² at the cut plane to 36\.000mm²/)
+      return
+    }
+    throw new Error('accepted')
   })
 })
 

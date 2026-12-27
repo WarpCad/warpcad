@@ -4,6 +4,15 @@ import { describe, expect, it } from 'vitest'
 import { plainIdsIn, plainRecordId, userReason } from './userReason.js'
 
 describe('userReason (TODO/ui-129)', () => {
+  it('shows the step sentence without its op prefix (TODO/core-188)', () => {
+    const sentence =
+      'Fillet reaches 3 mm in from the face, but the shape has a step or floor 2 mm in: the radius must be less than 2 mm here, or pick another face.'
+    expect(userReason(`modify.filletRim: ${sentence}`)).toBe(sentence)
+    expect(userReason(`document.append: modify.chamferRim could not be applied — modify.chamferRim: ${sentence.replace('Fillet', 'Chamfer')}`)).toBe(
+      sentence.replace('Fillet', 'Chamfer')
+    )
+  })
+
   it('words a fillet radius past the extent as a limit, not as an op id', () => {
     expect(userReason("modify.filletRim: radius 45mm must be narrower than the solid's 40mm extent along the axis")).toBe(
       'A 45 mm radius is too large for this 40 mm part. Use a radius smaller than 40 mm.',

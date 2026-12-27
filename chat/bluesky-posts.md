@@ -6773,3 +6773,12 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** 555 mm and 71 mm cuts writing four triangles on one side, 0 open edges counted → TODO/done/core-189-needle-face-and-its-reverse-left-on-one-side.md (Shipped and Problem sections), this commit; 20 to 14 of 1,258 pieces, cuts at every whole mm 1 to 629 → test output this session, lane run for TODO/core-189; export bytes unchanged on 10 shapes → bench/watertight-equivalence.mjs output this session; every STL side walked once each way in Chromium, WebKit and Firefox → production build driven by script this session
 **To Add:** none
+
+## [2026-12-27T21:47:50Z] — fix(core): say where a step stops a Fillet or Chamfer
+
+**Post:** Ask WarpCad for a 5 mm Fillet above a 4 mm step and it used to answer with kernel text about prismatic solids. Now it says there is a step or floor 4 mm in, and that the radius must be less than 4 mm. Chamfer does the same. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** old kernel text → red test output this session; new sentence at 5 mm over a 4 mm step, Fillet and Chamfer → production build driven by script this session
+**To Add:** screenshot of the popover

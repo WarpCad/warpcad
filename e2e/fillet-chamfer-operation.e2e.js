@@ -422,6 +422,50 @@ test('a Loft whose top is shifted sideways is refused in plain words instead of 
   expect(body.volumeMm3).toBeCloseTo(1200, 1)
 })
 
+test('a radius that reaches past a step is refused in plain words, and a smaller one works (TODO/core-188)', async ({ page }, info) => {
+  // A 20 mm cube with a 6 x 6 x 2 mm boss on top: the step is 2 mm below the top face.
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    const documentStore = useDocumentStore()
+    const local = { origin: 'local' }
+    documentStore.append({ id: 'cube-1', op: 'primitive.cuboid', name: 'Cube', params: { size: [20, 20, 20], center: [0, 0, 10] } }, local)
+    documentStore.append({ id: 'boss-1', op: 'primitive.cuboid', name: 'Boss', params: { size: [6, 6, 2], center: [0, 0, 21] } }, local)
+    documentStore.append({ id: 'part-1', op: 'boolean.union', name: 'Stepped', target: 'cube-1', operands: ['boss-1'], consumes: ['cube-1', 'boss-1'] }, local)
+    useSelectionStore().select('part-1')
+  })
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  await expect.poll(async () => (await sceneBodies(page))[0].volumeMm3).toBeCloseTo(8072, 1)
+
+  const error = page.getByTestId('fillet-chamfer-error')
+  for (const op of ['fillet', 'chamfer']) {
+    const name = op === 'fillet' ? 'Fillet' : 'Chamfer'
+    await (await opsMember(page, `operation-${op}`)).click()
+    await page.getByTestId('fillet-chamfer-radius').fill('3')
+    await page.getByTestId('fillet-chamfer-commit').click()
+    await expect(error).toHaveText(
+      `${name} reaches 3 mm in from the face, but the shape has a step or floor 2 mm in: ` +
+        'the radius must be less than 2 mm here, or pick another face.',
+    )
+    // Readable: the whole sentence and both buttons on screen, with no sideways scroll.
+    await expect(error).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('fillet-chamfer-commit')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('fillet-chamfer-cancel')).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
+    mkdirSync(SNAPSHOT_DIR, { recursive: true })
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-${op}-step.png`) })
+    await page.getByTestId('fillet-chamfer-cancel').click()
+  }
+  expect((await sceneBodies(page))[0].volumeMm3).toBeCloseTo(8072, 1)
+
+  // The way out the sentence names: less than 2 mm.
+  await (await opsMember(page, 'operation-fillet')).click()
+  await page.getByTestId('fillet-chamfer-radius').fill('1.9')
+  await page.getByTestId('fillet-chamfer-commit').click()
+  await expect(page.getByTestId('fillet-chamfer-popover')).toHaveCount(0)
+  await expect.poll(async () => (await sceneBodies(page))[0].volumeMm3).toBeLessThan(8071)
+})
+
 /**
  * `TODO/ui-053`: dismissing the Fillet popover with Escape left it — and its
  * full-viewport `.ops__popover-backdrop` — mounted, because nothing in

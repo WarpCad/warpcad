@@ -752,16 +752,62 @@ function slopesThroughBand(polygon, cutZ, faceZ) {
 }
 
 /**
- * Whether a sloped or curved surface reaches into the rim band: a wall leaning, curving or
- * twisting away from square to the face (`TODO/core-176`).
+ * How far in from the face the nearest sloped or curved surface reaches into the rim band: a
+ * wall leaning, curving or twisting away from square to the face (`TODO/core-176`).
  *
  * @param {Geom3} solid In the canonical +Z frame.
  * @param {number} cutZ Millimetres.
  * @param {number} faceZ Millimetres.
- * @returns {boolean}
+ * @returns {number} Millimetres from the face, `Infinity` when nothing slopes there.
  */
-function slopesInBand(solid, cutZ, faceZ) {
-  return geometries.geom3.toPolygons(solid).some((polygon) => slopesThroughBand(polygon, cutZ, faceZ))
+function slopeDepth(solid, cutZ, faceZ) {
+  let depth = Infinity
+  for (const polygon of geometries.geom3.toPolygons(solid)) {
+    if (!slopesThroughBand(polygon, cutZ, faceZ)) continue
+    for (const vertex of polygon.vertices) depth = Math.min(depth, Math.max(0, faceZ - vertex[2]))
+  }
+  return depth
+}
+
+/**
+ * How far in from the face the nearest flat surface square to the face lies inside the rim
+ * band: a shoulder, a pocket floor, an overhang (`TODO/core-188`). The face itself does not
+ * count.
+ *
+ * @param {Geom3} solid In the canonical +Z frame.
+ * @param {number} cutZ Millimetres.
+ * @param {number} faceZ Millimetres.
+ * @returns {number} Millimetres from the face, `Infinity` when there is no step there.
+ */
+function stepDepth(solid, cutZ, faceZ) {
+  let depth = Infinity
+  for (const polygon of geometries.geom3.toPolygons(solid)) {
+    if (!(Math.abs(geometries.poly3.plane(polygon)[2]) >= 1 - 1e-6)) continue
+    const z = Math.max(...polygon.vertices.map((vertex) => vertex[2]))
+    if (z >= cutZ - SECTION_EPSILON_MM && z < faceZ - SECTION_EPSILON_MM) depth = Math.min(depth, faceZ - z)
+  }
+  return depth
+}
+
+/**
+ * The sentence for a radius that reaches past a step. It names a limit, not a radius that is
+ * sure to work: the step is out of the way from {@link SECTION_EPSILON_MM} short of it, but a
+ * narrow face may still refuse a smaller radius for its own reason. The depth is rounded
+ * **down**, so the number shown is never above the step. Under 0.01 mm no number is named: a
+ * Fillet below about 0.008 mm is refused on any shape.
+ *
+ * @param {'Fillet' | 'Chamfer'} tool
+ * @param {number} radius Signed.
+ * @param {number} depthMm
+ * @returns {string}
+ */
+function stepSentence(tool, radius, depthMm) {
+  // The 1e-6 keeps 1.9999999999 (a rotated frame's 2) from reading 1.999.
+  const depth = Math.floor(depthMm * 1000 + 1e-6) / 1000
+  const reach = `${tool} reaches ${bandOf(radius)} mm in from the face, but the shape has a step or floor`
+  if (depth < 0.01) return `${reach} only ${depth} mm in: pick another face.`
+  const what = radius < 0 ? 'flare' : 'radius'
+  return `${reach} ${depth} mm in: the ${what} must be less than ${depth} mm here, or pick another face.`
 }
 
 /**
@@ -948,14 +994,20 @@ function sweepRim({ solid, radius, orientation, slices, profile, op }) {
     return fromZ(sweepBand({ canonical, bounds, r, cutZ, slices, profile, op }))
   } catch (error) {
     // Only the words change, and only after the sweep has already failed: what a sloped
-    // wall's cross-section trips over (a changing area, slivers, open outlines) says
-    // nothing a person can act on (`TODO/core-176`).
+    // wall or a step trips over (a changing area, slivers, open outlines) says nothing a
+    // person can act on (`TODO/core-176`, `TODO/core-188`).
     const message = error instanceof Error ? error.message : String(error)
-    if (namesTheRadius(message, r, bounds) || !slopesInBand(canonical, cutZ, faceZ)) throw error
-    const name = op === 'modify.filletRim' ? 'Fillet' : 'Chamfer'
+    if (namesTheRadius(message, r, bounds)) throw error
+    const tool = op === 'modify.filletRim' ? 'Fillet' : 'Chamfer'
     const size = bandOf(r)
+    const slope = slopeDepth(canonical, cutZ, faceZ)
+    // A step explains only a changing or empty section; every later check reads one section.
+    const step = /is not prismatic|cut plane is empty/.test(message) ? stepDepth(canonical, cutZ, faceZ) : Infinity
+    // Whichever is nearer the face is what a smaller radius has to stay short of.
+    if (step < Infinity && step <= slope) throw new Error(`${op}: ${stepSentence(tool, r, step)}`, { cause: error })
+    if (slope === Infinity) throw error
     throw new Error(
-      `${op}: ${name} needs walls square to the face for ${size} mm back from it, but here they slope or curve: ` +
+      `${op}: ${tool} needs walls square to the face for ${size} mm back from it, but here they slope or curve: ` +
         `pick another face, or on a Loft, add a slice with the same outline more than ${size} mm past that end.`,
       { cause: error }
     )

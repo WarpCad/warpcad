@@ -9819,3 +9819,17 @@ Still open: three related faults are filed, and no slicer has been run on any fi
 **Disclosure:** Built with Claude Code.
 **Evidence:** 555 mm and 71 mm cuts writing four triangles on one side, 0 open edges counted → TODO/done/core-189-needle-face-and-its-reverse-left-on-one-side.md (Shipped and Problem sections), this commit; 20 to 14 of 1,258 pieces, cuts at every whole mm 1 to 629 → test output this session, lane run for TODO/core-189; export bytes unchanged on 10 shapes → bench/watertight-equivalence.mjs output this session; every STL side walked once each way in Chromium, WebKit and Firefox → production build driven by script this session; three open faults → TODO/FIND-core-207, 208 and 209
 **To Add:** none
+
+## [2026-12-27T21:47:50Z] — fix(core): say where a step stops a Fillet or Chamfer
+
+**Post:** In WarpCad, a Fillet or Chamfer rounds or bevels the whole rim of a face. If the radius reached past a step, such as the floor of a pocket or the shoulder round a raised block, the refusal was a message about prismatic solids and cross-section areas.
+
+It now says how far in the step is and that the radius must be less than that. The number is read from the solid's own flat faces and rounded down. It is a limit and no promise: a narrow face can still need a smaller radius, which is filed as its own follow-up. Which shapes are refused has not changed.
+
+Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** old message and new sentence → red and green test output this session; depth from flat polygons, rounded down → diff (stepDepth, stepSentence); narrow face follow-up → TODO/FIND-core-211
+**To Add:** screenshot of the popover

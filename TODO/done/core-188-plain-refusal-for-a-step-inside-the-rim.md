@@ -6,8 +6,19 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found while building core-176)
 depends: [core-176]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-27.** Only the words change. When the sweep fails on a changing or empty section and a flat surface
+square to the face lies inside the radius, the message is (`stepSentence`, `src/core/kernel/fillet.js`):
+
+> Fillet reaches 3 mm in from the face, but the shape has a step or floor 2 mm in: the radius must be less than 2 mm
+> here, or pick another face.
+
+The depth is read from the solid's polygons, the nearest one, rounded down to 0.001 mm. A radius 0.001 mm under it is
+accepted unless the face is also too narrow (`core-211`); the depth itself is refused. A flare reads "the flare".
+Under 0.01 mm no number is named. A slope or curve nearer the face than the step keeps the `core-176` sentence. A step
+under 1 % of the area is still built wrong (`core-205`).
 
 ## Problem
 
