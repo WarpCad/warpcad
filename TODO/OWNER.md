@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 221 (numbers between Q16 and Q323, with gaps; 89 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 222 (numbers between Q16 and Q325, with gaps; 89 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 20 + 15 | ~65 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q325 · Keep our own corrected copy of one part of the geometry library (core-177)?
+
+**Question:** Assumed that the fix for wings splitting into open pieces should be a corrected copy, inside WarpCad, of one routine from the geometry library we use (JSCAD, MIT licence, about 300 lines, notice kept), rather than editing the installed library or adding a patching tool. Keep that?
+
+**Background:** The library's tidy-up of flat faces after a cut loses parts of them. The copy is used by Split, Bisect and joints only. When the library is upgraded someone has to check whether it was fixed there, and then the copy can go. Reversible: it is one file. Recorded in `docs/decisions/geometry-kernel.md` and `LICENSING.md`.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Patch the installed library instead:** add `patch-package`, a new dependency, and change every boolean at once.
+- **Explain more**
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q323 · Keep **Use the mesh now** waiting a few seconds for the mesh's own stress (core-175)?
 

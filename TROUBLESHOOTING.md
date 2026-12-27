@@ -1055,3 +1055,23 @@ a faster version of a numeric routine must give the same bits, fuzz it against t
 
 **Steps taken to resolve:** ran the old and new factors on 120,000 shuffled random systems and compared every solve bit
 for bit (1,339 differed before the fix, none after), then reduced a failing one to the six unknowns in `ldl.spec.js`.
+
+### 2026-12-26 — A boolean can spoil a flat face while merging it, before any repair runs
+
+**What happened:** splitting a 64-slice lofted wing across its span left one piece with 10 open edges
+(`core-177`), and Export refused it. A 4.2 × 14 mm strip of the cut face was covered twice, once by a face
+pointing the wrong way, so it added up to nothing (1,088 mm² of 1,147). On screen the face looked whole.
+
+**Why it happened:** `@jscad/modeling` 2.13.0 merges the fragments of each flat face after a boolean
+(`retessellate`), and that sweep loses parts of them: one side of its walk can stop moving, or drop a corner
+that bends the outline by a fraction of a degree. It happens before `makeWatertight` runs, which cannot put
+a lost area back.
+
+**Fix / Prevention:** when a boolean's result is open along a flat face, compare that face's **signed** area
+(each polygon's, with its sign) before and after `retessellate`, on the booleans' `*Geom3Sub` result. A
+screenshot and an unsigned total both mislead. Split and Bisect use the corrected sweep in
+`src/core/kernel/retessellate.js`; the kernel's other booleans still use JSCAD's own.
+
+**Steps taken to resolve:** compared each cut face's area with the true section before and after the merge,
+traced the sweep height by height to the step that lost it, then cut 200 wings before and after.
+

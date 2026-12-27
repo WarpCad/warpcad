@@ -22,6 +22,14 @@ declare module '@jscad/obj-serializer' {
   export default serializer
 }
 
+// JSCAD's booleans before it merges their flat faces (`TODO/core-177`), used by
+// `src/core/kernel/retessellate.js`. Not exported by the package, so it has no types.
+declare module '@jscad/modeling/src/operations/booleans/*' {
+  import type { Geom3 } from '@jscad/modeling/src/geometries/geom3/type'
+  const combine: (first: Geom3, second: Geom3) => Geom3
+  export default combine
+}
+
 // Vite's `?raw` suffix imports a file's text verbatim. Only specs use it: a spec that
 // diffs against V1 source reads that source through Vite, which already resolves it,
 // rather than needing Node's `fs` types (`TODO/core-026`, `colors.spec.js`).

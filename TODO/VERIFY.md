@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-177 — Splitting a 64-slice wing across its span leaves 10 open edges (2026-12-27 01:27 UTC)
+
+The wing split, its exports and Bisect were driven on both the old and new code. On screen the two cut faces look the
+same before and after, so the files are what was checked. Nothing was opened in a slicer.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A 64-slice, 630 mm wing split across Z at 315 mm exports two closed pieces | OK | Production build, Chromium, WebKit and Firefox at 1440x900: both STLs and the 3MF 0 bad sides. Before: Export refused "Sketch 1 B" (10 open edges). |
+| 2 | Bisect at 315 and 555 mm; Split with Pins on a box | OK | Dev server, Chromium. All four wing pieces export; `negative.stl` at 555 has the two-side needle (`core-189`). The box's piece STLs are byte-identical to the old code's. |
+| 3 | The three deep JSCAD imports on a cold dev-server cache, the production build and the MCP server | OK | No reload or late optimisation; evaluation worker 651,889 to 657,252 bytes; an MCP `modify.splitWithJoint` on a box gives parts A and B. |
+
 ### ui-228: the Assistant's sheet over the offline and update strip on a tablet (2026-12-27 00:05)
 
 Driven by script with taps on production builds before and after, in emulated `chromium` and `webkit` at 641 x 1180,

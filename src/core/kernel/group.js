@@ -51,6 +51,7 @@
 import modeling from '@jscad/modeling'
 
 import { assertRecordColor } from './colors.js'
+import { intersect, subtract } from './retessellate.js'
 import { UserFacingError } from '../userError.js'
 
 // `@jscad/modeling@2.x` is CommonJS. A bundler resolves its named exports, but raw
@@ -2058,8 +2059,9 @@ function cutHalfSpaces(geometry, axisIndex, cutMm) {
   }
   const halfSpace = primitives.cuboid({ size: halfSpaceSize, center: halfSpaceCentre })
   return {
-    lower: booleans.subtract(geometry, halfSpace),
-    upper: booleans.intersect(geometry, halfSpace),
+    // Not `booleans`: its merge can spoil the cut face and leave the piece open (`TODO/core-177`).
+    lower: subtract(geometry, halfSpace),
+    upper: intersect(geometry, halfSpace),
   }
 }
 

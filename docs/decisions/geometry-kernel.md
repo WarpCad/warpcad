@@ -355,6 +355,18 @@ each slice and a nut's collar as an outer loop, so no 3D boolean is used and the
   `bench/thread-cut-sweep.mjs` reads 0 for all 80. Not solved: CuraEngine, which welds within 30 µm, still reports
   overlapping faces on some small thread cuts, as it did before (`core-096`).
 
+## JSCAD's coplanar merge, ported and corrected (`core-177`, 2026-12-26)
+
+`@jscad/modeling` 2.13.0 merges the flat fragments a boolean leaves with a sweep
+(`modifiers.retessellate`) that has two faults. On the right-hand side it steps past one corner at each
+height, so three corners within about 2 µm in height stop that side moving. And it takes a side to run
+straight on past a corner that bends by up to about a quarter of a degree. Split and Bisect on a 64-slice
+wing came out with open edges from both. `src/core/kernel/retessellate.js` is a port of the sweep (MIT,
+see `LICENSING.md`) with both corrected, used by Split, Bisect and the joint booleans. The kernel's other
+booleans still use JSCAD's. **On an upgrade, check whether both are fixed upstream: then that file can
+go.** Patching `node_modules` (or `patch-package`) was the other way, not taken because it would add a
+dependency and change every boolean at once.
+
 ## Warped Loft walls (`core-171`, 2026-12-25)
 
 A wall between a lower and an upper edge that run different ways is not flat. The smooth wall is the ruled surface of

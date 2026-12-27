@@ -9457,3 +9457,19 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** raw messages ("geometry is not closed at vertex", "0.00mm wide") -> probe run on the unchanged kernel, this session; new sentence and unchanged accepted shapes -> diff; way out works -> fillet.spec.js and a driven run at 390x844 and 1440x900, this session
 **To Add:** screenshot of the Fillet popover showing the new message on a phone
+
+## [2026-12-27T01:34:18Z] — The cut face that cancelled itself out
+
+**Post:** WarpCad can split a part into pieces that fit a print bed. On a lofted model wing, one half sometimes came out with open edges, and Export refused it.
+
+The cut itself was fine. Afterwards, the geometry library merges the many small fragments of each flat face by sweeping a line across them, and that sweep had two faults. One side of it could stop moving when corners sat within a couple of micrometres of each other in height, and a corner with a very slight bend could be dropped. In one case a 4.2 by 14 mm strip of the face was covered a second time, facing the wrong way, so it added up to nothing. On screen it looked whole.
+
+The routine is now a corrected copy inside WarpCad, used by Split and Bisect. In 200 test cuts of a wing, 26 came out open before and none after. The other boolean operations still use the library's version; that is filed as a follow-up.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #JavaScript
+**Disclosure:** Built with Claude Code.
+**Evidence:** fault and fix in src/core/kernel/retessellate.js; strip area measured this session; 26 of 200 and 0 of 200 from the sweep scripts this session
+**Not checked:** no slicer opened the files; no phone or tablet
+**To Add:** repo URL once public, docs site URL once it exists

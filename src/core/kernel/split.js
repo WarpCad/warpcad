@@ -137,10 +137,9 @@ import {
   ProfileRefusal,
   profileJoint,
 } from './recipes/joint.profiles.js'
-import modeling from '@jscad/modeling'
+// JSCAD's, with the cut face kept whole (`TODO/core-177`).
+import * as booleans from './retessellate.js'
 import { UserFacingError } from '../userError.js'
-
-const { booleans } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('./group.js').Group} Group */

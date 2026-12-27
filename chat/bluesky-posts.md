@@ -6529,3 +6529,13 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** raw messages ("geometry is not closed at vertex", "0.00mm wide") -> probe run on the unchanged kernel, this session; new sentence and unchanged accepted shapes -> diff; way out works -> fillet.spec.js and a driven run at 390x844 and 1440x900, this session
 **To Add:** screenshot of the Fillet popover showing the new message on a phone
+
+## [2026-12-27T01:34:18Z] — A cut wing that stays closed
+
+**Post:** Splitting a lofted wing in WarpCad could leave one half with open edges, so it would not export. The geometry library's tidy-up of the cut face was losing part of it. I ported that routine and fixed two faults. 200 test cuts: 26 open before, none after. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** wing export refused before and accepted after, driven in the app this session; 26 of 200 and 0 of 200 from the sweep scripts this session
+**Not checked:** no slicer opened the files
+**To Add:** repo URL once public, docs site URL once it exists
