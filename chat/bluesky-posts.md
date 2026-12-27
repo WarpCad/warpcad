@@ -6755,3 +6755,12 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** Send 101 px below the sheet's foot at 820 x 600 and 176 px at 844 x 390 before, inside after → scripted drive on the dev host, Chromium; inside on Chromium, Firefox and WebKit → e2e/ai-half-sheet.e2e.js diff and the lane's targeted runs, this commit; 81 px of 3D view at 844 x 390 in Half → same drive, TODO/OWNER.md Q335; no real phone or keyboard tried → TODO/VERIFY.md ui-236
 **To Add:** none
+
+## 2026-12-27T20:50:45Z — Fillet and Chamfer refuse leaning walls (core-187)
+
+**Post:** A 3 mm Chamfer on a Loft whose top was shifted 3 mm sideways came back 21.5 mm wide where it was 23, with no error. WarpCad now refuses it in plain words. Saved projects with such a step no longer open. #CAD #OpenSource Built with Claude Code.
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 21.5 mm vs 23 mm -> measured, TODO/done/core-187 and docs/decisions/geometry-kernel.md; refusal -> e2e/fillet-chamfer-operation.e2e.js, landing run 2026-12-27; 0.05 mm -> src/core/kernel/fillet.js; saved projects -> driven 2026-12-27, TODO/FIND-core-204
+**To Add:** screenshot of the refusal in the popover

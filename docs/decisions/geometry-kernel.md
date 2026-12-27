@@ -132,7 +132,13 @@ edge-case coverage was never characterized"* risk §11 flagged. Measured concret
 filleting the top of a cube-plus-dome with a 3mm radius **silently added ~131mm³**
 (8576mm³ out of an 8445mm³ solid), returning a plausible, wrong solid with no error.
 `fillet.js` now compares the section at the cut plane against the section at the face
-and throws when they diverge by more than 1%. Two further guards came out of the spike:
+and throws when they diverge by more than 1%. Area says nothing about where the walls are: a
+20 x 10 x 6 mm Loft with its top shifted 3 mm sideways took a 3 mm Chamfer and came back 21.5 mm wide where it was 23
+(`TODO/core-187`). So a second check, `assertWallsFollowSweep`, tests points on every sloped polygon in the band: each
+must lie between the section's outline and the rim profile, within 0.05 mm (at most a tenth of the radius, at least
+0.002 mm). Measured: of 500 random Lofts, 308 are still accepted (at most 0.043 mm off) and 31 newly refused (at
+least 0.047 mm off); 250 random upright bodies did not change. It cost 0.3 to 1.2 ms on a 9,053-polygon body whose
+operation takes 4.4 s, and about 200 ms on a contrived 31,228 sloping polygons. Two further guards came out of the spike:
 
 - **`expand({delta: -δ})` on a solid throws**, despite `expand.js`'s own docstring
   promising *"Contract is expand using a negative delta"* — `expandGeom3` unions the

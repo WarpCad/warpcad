@@ -6,8 +6,15 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-26 (found while building core-176)
 depends: [core-176]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-27.** Outlines are compared, not areas: `assertWallsFollowSweep` (`src/core/kernel/fillet.js`)
+refuses with the `core-176` sentence when a sloped wall in the radius is not between the straight-up outline and the
+rim's profile (0.05 mm, at most a tenth of the radius, never under 0.002 mm). The leaning Loft below is refused, not
+rebuilt. It also refuses twisted and bulging walls, outward tapers of 0.1 mm a side, leaning holes, a cross hole or
+round void inside the radius, a cone pocket for Fillet, and a Fillet beside a Chamfer (it added material). Saved
+projects holding such a step no longer open (`core-204`, `OWNER.md` Q336).
 
 ## Problem
 

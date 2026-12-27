@@ -24,9 +24,9 @@
  * this limitation and never checked it, which is precisely the "real edge-case coverage
  * was never characterized" risk `Initial design.md` §11 flagged: on a non-prismatic rim
  * (a domed top, a taper) the loft silently *adds* material instead of removing it and
- * returns a wrong solid with no error. {@link assertPrismaticBand} turns that silent
- * wrong answer into a loud one, per `CLAUDE.md`'s reject-degenerate-input-at-the-
- * boundary convention.
+ * returns a wrong solid with no error. {@link assertPrismaticBand} (areas) and
+ * {@link assertWallsFollowSweep} (where the walls are) turn that silent wrong answer into
+ * a loud one, per `CLAUDE.md`'s reject-degenerate-input-at-the-boundary convention.
  *
  * @module core/kernel/fillet
  */
@@ -731,9 +731,29 @@ function sidesInBaseOrder(base, contours, op) {
 const UPRIGHT_NZ = 1e-6
 
 /**
+ * Whether a polygon is part of a sloped or curved surface reaching into the rim band. A flat
+ * floor or shoulder is a step, not a slope, and does not count.
+ *
+ * @param {import('@jscad/modeling').geometries.poly3.Poly3} polygon In the canonical +Z frame.
+ * @param {number} cutZ Millimetres.
+ * @param {number} faceZ Millimetres.
+ * @returns {boolean}
+ */
+function slopesThroughBand(polygon, cutZ, faceZ) {
+  let low = Infinity
+  let high = -Infinity
+  for (const vertex of polygon.vertices) {
+    low = Math.min(low, vertex[2])
+    high = Math.max(high, vertex[2])
+  }
+  if (high <= cutZ + SECTION_EPSILON_MM || low >= faceZ - SECTION_EPSILON_MM) return false
+  const tilt = Math.abs(geometries.poly3.plane(polygon)[2])
+  return tilt > UPRIGHT_NZ && tilt < 1 - 1e-6
+}
+
+/**
  * Whether a sloped or curved surface reaches into the rim band: a wall leaning, curving or
- * twisting away from square to the face (`TODO/core-176`). A flat floor or shoulder is a
- * step, not a slope, and does not count.
+ * twisting away from square to the face (`TODO/core-176`).
  *
  * @param {Geom3} solid In the canonical +Z frame.
  * @param {number} cutZ Millimetres.
@@ -741,12 +761,149 @@ const UPRIGHT_NZ = 1e-6
  * @returns {boolean}
  */
 function slopesInBand(solid, cutZ, faceZ) {
-  return geometries.geom3.toPolygons(solid).some((polygon) => {
-    const zs = polygon.vertices.map((vertex) => vertex[2])
-    if (Math.max(...zs) <= cutZ + SECTION_EPSILON_MM || Math.min(...zs) >= faceZ - SECTION_EPSILON_MM) return false
-    const tilt = Math.abs(geometries.poly3.plane(polygon)[2])
-    return tilt > UPRIGHT_NZ && tilt < 1 - 1e-6
+  return geometries.geom3.toPolygons(solid).some((polygon) => slopesThroughBand(polygon, cutZ, faceZ))
+}
+
+/**
+ * How far a wall may be from where the sweep puts it: the Normal design resolution's own
+ * 0.05 mm, which is how far a curved wall already is from its true shape, and what
+ * {@link assertPrismaticBand}'s 1 % comes to on a 20 mm block. The error is the wall's lean
+ * across the band, millimetre for millimetre, so on a small rim it is also held to a tenth
+ * of the radius. The floor keeps clear of the section's own error (at most
+ * {@link SECTION_EPSILON_MM} each for the slab and the snap).
+ */
+const WALL_TOLERANCE_MM = 0.05
+const WALL_TOLERANCE_SHARE = 0.1
+const WALL_TOLERANCE_FLOOR_MM = 2 * SECTION_EPSILON_MM
+
+/** Points tested along each edge of a sloped polygon, and again half-way to its middle, so a wall is seen between its corners. */
+const WALL_SAMPLES_PER_EDGE = 4
+
+/**
+ * The part of a convex polygon at or above a height.
+ *
+ * @param {number[][]} vertices
+ * @param {number} z Millimetres.
+ * @returns {number[][]}
+ */
+function clipAbove(vertices, z) {
+  return vertices.flatMap((a, index) => {
+    const b = vertices[(index + 1) % vertices.length]
+    const kept = a[2] >= z ? [a] : []
+    if (a[2] >= z === b[2] >= z) return kept
+    const t = (z - a[2]) / (b[2] - a[2])
+    return [...kept, [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), z]]
   })
+}
+
+/**
+ * Reject sloped walls the sweep would build in the wrong place (`TODO/core-187`).
+ *
+ * The sweep replaces everything in the band by the section at the cut plane, inset along the
+ * profile. {@link assertPrismaticBand} compares two areas, which says nothing about a wall
+ * that leans sideways, or that bulges between two equal sections. So this looks at the walls
+ * themselves. At each height a wall may be anywhere **between the straight-up outline and the
+ * profile**:
+ *
+ * - outside the outline, the sweep cuts away material nobody asked it to (a leaning block
+ *   comes back narrower);
+ * - further in than the profile, it adds material (a cross hole is filled in);
+ * - in between, the wall is cut off by the rim anyway. That is a gentle inward taper, and
+ *   the face next to one already chamfered.
+ *
+ * A flare is the mirror image. Upright walls need no test: one that is off the outline is
+ * joined to it by a slope, tested here, or by a flat step, which is not this check's concern.
+ *
+ * @param {object} args
+ * @param {Geom3} args.solid In the canonical +Z frame.
+ * @param {Vec2[][]} args.contours The section at the cut plane, material on the left of every side.
+ * @param {Array<{ inset: number, rise: number }>} args.steps The profile as lofted, cut plane first.
+ * @param {number} args.cutZ Millimetres.
+ * @param {number} args.faceZ Millimetres.
+ * @param {number} args.r Signed radius.
+ * @param {string} args.op
+ * @returns {void}
+ */
+function assertWallsFollowSweep({ solid, contours, steps, cutZ, faceZ, r, op }) {
+  const sloped = geometries.geom3.toPolygons(solid).filter((polygon) => slopesThroughBand(polygon, cutZ, faceZ))
+  if (sloped.length === 0) return
+
+  const tolerance = Math.max(WALL_TOLERANCE_FLOOR_MM, Math.min(WALL_TOLERANCE_MM, bandOf(r) * WALL_TOLERANCE_SHARE))
+  const sides = contours.flatMap((ring) => ring.map((from, index) => [...from, ...ring[(index + 1) % ring.length]]))
+
+  /** @param {number} rise @returns {number} The profile's inset there, unsigned. */
+  const insetAt = (rise) => {
+    let index = 1
+    while (index < steps.length - 1 && steps[index].rise < rise) index += 1
+    const [below, above] = [steps[index - 1], steps[index]]
+    const share = Math.max(0, Math.min(1, (rise - below.rise) / (above.rise - below.rise)))
+    return Math.abs(below.inset + share * (above.inset - below.inset))
+  }
+
+  /** @param {number[]} side @param {number} x @param {number} y */
+  const squaredDistance = (side, x, y) => {
+    const dx = side[2] - side[0]
+    const dy = side[3] - side[1]
+    const lengthSquared = dx * dx + dy * dy
+    const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((x - side[0]) * dx + (y - side[1]) * dy) / lengthSquared))
+    return (x - side[0] - t * dx) ** 2 + (y - side[1] - t * dy) ** 2
+  }
+  /** @param {number} x @param {number} y @returns {boolean} Whether the outline has material there. */
+  const isInside = (x, y) => {
+    let inside = false
+    for (const side of sides) {
+      if (side[1] > y !== side[3] > y && x < ((side[2] - side[0]) * (y - side[1])) / (side[3] - side[1]) + side[0]) inside = !inside
+    }
+    return inside
+  }
+
+  // Neighbouring points are mostly nearest the same side, so the last one goes first.
+  let nearestSide = sides[0]
+  /** @param {number} x @param {number} y @param {number} z */
+  const isBuiltInPlace = (x, y, z) => {
+    let nearest = squaredDistance(nearestSide, x, y)
+    if (nearest <= tolerance * tolerance) return true
+    const allowed = (insetAt(z - cutZ) + tolerance) ** 2
+    const rightSide = isInside(x, y) === r > 0
+    if (rightSide && nearest <= allowed) return true
+    for (const side of sides) {
+      const distance = squaredDistance(side, x, y)
+      if (distance < nearest) {
+        nearest = distance
+        nearestSide = side
+      }
+    }
+    return nearest <= (rightSide ? allowed : tolerance * tolerance)
+  }
+
+  /** @param {number} x @param {number} y @param {number} z */
+  const check = (x, y, z) => {
+    if (isBuiltInPlace(x, y, z)) return
+    throw new Error(
+      `${op}: a wall ${(z - cutZ).toFixed(3)}mm above the cut plane is not where a sweep of the cross-section there ` +
+        `would put it (tolerance ${tolerance.toFixed(3)}mm), so the result would be the wrong shape`
+    )
+  }
+
+  for (const { vertices } of sloped) {
+    // Only the part in the band counts. Its middle is tested as well as its edges: beside a
+    // corner the edges of a long wall run close to the outline while the rest of it does not.
+    const points = clipAbove(vertices, cutZ)
+    const middle = [0, 1, 2].map((axis) => points.reduce((sum, point) => sum + point[axis], 0) / points.length)
+    check(middle[0], middle[1], middle[2])
+    for (let index = 0; index < points.length; index += 1) {
+      const a = points[index]
+      const b = points[(index + 1) % points.length]
+      for (let sample = 0; sample < WALL_SAMPLES_PER_EDGE; sample += 1) {
+        const t = sample / WALL_SAMPLES_PER_EDGE
+        const x = a[0] + t * (b[0] - a[0])
+        const y = a[1] + t * (b[1] - a[1])
+        const z = a[2] + t * (b[2] - a[2])
+        check(x, y, z)
+        check((x + middle[0]) / 2, (y + middle[1]) / 2, (z + middle[2]) / 2)
+      }
+    }
+  }
 }
 
 /**
@@ -861,6 +1018,8 @@ function sweepBand({ canonical, bounds, r, cutZ, slices, profile, op }) {
     r,
     op
   )
+  // Last, so a radius that is too large for the face is still reported as that.
+  assertWallsFollowSweep({ solid: canonical, contours, steps, cutZ, faceZ, r, op })
 
   const sidesOf = sidesInBaseOrder(base, contours, op)
   const loft = extrusions.extrudeFromSlices(

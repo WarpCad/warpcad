@@ -672,3 +672,111 @@ describe('rim ops name sloped or curved walls in plain words (TODO/core-176)', (
     expect(() => filletRim({ radius: 3 }, stepped)).toThrow(/not prismatic/)
   })
 })
+
+describe('rim ops refuse walls the sweep would build in the wrong place (TODO/core-187)', () => {
+  /** @typedef {[number, number][]} Ring */
+  /** @param {number} width @param {number} height @param {number} [x] @returns {Ring} */
+  const block = (width, height, x = 0) => [
+    [x - width / 2, -height / 2],
+    [x + width / 2, -height / 2],
+    [x + width / 2, height / 2],
+    [x - width / 2, height / 2],
+  ]
+  /** @param {Ring[]} rings @param {number[]} heights */
+  const loft = (rings, heights) => buildLoft(loftRings(rings.map((pointsMm, index) => ({ zMm: heights[index], pointsMm })), 0))
+  /** A 20 x 10 mm block, 6 mm tall, its top shifted in X. @param {number} shift */
+  const leaning = (shift) => loft([block(20, 10), block(20, 10, shift)], [0, 6])
+  const ops = /** @type {const} */ ([['Fillet', filletRim], ['Chamfer', chamferRim]])
+  /** @param {typeof filletRim} op @param {{ radius: number, orientation?: string }} options @param {Geom3} solid */
+  const messageOf = (op, options, solid) => {
+    try {
+      op({ segments: 16, ...options }, solid)
+    } catch (error) {
+      return /** @type {Error} */ (error).message
+    }
+    return 'accepted'
+  }
+  /** @param {string} name @param {number} size */
+  const sentence = (name, size) =>
+    `modify.${name.toLowerCase()}Rim: ${name} needs walls square to the face for ${size} mm back from it, but here they slope or curve: ` +
+    `pick another face, or on a Loft, add a slice with the same outline more than ${size} mm past that end.`
+
+  it.each([
+    ['top shifted 3 mm, 3 mm', () => leaning(3), 3, 'z+'],
+    ['the same, bottom', () => leaning(3), 3, 'z-'],
+    ['the same, 0.2 mm', () => leaning(3), 0.2, 'z+'],
+    ['the same, flared', () => leaning(3), -2, 'z+'],
+    ['the same, far from the origin', () => transforms.translate([1e4, 1e4, 0], leaning(3)), 3, 'z+'],
+    ['the same, on its side', () => transforms.rotateY(Math.PI / 2, leaning(3)), 3, 'x+'],
+    ['a 1 mm part, a quarter of the radius out', () => loft([block(1, 1), block(1, 1, 0.1)], [0, 0.4]), 0.2, 'z+'],
+    ['20 x 10 turning into 10 x 20', () => loft([block(20, 10), block(20, 10), block(10, 20)], [0, 3, 6]), 3, 'z+'],
+    ['a bulge between two equal sections', () => loft([block(20, 10), block(20, 10), block(21, 11), block(20, 10)], [0, 5, 6.5, 8]), 3, 'z+'],
+    ['a large block widening 0.1 mm a side', () => loft([block(199.8, 199.8), block(200.2, 200.2)], [0, 6]), 3, 'z+'],
+    [
+      'a cross hole that would be filled in',
+      () => booleans.subtract(primitives.cuboid({ size: [40, 40, 20] }), transforms.translate([0, 0, 7], transforms.rotateY(Math.PI / 2, primitives.cylinder({ radius: 1, height: 60, segments: 24 })))),
+      5,
+      'z+',
+    ],
+  ])('refuses %s', (_label, build, radius, orientation) => {
+    const solid = build()
+    for (const [name, op] of ops) {
+      expect(messageOf(op, { radius, orientation }, solid)).toBe(sentence(name, Math.abs(radius)))
+    }
+  })
+
+  it('refuses a Fillet that would put material back on a wall already cut further in', () => {
+    // A pinch between equal sections: the Chamfer passes inside it, the Fillet would fill it in.
+    const pinched = loft([block(20, 10), block(20, 10), block(19, 9), block(20, 10)], [0, 5, 6.5, 8])
+    expect(messageOf(filletRim, { radius: 3 }, pinched)).toBe(sentence('Fillet', 3))
+    const chamfered = chamferRim({ radius: 3 }, pinched)
+    expect(measurements.measureVolume(booleans.subtract(chamfered, pinched))).toBeCloseTo(0, 3)
+  })
+
+  it('allows a wall 0.05 mm out of place, and a tenth of the radius on a small rim', () => {
+    // Over a 3 mm band of a 6 mm block, half the shift.
+    for (const [, op] of ops) {
+      expect(messageOf(op, { radius: 3 }, leaning(0.09))).toBe('accepted')
+      expect(messageOf(op, { radius: 3 }, leaning(0.11))).not.toBe('accepted')
+      // Over a 0.2 mm band of a 0.4 mm part, the limit is 0.02 mm.
+      expect(messageOf(op, { radius: 0.2 }, loft([block(1, 1), block(1, 1, 0.03)], [0, 0.4]))).toBe('accepted')
+      expect(messageOf(op, { radius: 0.2 }, loft([block(1, 1), block(1, 1, 0.05)], [0, 0.4]))).not.toBe('accepted')
+    }
+  })
+
+  it('still builds a block that narrows gently towards the face', () => {
+    const tapered = loft([block(200.9, 200.9), block(199.1, 199.1)], [0, 6])
+    for (const [, op] of ops) expect(messageOf(op, { radius: 3 }, tapered)).toBe('accepted')
+  })
+
+  it('still chamfers a face next to one already chamfered', () => {
+    const cube = primitives.cuboid({ size: [100, 100, 100] })
+    const both = chamferRim({ radius: 0.5, orientation: 'x+' }, chamferRim({ radius: 0.5, orientation: 'z+' }, cube))
+    // Exact: each chamfer is the cube cut by 45 degree planes, so the order cannot matter.
+    const other = chamferRim({ radius: 0.5, orientation: 'z+' }, chamferRim({ radius: 0.5, orientation: 'x+' }, cube))
+    expect(measurements.measureVolume(both)).toBeCloseTo(measurements.measureVolume(other), 3)
+    measurements.measureBoundingBox(both).flat().forEach((value, index) => expect(value).toBeCloseTo(index < 3 ? -50 : 50, 9))
+  })
+
+  it('refuses a Fillet that would round over the chamfer on the next face, adding material to it', () => {
+    // Only the middle of the sloped wall is in the wrong place, never its edges.
+    const chamfered = chamferRim({ radius: 0.5, orientation: 'z+' }, primitives.cuboid({ size: [100, 100, 100] }))
+    expect(messageOf(filletRim, { radius: 0.5, orientation: 'x+' }, chamfered)).toBe(sentence('Fillet', 0.5))
+  })
+
+  it('the way out works on a leaning Loft: a slice with the shifted outline past that end', () => {
+    const above = loft([block(20, 10), block(20, 10, 3), block(20, 10, 3)], [0, 6, 9.5])
+    const below = loft([block(20, 10), block(20, 10), block(20, 10, 3)], [-3.5, 0, 6])
+    for (const [, op] of ops) {
+      expect(messageOf(op, { radius: 3, orientation: 'z+' }, above)).toBe('accepted')
+      expect(messageOf(op, { radius: 3, orientation: 'z-' }, below)).toBe('accepted')
+    }
+    const top = geometries.geom3
+      .toPolygons(chamferRim({ radius: 3 }, above))
+      .flatMap(({ vertices }) => vertices)
+      .filter((vertex) => vertex[2] > 9.499)
+      .map((vertex) => vertex[0])
+    expect(Math.min(...top)).toBeCloseTo(-4, 3)
+    expect(Math.max(...top)).toBeCloseTo(10, 3)
+  })
+})

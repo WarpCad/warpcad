@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 232 (numbers between Q16 and Q335, with gaps; 93 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 233 (numbers between Q16 and Q336, with gaps; 94 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 22 + 15 | ~65 + 54 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,30 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q336 · Before the next release: keep the good steps when Open meets a now-refused Fillet or Chamfer (core-187)?
+
+**Question:** Answer this before the next release. `core-187` makes some projects saved by the current release stop
+opening. Ship it as is, or first make Open and restore keep the good steps and mark the failing one broken?
+
+**Background:** A Fillet or Chamfer is now refused on a wall that leans, twists, bulges or widens towards the face, on a
+leaning hole, cross hole or round hollow inside the radius, on a cone pocket (Fillet), and for a Fillet beside a
+Chamfer. These used to build, wrongly. A saved project holding one is refused whole: **Open** says `Couldn't open
+<name>: Step 2 (Chamfer Loft) can't be built: …` and leaves the screen alone. A last session starts **empty** with
+`Couldn't restore your last session (…) — the unreadable copy was kept`; nothing in the app can read that copy. On a
+phone both show only a red dot until File is opened. The file on disk is not changed, but getting the project back
+means editing it by hand. Driven 2026-12-27.
+
+**Options:**
+- **Fix Open first (Recommended):** run `core-204` before releasing. An M-to-L task.
+- **Ship as is:** say so in the release notes. No work.
+- **Explain more**
+
+**If deferred:** hold the release until it is answered.
+
+**Answer:** question
+
+---
 
 #### Q334 · Keep the cursor in a load field that is out of sight when its form opens (ui-234)?
 

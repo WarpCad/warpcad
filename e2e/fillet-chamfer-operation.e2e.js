@@ -308,11 +308,11 @@ test('a radius the kernel rejects (>= the solid\'s own extent) surfaces visibly 
 })
 
 /**
- * Add a Loft of rectangles about the origin through the document, and select it.
+ * Add a Loft of rectangles through the document, and select it.
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} id
- * @param {[number, number, number][]} slices `[zMm, widthMm, depthMm]`, bottom first.
+ * @param {[number, number, number, number?][]} slices `[zMm, widthMm, depthMm, centreXMm]`, bottom first.
  */
 async function addAndSelectLoft(page, id, slices) {
   await page.evaluate(
@@ -320,10 +320,10 @@ async function addAndSelectLoft(page, id, slices) {
       const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
       const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
       const params = {
-        slices: slices.map(([zMm, w, d], index) => ({
+        slices: slices.map(([zMm, w, d, x = 0], index) => ({
           id: `s${index}`,
           zMm,
-          profiles: [{ id: `p${index}`, kind: 'polyline', role: 'solid', closed: true, pointsMm: [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]] }],
+          profiles: [{ id: `p${index}`, kind: 'polyline', role: 'solid', closed: true, pointsMm: [[x - w / 2, -d / 2], [x + w / 2, -d / 2], [x + w / 2, d / 2], [x - w / 2, d / 2]] }],
         })),
         extrusion: { method: 'loft', resolution: 0 },
       }
@@ -398,6 +398,28 @@ test('the popover stays on-screen and reachable at every reference viewport — 
     const controlBox = await page.getByTestId(testid).boundingBox()
     expect(controlBox).not.toBeNull()
   }
+})
+
+test('a Loft whose top is shifted sideways is refused in plain words instead of built narrower (TODO/core-187)', async ({ page }) => {
+  // 20 x 10 mm top and bottom, the top 3 mm along X: both sections have the same area.
+  await addAndSelectLoft(page, 'loft-1', [[0, 20, 10], [6, 20, 10, 3]])
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  await expect.poll(async () => (await sceneBodies(page))[0].volumeMm3).toBeCloseTo(1200, 1)
+
+  for (const op of ['fillet', 'chamfer']) {
+    const name = op === 'fillet' ? 'Fillet' : 'Chamfer'
+    await (await opsMember(page, `operation-${op}`)).click()
+    await page.getByTestId('fillet-chamfer-radius').fill('3')
+    await page.getByTestId('fillet-chamfer-commit').click()
+    await expect(page.getByTestId('fillet-chamfer-error')).toHaveText(
+      `${name} needs walls square to the face for 3 mm back from it, but here they slope or curve: ` +
+        'pick another face, or on a Loft, add a slice with the same outline more than 3 mm past that end.',
+    )
+    await page.getByTestId('fillet-chamfer-cancel').click()
+  }
+  const [body] = await sceneBodies(page)
+  expect(body.op).toBe('primitive.sketch')
+  expect(body.volumeMm3).toBeCloseTo(1200, 1)
 })
 
 /**

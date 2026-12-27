@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-187 — Fillet and Chamfer refuse walls the sweep would build wrongly (2026-12-27)
+
+Scenario 9 was re-driven. This records the upgrade path for saved projects, driven by building the earlier code and then
+the new one on the same origin.
+
+| Check | Status | Notes |
+|---|---|---|
+| A project from the earlier build with a now-refused Chamfer: File ▾ → Open and reload, phone and laptop | Owner | Refused as the question describes; the file is unchanged. OWNER.md Q336. |
+| On a phone the refusal shows only as a red dot until File is opened | Moved | `core-204`. |
+
 ### ui-236 — The Assistant's sheet in a short window (2026-12-27 19:44 UTC)
 
 Scripted drives on Chromium, WebKit and Firefox at short sizes from 481 to 1099 px wide, with the keyboard only

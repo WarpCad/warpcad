@@ -63,10 +63,10 @@ right one, both with the top face chosen and a radius of 4:
 
 ![Two cubes seen from above, the left with a rounded top rim and the right with a bevelled one](./screenshots/fillet-vs-chamfer.png)
 
-Both faces are now rounded or bevelled independently on the same cube — Fillet
-and Chamfer can be used more than once on the same shape, on different faces,
-and each use builds on the last rather than starting over from the original
-sharp shape.
+Both faces are now rounded or bevelled independently on the same cube. Fillet
+and Chamfer can be used more than once on the same shape, and each use builds on
+the last rather than starting over from the original sharp shape. Faces that
+[share an edge](#two-faces-that-share-an-edge) are mostly refused the second time.
 
 ## The popover's fields
 
@@ -94,7 +94,16 @@ A radius of 45 on a 40 mm cube is refused like this, and the cube is left as it 
 
 Fillet and Chamfer need the walls next to the face to stand square to it, for at least as far back as the radius.
 Where they lean, curve or twist there (most Lofts, a cone, a sphere), the operation is refused and the shape is left
-alone. For a radius of 2 the popover reads:
+alone. That covers:
+
+- a wall that leans, twists or bulges, even where both ends are the same size, such as a Loft whose top is shifted
+  sideways;
+- a wall that widens towards the face by 0.1 mm or more;
+- a leaning hole, a cross hole or a round hollow that reaches within the radius of the face;
+- for Fillet only, a countersink or cone-shaped pocket in the face. Chamfer takes a small one.
+
+A wall that is out by no more than 0.05 mm (less for a radius under 0.5 mm) is still accepted, and so is a block that
+narrows very slightly towards the face. For a radius of 2 the popover reads:
 
 > Fillet needs walls square to the face for 2 mm back from it, but here they slope or curve: pick another face, or on
 > a Loft, add a slice with the same outline more than 2 mm past that end.
@@ -114,6 +123,31 @@ on its sides. **On a Loft,** give the end you want to round a short straight par
 
 The same works at the bottom, with the new slice below the lowest one. A radius can still be too large for the
 narrow part of the outline; then the message says so instead.
+
+A Loft that leans needs the new slice's outline shifted by the same amount as the end it extends. With a 20 × 10 mm
+rectangle at Z 0 and another at Z 6 with **Centre X** `3`, add a third at Z `9.5`, also with **Centre X** `3`. A
+3 mm Chamfer on **Top (+Z)** is then accepted.
+
+## Two faces that share an edge
+
+**Top** and **Bottom** never share an edge, so do both, in either order. Two faces that do, such as **Top** and
+**Right**, are mostly refused the second time, because the first one left a slope along the shared edge. The exception
+is a small **Chamfer** on both, with a radius under 1 % of the part's size. A **Fillet** beside a Chamfer is refused
+in either order. Try it:
+
+1. Drag a **Cube** into the view and set its size to 100 × 100 × 100 in the Inspector.
+2. Click **Chamfer**, leave **Face** at **Top (+Z)**, type **0.5** and press **Chamfer**.
+3. Click **Fillet**, choose **Right (+X)**, type **0.5** and press **Fillet**. It is refused. Press **Cancel**.
+4. Click **Chamfer**, choose **Right (+X)**, type **0.5** and press **Chamfer**. Both faces are now bevelled.
+
+To round every edge along one direction of a Cube instead, use its
+[Corner radius](selection-and-inspector.md#what-it-shows).
+
+## Older projects
+
+A project saved by an earlier version may hold a Fillet or Chamfer that is now refused, because it was building the
+wrong shape. Such a project does not open: **Open** names the step, and leaves what you have on screen. If it was your
+last session, WarpCad starts empty and says **Couldn't restore your last session**. The file on disk is not changed.
 
 ## What happens to the shape's size, in the Inspector
 

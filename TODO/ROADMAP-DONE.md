@@ -1314,6 +1314,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-233` | On a short phone the Assistant's message box and **Send** stay on screen: the composer is held at the sheet's foot and what is above it scrolls; at 320 x 568 Half is 304 px and Tall fills the window under the header. [`done/ui-233`](done/ui-233-assistant-half-sheet-pushes-the-message-box-off-a-320-phone.md) | Finding | — | 25 |
 | ✅ `testing-080` | In a Section view a cut face is drawn over a surface in the same plane (a part standing on another showed it through about half of its floor); the two checking-fit Section stills match again. [`done/testing-080`](done/testing-080-checking-fit-section-still-differs.md) | Finding | — | none |
 | ✅ `ui-236` | From 481 to 1099 px in a window under 700 px tall, the Assistant's message box and **Send** stay inside the sheet: the composer is held at its foot, Half is at least 256 px and Tall 320 px. Filed `ui-240`. [`done/ui-236`](done/ui-236-assistant-half-sheet-is-shorter-than-its-contents-in-a-short-window.md) | S |
+| ✅ `core-187` | A Fillet or Chamfer on leaning, twisted or bulging walls is refused in plain words instead of building the wrong shape. Saved projects with such a step no longer open. Filed `core-204` to `core-206`. [`done/core-187`](done/core-187-rim-on-oblique-walls-builds-a-wrong-solid.md) | Finding | `core-176` ✅ | 9 |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2173,5 +2174,6 @@ convention going forward.
 | `ui-234` | 2026-12-27 18:26 | about 1h01m from the preflight at 17:25 UTC to this row, most of it queued behind other lanes for the test slot; the landing run not yet run. Sonnet built, drove and tested it. |
 | `perf-017` | 2026-12-27 19:05 | about 2h40m from the start at 16:23 UTC to this row, much of it queued behind other lanes for the build slot, the test slot and the landing turn. Opus built the change and its specs; Sonnet timed it in the app, documented and landed it. |
 | `ui-236` | 2026-12-27 19:44 | about 44m from the preflight at 19:00 UTC to this row, most of it queued behind other lanes for the test slot. Landed after a second run (a race in the `io-054` lock test failed the first): unit 15984/0, e2e 1867/0 on chromium-tablet + webkit-laptop, dev 151/0. Sonnet measured, built, drove and tested it. |
+| `core-187` | 2026-12-27 20:35 | from about 19:33 UTC (the Sonnet half) to this row, much of it queued behind `ui-236` for the landing turn; the Opus half that wrote the code and tests is not timed here. Sonnet drove, documented and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
