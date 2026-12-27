@@ -6,8 +6,19 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-26 (found while building core-171)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-27).** A Loft of mirrored outlines (Twist negated) is now the mirror image of the original,
+left to right or top to bottom. The bottom outline's start is chosen from the ends of its farthest +X and -X sides, the
+one whose walls carry the outline sideways least. "Mirrored" here means outlines drawn mirrored: the app's Mirror
+reflects the finished body and was always exact. Saved Lofts between irregular outlines change shape
+(`TODO/OWNER.md` Q326). Not closed by this: a Loft still depends on which way both outlines face (`core-191`),
+symmetric pairs can lean (`core-192`), and three slices differ by at most 0.0094 % of volume. Details:
+`docs/decisions/geometry-kernel.md`, "Where the bottom outline starts".
+
+The landing also gave `splitWing.spec.js` (`core-177`) a 30 s limit. Its cases take up to 2 s alone and went past the default
+5 s in two full runs beside other lanes, a different case each time; the Loft matching itself takes the same time as before.
 
 ## Problem
 

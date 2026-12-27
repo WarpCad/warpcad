@@ -105,7 +105,8 @@ async function expectClosed(solid) {
 const wing64 = wing(64, 630)
 const wingMm3 = volumeOf(wing64)
 
-describe('a 64-slice wing cut across its span (TODO/core-177)', () => {
+// Up to 2 s a case alone, and past the default 5 s in a full run beside other lanes.
+describe('a 64-slice wing cut across its span (TODO/core-177)', { timeout: 30_000 }, () => {
   it('Split at half span leaves two closed pieces that add up to the wing', async () => {
     const { A, B } = splitWithJoint(wing64, { axis: 'z', offsetMm: 315, joint: 'none' }).parts
     await expectClosed(A)

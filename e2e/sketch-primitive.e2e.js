@@ -486,6 +486,57 @@ test('Loft turns by the Twist typed instead of slipping to the next corner: 64.6
   }
 })
 
+// The L's long arm points down the left or, drawn mirrored, down the right. Before, the two came out
+// as different solids: 450 mm³ with the arm on the left, pinched in the middle.
+for (const [side, mirror] of /** @type {[string, number][]} */ ([['as drawn', 1], ['mirrored', -1]])) {
+  test(`Loft from an L to a rectangle makes the same 703 mm³ ${side} (TODO/core-178)`, async ({ page }, info) => {
+    await openNewSketch(page)
+    // Six clicks and one back on the first, drawn large so that no point snaps to another; then
+    // each point's X and Y typed.
+    await armLine(page)
+    const clicks = [[-25, -30], [25, -30], [25, -15], [-10, -15], [-10, 30], [-25, 30]].map(([x, y]) => [mirror * x, y])
+    await clickPoints(page, [...clicks, clicks[0]])
+    await expect(page.locator('[data-testid^="sketch-profile-"][data-closed="true"]')).toHaveCount(1)
+    await page.getByTestId('sketch-tool-select').click()
+    const { cx, cy, pxPerMm } = await sketchScreen(page)
+    await page.mouse.click(cx, cy + 30 * pxPerMm)
+    await expect(page.getByTestId('sketch-vertex-handles')).toHaveAttribute('data-vertex-count', '6')
+    // 15 × 20 mm with arms 4 mm wide.
+    const corners = [[-7.5, -10], [7.5, -10], [7.5, -6], [-3.5, -6], [-3.5, 10], [-7.5, 10]].map(([x, y]) => [mirror * x, y])
+    for (const [index, [xMm, yMm]] of corners.entries()) {
+      const dot = await centreOf(page, `sketch-vertex-${index}`)
+      await page.mouse.click(dot.x, dot.y)
+      await expect(page.getByTestId(`sketch-vertex-${index}`)).toHaveAttribute('data-selected', 'true')
+      await inInspector(page, async () => {
+        for (const [axis, value] of [['x', xMm], ['y', yMm]]) {
+          const input = page.getByTestId(`inspector-sketch-vertex-${axis}`)
+          await input.fill(String(value))
+          await input.press('Enter')
+        }
+      })
+      expect(await vertexMm(page, index)).toEqual([xMm, yMm])
+    }
+    await page.getByTestId('sketch-slices-toggle').click()
+    await page.getByTestId('sketch-slice-add').click()
+    await expect(page.getByTestId('sketch-slice-row-1')).toHaveAttribute('data-active', 'true')
+    const z = page.getByTestId('sketch-slice-z-1')
+    await z.fill('6')
+    await z.press('Enter')
+    await page.getByTestId('sketch-slices-toggle').click()
+    await drawExactRect(page, 16, 6)
+    await extrude(page, 'loft')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-preview', 'ok')
+    await page.getByTestId('sketch-done').click()
+
+    const bodies = await sceneBodies(page)
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0].bounds[5] - bodies[0].bounds[2]).toBeCloseTo(6, 3)
+    expect(bodies[0].volume).toBeCloseTo(703.127, 1)
+    mkdirSync(SNAPSHOT_DIR, { recursive: true })
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-loft-l-${mirror}.png`) })
+  })
+}
+
 test('a press on a drawn outline still draws — the overlay never swallows the gesture (ui-020 finding #1)', async ({ page }) => {
   await openNewSketch(page)
   await drawCircle(page, 20)

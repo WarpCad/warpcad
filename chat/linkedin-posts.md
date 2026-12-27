@@ -9473,3 +9473,19 @@ Built with Claude Code.
 **Evidence:** fault and fix in src/core/kernel/retessellate.js; strip area measured this session; 26 of 200 and 0 of 200 from the sweep scripts this session
 **Not checked:** no slicer opened the files; no phone or tablet
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-27T02:40:00Z] — A mirrored Loft that really mirrors
+
+**Post:** A Loft in WarpCad joins one outline to another, and it has to pick a corner to start from. It always picked the one farthest to the right. Draw the same outlines mirrored and that is the other end of the shape, so the two solids did not match.
+
+One test part, an L under a rectangle, held 450 mm³ facing one way, pinched in the middle, and 703 mm³ facing the other.
+
+Loft now tries the left and right ends of the bottom outline and keeps the one whose walls move sideways least. The L holds 703 mm³ both ways, and walls that cross themselves fell from 78 to 50 in 32,000 test Lofts. The cost is that some saved Lofts between irregular outlines change shape when opened. Rectangles, circles and regular polygons did not change in any case tried.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 450 and 703 mm³ -> resample.spec.js on the old and new code, and the L driven both ways round in the app this session; 78 and 50 of 32,000 -> sweep scripts this session
+**Not checked:** no real phone or tablet; some saved Lofts between irregular outlines change shape
+**To Add:** repo URL once public, docs site URL once it exists

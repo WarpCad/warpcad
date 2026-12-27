@@ -373,6 +373,26 @@ Step by step, a block with four slanted sides:
 You now have a 6 mm tall block with a 20 × 10 mm base, a 16 × 6 mm top and four flat sides:
 8 corners and 872 mm³.
 
+A Loft of mirrored outlines is the mirror image of the original. To mirror one by hand, draw each
+slice's outline mirrored and type each **Twist** with its sign changed.
+
+Step by step, an L that rises into a rectangle:
+
+1. Drag **Sketch** into the view. With **Line**, click six points in an L shape, then the first
+   point again to close it.
+2. Tap **Select** and tap the outline. Tap each point in turn and set its **X** and **Y** in the
+   **Inspector** to (-7.5, -10), (7.5, -10), (7.5, -6), (-3.5, -6), (-3.5, 10) and (-7.5, 10).
+3. Tap **Slices**, then **＋ Slice**. Set the new slice's **Z** to `6` and press Enter.
+4. With the new slice active, draw a rectangle, tap its edge with **Select**, and set **Centre X**
+   and **Centre Y** to `0`, **Width** to `16` and **Height** to `6`.
+5. Tap **Extrude ▾**, choose **Loft**, and tap **Done**.
+
+The solid is 6 mm tall and holds 703 mm³. Type the six X values with their signs changed, so the
+L faces the other way, and it still holds 703 mm³.
+
+A shape that depends on which way the outlines face can still change if you turn all of them by a
+quarter turn or mirror them in a slanting line.
+
 ### How much a Loft can twist between two slices
 
 **Twist** turns a slice by the angle you type. WarpCad matches the corners before the twist is

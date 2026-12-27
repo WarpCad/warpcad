@@ -466,6 +466,47 @@ Two cases are matched with the twist on, as before:
 
 Matching a twisted wing of 40 slices by 200 points takes 58.5 ms where it took 38 ms (laptop, Node).
 
+### Where the bottom outline starts (`core-178`)
+
+Joined by distance, two rings line up exactly only at their starts, so another start is another solid. The bottom ring
+started at its farthest +X vertex, which is the other end of a mirrored outline, and a vertical right-hand side was a tie
+broken by which corner was drawn first (253 of 300 rectangle-to-random pairs changed when only that differed).
+
+The ends of the farthest +X **and** farthest -X sides are now all tried, a plan is made from each, and the one whose
+walls carry the outline sideways least is kept (`wallTravel`). On curves only the end farthest from the centre counts, so
+an airfoil still starts at its trailing edge. Between rings joined corner to corner, a drawn turn of the whole outline
+counts half (`DRAWN_TURN_SHARE`; 0.4 to 0.6 behaves alike). An exact tie keeps the old start.
+
+| Rejected | Why |
+|---|---|
+| Least wall warp | More crossing walls |
+| Leaving drawn turns out everywhere | 106 crossing Lofts against 78, and pinched rectangle-to-L Lofts |
+| Counting drawn turns in full | A rectangle drawn turned 60 degrees slips to its next corner (breaks the `core-168` test) |
+
+Mirrored Lofts that did not match, of 600 per class, before and after: similar outlines 155 and 0; equal counts 251 and
+0; different counts 600 and 0; different counts with side points 568 and 0; different counts with Twist 600 and 0;
+rectangle below random 252 and 0, and circle below random 300 and 0 (of 300). Self-crossing walls fell from 78 to 50 in
+32,000 Lofts.
+
+**Saved Lofts between irregular outlines change shape.** An L of 15 x 20 mm with 4 mm arms under a centred 16 x 6 mm
+rectangle, 6 mm tall, goes from 450 to 703.127 mm3 (before, 450 to 703.127 by which way the L faced). Random outlines
+with equal counts changed in 144 of 600 (median 1.4 %, most 39 %), different counts in 288 of 600 (median 2 %, most
+40 %), twisted pairs by a median of 5.6 to 7.4 % (most 128 %, with a few larger outliers). An L with a rectangle changed
+in 163 of 300 with the L below, by at most 4.9 %. Circle under aerofoil: 62 of 300, at most 8.4 %. Blunt trailing edge
+wings: 265 of 1,000, at most 0.95 %; drawn with the trailing edge toward -X, 269 of 300, at most 2.2 %. Unchanged in
+every case tried: rectangle and circle pairs in any order, regular polygons, circle to ellipse, L to L, trapezoids,
+rectangle to rhombus, sharp-edged wings, and the Loft fixtures (bit-identical).
+
+Limits:
+
+- A Loft still depends on which way both outlines face on the plane: turning them together, or mirroring in a slanting
+  line, can change it. This includes 2 of 500 tapered Ls drawn turned about 127 degrees.
+- Outlines that are each their own mirror image can lean one way, with no difference in volume.
+- Three slices still differ from their mirror image in 41 to 103 of 600, by at most 0.0094 % of volume.
+
+Time, before and after (laptop, Node): 40 circles by 200 points 48 and 49 ms; a 40-slice twisted wing 66 and 66 ms; the
+worst case, 40 irregular outlines of 250 and 251 points, 69 and 154 ms.
+
 ## Hinges (`core-095`, 2026-11-29)
 
 `hinge.butt` and `hinge.clevis` are composites built from cylinders, boxes, cones and booleans: no new native op.

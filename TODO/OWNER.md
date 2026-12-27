@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 222 (numbers between Q16 and Q325, with gaps; 89 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 223 (numbers between Q16 and Q326, with gaps; 89 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 20 + 15 | ~65 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q326 · Keep saved Lofts between irregular outlines changing shape (core-178)?
+
+**Question:** Assumed that building a mirrored Loft as the mirror image is worth some saved Lofts between irregular outlines changing shape when opened. An L of 15 x 20 mm with 4 mm arms under a 16 x 6 mm rectangle, 6 mm tall, goes from 450 mm3 (pinched in the middle) to 703 mm3. Keep that?
+
+**Background:** Before, that L made 450 to 703 mm3 depending on which way it faced; now always 703. Unchanged in every case tried: rectangle and circle Lofts in any order, regular polygons, circle to ellipse, L to L, trapezoids, rectangle to rhombus, sharp-edged wings and the test fixtures' Lofts. Random irregular pairs change by a median of 1.4 to 7.4 % of volume, the worst over 100 % with Twist. Blunt-edged wings change by under 1 % (2.2 % drawn facing the other way). It is not released yet, so it can be reverted. Measured by script; the L was driven in the app.
+
+**Options:**
+- **Keep it (Recommended):** no work. The release note says saved Lofts can change.
+- **Revert before the release:** saved Lofts stay as they were, and mirrored ones differ again.
+- **Explain more**
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q325 · Keep our own corrected copy of one part of the geometry library (core-177)?
 

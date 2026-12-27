@@ -795,3 +795,188 @@ describe('loftRings matches corners before a slice’s Twist (TODO/core-173)', (
     expect(top.pointsMm[at][1]).toBeCloseTo(start[1], 9)
   })
 })
+
+describe('loftRings joins a mirrored Loft as the mirror image of the original (TODO/core-178)', () => {
+  /** A seeded generator (mulberry32), so a failure names a pair that can be made again. */
+  const seeded = (seed) => {
+    let state = seed >>> 0
+    return () => {
+      state = (state + 0x6d2b79f5) | 0
+      let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+      mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
+    }
+  }
+  const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
+  const ell = (w, h, t) => [[0, 0], [w, 0], [w, t], [t, t], [t, h], [0, h]]
+  const regular = (n, radius) =>
+    Array.from({ length: n }, (_, index) => [radius * Math.cos((2 * Math.PI * index) / n), radius * Math.sin((2 * Math.PI * index) / n)])
+  const turn = (ring, deg) => {
+    const r = (deg * Math.PI) / 180
+    return ring.map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)])
+  }
+  const roll = (ring, by) => [...ring.slice(by), ...ring.slice(0, by)]
+  /** An irregular outline of `n` corners round the origin, no two at the same angle. */
+  const irregular = (random, n) => {
+    const from = 2 * Math.PI * random()
+    const [w, h] = [6 + 10 * random(), 6 + 10 * random()]
+    return Array.from({ length: n }, (_, index) => {
+      const angle = from + ((index + 0.1 + 0.8 * random()) * 2 * Math.PI) / n
+      const reach = 0.5 + 0.5 * random()
+      return [w * reach * Math.cos(angle), h * reach * Math.sin(angle)]
+    })
+  }
+  /** `ring` with a point part way along one of its sides. */
+  const withSidePoint = (random, ring) => {
+    const side = Math.floor(random() * ring.length)
+    const share = 0.1 + 0.8 * random()
+    const [a, b] = [ring[side], ring[(side + 1) % ring.length]]
+    return [...ring.slice(0, side + 1), [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share], ...ring.slice(side + 1)]
+  }
+  const corners = (random) => 3 + Math.floor(random() * 7)
+
+  // The app has no mirror tool in a sketch: a mirrored Loft is the same outlines drawn mirrored, point
+  // for point, which turns their winding round, with each Twist the other way.
+  const MIRRORS = { 'left to right': ([x, y]) => [-x, y], 'top to bottom': ([x, y]) => [x, -y] }
+  /** @param {{ ring: number[][], deg?: number }[]} outlines */
+  const loft = (outlines) =>
+    loftRings(
+      outlines.map(({ ring, deg }, index) => ({ zMm: 6 * index, pointsMm: deg ? turn(ring, deg) : ring, ...(deg ? { untwistedMm: ring } : {}) })),
+      0,
+    ).map((ring) => ring.pointsMm)
+  const mirrored = (outlines, flip) => outlines.map(({ ring, deg }) => ({ ring: ring.map(flip), deg: deg ? -deg : 0 }))
+  /** Whether two Lofts join the same points to each other, wherever their lists start. */
+  const sameJoins = (one, other) => {
+    const joins = (rings) => rings[0].map((_, index) => rings.flatMap((ring) => ring[index]))
+    const [a, b] = [joins(one), joins(other)]
+    const within = (join, list) => list.some((item) => item.every((value, axis) => Math.abs(value - join[axis]) < 1e-6))
+    return a.length === b.length && a.every((join) => within(join, b)) && b.every((join) => within(join, a))
+  }
+  const volume = ([a, b]) => {
+    const middle = a.map((point, i) => [(point[0] + b[i][0]) / 2, (point[1] + b[i][1]) / 2])
+    return signedAreaMm2(a) + 4 * signedAreaMm2(middle) + signedAreaMm2(b)
+  }
+  /** How many of `count` seeded Lofts are not mirrored by mirroring their outlines. */
+  const notMirrored = (make, flip, count = 150) => {
+    const random = seeded(178)
+    let missed = 0
+    for (let index = 0; index < count; index += 1) {
+      const outlines = make(random)
+      const built = loft(outlines).map((ring) => ring.map(flip))
+      if (!sameJoins(built, loft(mirrored(outlines, flip)))) missed += 1
+    }
+    return missed
+  }
+
+  const PAIRS = {
+    'equal counts': (random) => {
+      const n = corners(random)
+      return [{ ring: irregular(random, n) }, { ring: irregular(random, n) }]
+    },
+    'different counts': (random) => [{ ring: irregular(random, corners(random)) }, { ring: irregular(random, corners(random)) }],
+    'points on straight sides': (random) => [
+      { ring: irregular(random, corners(random)) },
+      { ring: withSidePoint(random, irregular(random, corners(random))) },
+    ],
+    'a Twist': (random) => [
+      { ring: irregular(random, corners(random)) },
+      { ring: irregular(random, corners(random)), deg: 360 * random() - 180 },
+    ],
+    'a rectangle below': (random) => [{ ring: rect(8 + 12 * random(), 8 + 12 * random()) }, { ring: irregular(random, corners(random)) }],
+    'a circle below': (random) => [{ ring: regular(48, 8) }, { ring: irregular(random, corners(random)) }],
+  }
+  for (const [mirror, flip] of Object.entries(MIRRORS)) {
+    it.each(Object.entries(PAIRS))(`random pairs mirrored ${mirror}: %s`, (_label, make) => {
+      expect(notMirrored(make, flip)).toBe(0)
+    })
+  }
+
+  it('an L under a rectangle is not pinched whichever way the L faces', () => {
+    const lower = ell(15, 20, 4)
+    for (const flip of [(point) => point, ...Object.values(MIRRORS), ([x, y]) => [-x, -y]]) {
+      expect(volume(loft([{ ring: lower.map(flip) }, { ring: rect(16, 6).map(flip) }]))).toBeCloseTo(703.127, 3)
+    }
+  })
+
+  it('an L drawn turned over the same L, smaller, keeps corner over corner', () => {
+    const lower = ell(18, 12, 4)
+    for (const deg of [-60, -45, -20, 20, 45, 60]) {
+      const upper = turn(lower.map(([x, y]) => [0.7 * x, 0.7 * y]), deg)
+      const [a, b] = loft([{ ring: lower }, { ring: upper }])
+      expect(a, `${deg}°`).toHaveLength(6)
+      lower.forEach((point, corner) => {
+        const at = a.findIndex((other) => Math.hypot(other[0] - point[0], other[1] - point[1]) < 1e-9)
+        expect(Math.hypot(b[at][0] - upper[corner][0], b[at][1] - upper[corner][1]), `${deg}° corner ${corner}`).toBeLessThan(1e-9)
+      })
+    }
+  })
+
+  it('joins the same points whichever corner of the rectangle below was drawn first', () => {
+    const random = seeded(7)
+    for (let index = 0; index < 60; index += 1) {
+      const lower = rect(8 + 12 * random(), 8 + 12 * random())
+      const upper = { ring: irregular(random, corners(random)) }
+      const built = loft([{ ring: lower }, upper])
+      for (const by of [1, 2, 3]) expect(sameJoins(built, loft([{ ring: roll(lower, by) }, upper])), `${index} from ${by}`).toBe(true)
+    }
+  })
+
+  it('a wing drawn facing the other way still runs trailing edge to trailing edge', async () => {
+    const { naca4 } = await import('./curves.js')
+    const facing = MIRRORS['left to right']
+    for (const closedTrailingEdge of [true, false]) {
+      for (const [root, tip] of [['2412', '0012'], ['4415', '2412'], ['6409', '0006']]) {
+        for (const points of [20, 61, 80]) {
+          const outlines = [
+            { ring: naca4(root, 120, { points: 60, closedTrailingEdge }) },
+            { ring: naca4(tip, 70, { points, closedTrailingEdge }), deg: -2 },
+          ]
+          const label = `${root} ${tip} ${points} ${closedTrailingEdge}`
+          const built = loft(outlines)
+          const other = loft(mirrored(outlines, facing))
+          // By volume: where two points nearly share a station, which of them merge can differ.
+          expect(Math.abs(volume(other) / volume(built) - 1), label).toBeLessThan(1e-5)
+          // The bottom ring's first point: the trailing edge, now at the far left.
+          expect(other[0][0][0], label).toBeCloseTo(-120, 1)
+        }
+      }
+    }
+  })
+
+  it('three slices mirror to within a ten-thousandth of their volume', () => {
+    const random = seeded(3)
+    const solid = (rings) => volume([rings[0], rings[1]]) + volume([rings[1], rings[2]])
+    for (let index = 0; index < 100; index += 1) {
+      const outlines = [0, 1, 2].map(() => ({ ring: irregular(random, corners(random)) }))
+      const built = solid(loft(outlines))
+      for (const flip of Object.values(MIRRORS)) {
+        expect(Math.abs(solid(loft(mirrored(outlines, flip))) / built - 1), `${index}`).toBeLessThan(1e-4)
+      }
+    }
+  })
+
+  // A zero-area bottom outline has no centre of area, so no start can be weighed up.
+  it.each([
+    ['points on one line', Array.from({ length: 12 }, (_, at) => [at, 0])],
+    ['one point repeated', Array.from({ length: 10 }, () => [1, 1])],
+    ['a bow tie', [[0, 0], [10, 10], [10, 0], [0, 10]]],
+  ])('still refuses a bottom outline of %s in plain words', (_, flat) => {
+    expect(() => loft([{ ring: flat }, { ring: rect(10, 5) }])).toThrow(/encloses no area/)
+  })
+
+  it('outlines that are their own mirror image keep the start they had: farthest +X', async () => {
+    const { naca4 } = await import('./curves.js')
+    for (const [lower, upper, first] of [
+      [rect(20, 10), rect(16, 6), [10, -5]],
+      [rect(20, 10), regular(48, 6), [10, -5]],
+      [regular(48, 6), rect(20, 10), [6, 0]],
+      [rect(20, 20), regular(4, 10), [10, -10]],
+      [regular(6, 10), regular(5, 8), [10, 0]],
+      [naca4('2412', 120, { points: 60 }), naca4('0012', 70, { points: 47 }), [120, 0]],
+    ]) {
+      const [start] = loft([{ ring: lower }, { ring: upper }])[0]
+      expect(start[0]).toBeCloseTo(first[0], 6)
+      expect(start[1]).toBeCloseTo(first[1], 6)
+    }
+  })
+})

@@ -6539,3 +6539,13 @@ Built with Claude Code.
 **Evidence:** wing export refused before and accepted after, driven in the app this session; 26 of 200 and 0 of 200 from the sweep scripts this session
 **Not checked:** no slicer opened the files
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-27T02:40:00Z] — A mirrored Loft that really mirrors
+
+**Post:** Draw a Loft's outlines mirrored in WarpCad and you could get a different solid. One L-shaped test part came out at 450 mm³, pinched in the middle, or 703 mm³, depending on which way the L faced. Now it is 703 both ways. Some saved Lofts change shape. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 450 and 703 mm³ -> resample.spec.js on the old and new code, and the L driven both ways round in the app this session; 78 and 50 of 32,000 -> sweep scripts this session
+**Not checked:** no real phone or tablet; some saved Lofts between irregular outlines change shape
+**To Add:** repo URL once public, docs site URL once it exists

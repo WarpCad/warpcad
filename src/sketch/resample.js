@@ -9,9 +9,10 @@
  * slice's single Solid outline this module:
  *
  * 1. normalizes the winding to counter-clockwise;
- * 2. rotates the vertex list to a **corresponding** start — the first ring at its farthest
- *    +X vertex, every later one at the vertex that best matches the ring below — so the
- *    skin does not twist (`TODO/sketch-008`; see the correspondence note further down);
+ * 2. rotates the vertex list to a **corresponding** start — the first ring at whichever end of
+ *    it makes the walls lean least (`TODO/core-178`), every later one at the vertex that best
+ *    matches the ring below — so the skin does not twist (`TODO/sketch-008`; see the
+ *    correspondence note further down);
  * 3. resamples to N points — **keeping every original vertex**, at stations shared by all the
  *    rings, so index i corresponds on each: the same fraction of the way round, or, between
  *    two outlines with matching corners, the same place on the same side (`TODO/core-168`),
@@ -145,18 +146,38 @@ export function resampleClosed(pointsMm, count) {
 // 80-point root and a 61-point tip. The skin then runs diagonally and the wing's volume drifts.
 //
 // Now: ring 0 starts at its **farthest +X vertex** (an airfoil's trailing edge; still a
-// circle's or a regular polygon's +X vertex). Each later ring starts at whichever vertex makes
-// it **match the ring below best** (shape compared at even arc-length steps, after removing
-// position and size), so a swept, tapered or washed-out tip still pairs trailing edge to
-// trailing edge, however its point list happened to start. Then every ring is resampled at one
-// **shared set of arc-length fractions** — the union of all the rings' own vertex fractions —
-// so index i is the same fraction of the way round on every ring, and every original vertex
-// is still kept exactly.
+// circle's or a regular polygon's +X vertex), or its farthest −X one (see below). Each later
+// ring starts at whichever vertex makes it **match the ring below best** (shape compared at even
+// arc-length steps, after removing position and size), so a swept, tapered or washed-out tip still
+// pairs trailing edge to trailing edge, however its point list happened to start. Then every ring
+// is resampled at one **shared set of arc-length fractions** — the union of all the rings' own
+// vertex fractions — so index i is the same fraction of the way round on every ring, and every
+// original vertex is still kept exactly.
+//
+// Where ring 0 starts matters more than it looks (TODO/core-178). Joined by distance, two rings
+// line up exactly only at their starts, so another start is another solid. "Farthest +X" is the other
+// end of a mirrored outline, so a Loft and its mirror image came out different, and a rectangle's
+// two right-hand corners tied, which left it to whichever was drawn first. So the ends of the
+// farthest +X **and** −X sides are all tried, and the one whose walls carry the outline sideways
+// least ({@link wallTravel}) is kept: an L of 15 × 20 mm under a 16 × 6 mm rectangle makes 703 mm³
+// where it was pinched to 450. An exact tie, as between two outlines that are each their own mirror
+// image, still goes to the old start. Turning both outlines together by anything but a half turn,
+// or mirroring them in a slanting line, can still change the solid.
 
 /** Below this fraction of a perimeter, two rings' vertices count as the same station. */
 const SHARED_STATION_EPS = 1e-3
 /** How many even arc-length samples the start-vertex match compares. */
 const MATCH_SAMPLES = 64
+/** Two starts of the bottom ring this close, as a share of what is compared, are equally good. */
+const START_TIE_RATIO = 1e-6
+/** Below this {@link wallTravel}, joined points sit exactly over each other. */
+const NO_TRAVEL = 1e-12
+/**
+ * How much of a turn between two rings joined corner to corner counts as travel. All of it and a
+ * rectangle drawn turned 60° slips to its next corner; none of it and one turned 30° can slip to
+ * a corner that suits its proportions better. From 0.4 to 0.6 makes next to no difference.
+ */
+const DRAWN_TURN_SHARE = 0.5
 
 /**
  * Cumulative arc-length fraction of each vertex of a closed ring, from its vertex 0.
@@ -206,20 +227,63 @@ function pointAtFraction(ring, fractions, fraction) {
 }
 
 /**
- * The ring rotated to start at its farthest +X vertex — ties broken toward the centroid's +X
- * ray, so a square still starts where {@link rotateToPlusX} would.
+ * The vertices the bottom ring may start at: the ends of its farthest +X side and of its farthest
+ * −X one, or the single vertex there. The one it starts at when nothing tells them apart comes
+ * first: farthest +X, and of several level ones the nearest to their middle, then first in the list.
+ *
+ * On a curve only the ends farthest from the middle count. An airfoil's trailing edge always lies
+ * farther out than its leading edge, whichever way the section points.
+ *
+ * @param {readonly Vec2Mm[]} ring Counter-clockwise.
+ * @returns {number[]} Indexes into `ring`, each once.
+ */
+function startCandidates(ring) {
+  const xs = ring.map((point) => point[0])
+  const maxX = Math.max(...xs)
+  const minX = Math.min(...xs)
+  const level = (maxX - minX) * 1e-9
+  const right = ring.filter((point) => point[0] >= maxX - level)
+  const left = ring.filter((point) => point[0] <= minX + level)
+  /** @param {readonly Vec2Mm[]} side */
+  const ends = (side) => [
+    side.reduce((low, point) => (point[1] < low[1] ? point : low)),
+    side.reduce((high, point) => (point[1] > high[1] ? point : high)),
+  ]
+  const usual = rotateToPlusX(right)[0]
+  const starts = [...new Set([...ends(right), ...ends(left)])]
+  // Stable, so only the usual start moves.
+  starts.sort((a, b) => Number(b === usual) - Number(a === usual))
+  const indexes = starts.map((point) => ring.indexOf(point))
+  if (isPolygon(ring)) return indexes
+  const [cx, cy] = centroidMm(ring)
+  const reach = starts.map((point) => Math.hypot(point[0] - cx, point[1] - cy))
+  const farthest = Math.max(...reach)
+  return indexes.filter((_, at) => reach[at] >= farthest * (1 - START_TIE_RATIO))
+}
+
+/**
+ * The centre of the area a ring encloses. Unlike the mean of its vertices, it does not move when a
+ * point is added along a side.
  *
  * @param {readonly Vec2Mm[]} ring
- * @returns {Vec2Mm[]}
+ * @returns {Vec2Mm}
  */
-function rotateToFarthestPlusX(ring) {
-  const maxX = Math.max(...ring.map((point) => point[0]))
-  const span = maxX - Math.min(...ring.map((point) => point[0]))
-  const candidates = ring.filter((point) => point[0] >= maxX - span * 1e-9)
-  if (candidates.length === ring.length) return rotateToPlusX(ring)
-  const start = rotateToPlusX(candidates)[0]
-  const index = ring.indexOf(start)
-  return [...ring.slice(index), ...ring.slice(0, index)]
+function centroidMm(ring) {
+  const [originX, originY] = ring[0]
+  let twiceArea = 0
+  let sumX = 0
+  let sumY = 0
+  for (let index = 1; index + 1 < ring.length; index += 1) {
+    const ax = ring[index][0] - originX
+    const ay = ring[index][1] - originY
+    const bx = ring[index + 1][0] - originX
+    const by = ring[index + 1][1] - originY
+    const cross = ax * by - ay * bx
+    twiceArea += cross
+    sumX += (ax + bx) * cross
+    sumY += (ay + by) * cross
+  }
+  return [originX + sumX / (3 * twiceArea), originY + sumY / (3 * twiceArea)]
 }
 
 /**
@@ -774,6 +838,7 @@ function twistedRing({ pointsMm, untwistedMm }) {
  * @property {RingScale[]} scales
  * @property {{ fraction: number, vertexOf: number[] }[]} stations
  * @property {Joint[]} joints One per neighbouring pair, from the bottom.
+ * @property {TwistedRing[]} turned Each ring from its start, as built and before its twist.
  */
 
 /**
@@ -782,11 +847,12 @@ function twistedRing({ pointsMm, untwistedMm }) {
  * @param {readonly TwistedRing[]} rings Ascending Z.
  * @param {readonly boolean[]} asTheyStand Per neighbouring pair, from the bottom: match them with
  *   their twist on, instead of before it.
- * @param {readonly SideFlags[]} [flagsByRing] {@link onStraightSide} of each; omitted, every
- *   vertex is a corner.
+ * @param {readonly SideFlags[]} flagsByRing {@link onStraightSide} of each; empty, every vertex is
+ *   a corner.
+ * @param {number} bottomStart Which vertex the bottom ring starts at.
  * @returns {LoftPlan}
  */
-function planLoft(rings, asTheyStand, flagsByRing = []) {
+function planLoftFrom(rings, asTheyStand, flagsByRing, bottomStart) {
   /** @type {Vec2Mm[][]} */
   const started = []
   /** @type {SideFlags[]} */
@@ -808,23 +874,22 @@ function planLoft(rings, asTheyStand, flagsByRing = []) {
   // The ring below, from its start: its corners as built and before its twist.
   /** @type {TwistedRing} */
   let below = { built: [], untwisted: [] }
+  /** @type {TwistedRing[]} */
+  const turned = []
   rings.forEach((ring, level) => {
     const flags = flagsByRing[level] ?? []
-    // The bottom ring starts by the same rule as the pair it belongs to.
-    const view = asTheyStand[Math.max(0, level - 1)] ? 'built' : 'untwisted'
-    let corners = atCorners(ring[view], flags)
     /** @type {Joint | null} */
     let joint = null
-    if (level === 0) {
-      corners = rotateToFarthestPlusX(corners)
-    } else {
-      const matched = rotateToMatch(below[view], corners)
+    let first = bottomStart
+    if (level > 0) {
+      const view = asTheyStand[level - 1] ? 'built' : 'untwisted'
+      const matched = rotateToMatch(below[view], atCorners(ring[view], flags))
       joint = jointBetween(below[view], matched)
       joints.push(joint)
-      corners = from(matched, joint.shift ?? 0)
+      first = ring[view].indexOf(matched[joint.shift ?? 0])
     }
-    const first = ring[view].indexOf(corners[0])
-    started.push(from(ring.built, first))
+    turned.push({ built: from(ring.built, first), untwisted: from(ring.untwisted, first) })
+    started.push(turned[level].built)
     sideFlags.push(from(flags, first))
     const fractions = vertexFractions(started[level])
     if (joint === null) scales.push(null)
@@ -838,10 +903,119 @@ function planLoft(rings, asTheyStand, flagsByRing = []) {
     positions.push(toShared(scales[level], fractions, sideFlags[level]))
     below = {
       built: atCorners(started[level], sideFlags[level]),
-      untwisted: atCorners(from(ring.untwisted, first), sideFlags[level]),
+      untwisted: atCorners(turned[level].untwisted, sideFlags[level]),
     }
   })
-  return { started, sideFlags, scales, stations: sharedStations(positions, sideFlags), joints }
+  return { started, sideFlags, scales, stations: sharedStations(positions, sideFlags), joints, turned }
+}
+
+/**
+ * The points of one ring at the shared stations.
+ *
+ * @param {readonly Vec2Mm[]} ring From its start.
+ * @param {readonly number[]} ringFractions {@link vertexFractions} of it.
+ * @param {RingScale} scale
+ * @param {number} fraction On the shared scale.
+ * @param {number} vertex The ring's own vertex there, or `-1`.
+ * @returns {Vec2Mm}
+ */
+function pointAtStation(ring, ringFractions, scale, fraction, vertex) {
+  if (vertex >= 0) return [ring[vertex][0], ring[vertex][1]]
+  return pointAtFraction(ring, ringFractions, scale === null ? fraction % 1 : carry(scale.shared, scale.own, fraction % 1))
+}
+
+/**
+ * The mean round a ring of the product of two offsets, from their values at its points: how far
+ * they agree in direction, and how far one is turned from the other. Exact, because both change
+ * evenly along each step.
+ *
+ * @param {readonly Vec2Mm[]} one
+ * @param {readonly Vec2Mm[]} other
+ * @param {readonly number[]} shares Per point, the share of the way round to the next one.
+ * @returns {{ dot: number, cross: number }}
+ */
+function meanProduct(one, other, shares) {
+  let dot = 0
+  let cross = 0
+  shares.forEach((share, index) => {
+    const next = (index + 1) % shares.length
+    const [ax, ay] = one[index]
+    const [bx, by] = one[next]
+    const [px, py] = other[index]
+    const [qx, qy] = other[next]
+    // ∫ (a + (b − a)t)·(p + (q − p)t) dt over 0…1 is (a·(2p + q) + b·(p + 2q)) / 6.
+    dot += (share * (ax * (2 * px + qx) + ay * (2 * py + qy) + bx * (px + 2 * qx) + by * (py + 2 * qy))) / 6
+    cross += (share * (ax * (2 * py + qy) - ay * (2 * px + qx) + bx * (py + 2 * qy) - by * (px + 2 * qx))) / 6
+  })
+  return { dot, cross }
+}
+
+/**
+ * How far the walls carry the outline sideways from each ring to the next: the mean square distance
+ * between joined points once both rings are centred and brought to one size, added up over the
+ * pairs. `0` when every ring is the same shape, joined to itself.
+ *
+ * Between rings joined corner to corner, a turn of the whole outline counts only
+ * {@link DRAWN_TURN_SHARE}: the corners say which goes with which, so it was drawn. By distance
+ * nothing says so, and a turn counts like any other travel. A slice's Twist never does, unless the
+ * pair is matched as it stands.
+ *
+ * @param {LoftPlan} plan
+ * @param {readonly boolean[]} asTheyStand {@link planLoftFrom}'s.
+ * @returns {number}
+ */
+function wallTravel({ turned, scales, stations, joints }, asTheyStand) {
+  const fractionsByRing = turned.map(({ built }) => vertexFractions(built))
+  /** @param {number} level @param {'built' | 'untwisted'} view */
+  const centred = (level, view) => {
+    const ring = turned[level][view]
+    const [cx, cy] = centroidMm(ring)
+    const offsets = stations.map(({ fraction, vertexOf }) => {
+      const [x, y] = pointAtStation(ring, fractionsByRing[level], scales[level], fraction, vertexOf[level])
+      return /** @type {Vec2Mm} */ ([x - cx, y - cy])
+    })
+    const from = vertexFractions(offsets)
+    return { offsets, shares: from.map((start, index) => (index + 1 < from.length ? from[index + 1] : 1) - start) }
+  }
+  return joints.reduce((total, { matched }, index) => {
+    const view = asTheyStand[index] ? 'built' : 'untwisted'
+    const lower = centred(index, view)
+    const upper = centred(index + 1, view)
+    const shares = lower.shares.map((share, at) => (share + upper.shares[at]) / 2)
+    const { dot, cross } = meanProduct(lower.offsets, upper.offsets, shares)
+    const sizes = meanProduct(lower.offsets, lower.offsets, shares).dot * meanProduct(upper.offsets, upper.offsets, shares).dot
+    const agree = matched ? dot + (1 - DRAWN_TURN_SHARE) * (Math.hypot(dot, cross) - dot) : dot
+    return total + 2 - (2 * agree) / Math.sqrt(sizes)
+  }, 0)
+}
+
+/**
+ * Start and join the rings from the bottom start whose walls travel least.
+ *
+ * @param {readonly TwistedRing[]} rings Ascending Z.
+ * @param {readonly boolean[]} asTheyStand {@link planLoftFrom}'s.
+ * @param {readonly SideFlags[]} [flagsByRing] {@link planLoftFrom}'s.
+ * @returns {LoftPlan}
+ */
+function planLoft(rings, asTheyStand, flagsByRing = []) {
+  // The bottom ring starts by the same rule as the pair it belongs to.
+  const bottom = rings[0][asTheyStand[0] ? 'built' : 'untwisted']
+  const corners = bottom.filter((_, vertex) => !flagsByRing[0]?.[vertex])
+  const starts = startCandidates(corners).map((corner) => bottom.indexOf(corners[corner]))
+  let plan = planLoftFrom(rings, asTheyStand, flagsByRing, starts[0])
+  if (starts.length === 1) return plan
+  let least = wallTravel(plan, asTheyStand)
+  for (const start of starts.slice(1)) {
+    // The same shape all the way up: nothing can beat it, and it saves matching a circle twice.
+    if (least <= NO_TRAVEL) break
+    const other = planLoftFrom(rings, asTheyStand, flagsByRing, start)
+    const travel = wallTravel(other, asTheyStand)
+    if (travel < least * (1 - START_TIE_RATIO)) {
+      plan = other
+      least = travel
+    }
+  }
+  return plan
 }
 
 /**
@@ -952,9 +1126,7 @@ function resampledRings(sorted, { started, scales, stations }, resolution, large
       zMm: ring.zMm,
       pointsMm: fractions.map((fraction, index) => {
         const vertex = owners[index]?.[ringIndex] ?? -1
-        if (vertex >= 0) return /** @type {Vec2Mm} */ ([own[vertex][0], own[vertex][1]])
-        const scale = scales[ringIndex]
-        return pointAtFraction(own, ownFractions, scale === null ? fraction % 1 : carry(scale.shared, scale.own, fraction % 1))
+        return pointAtStation(own, ownFractions, scales[ringIndex], fraction, vertex)
       }),
     }
   })
