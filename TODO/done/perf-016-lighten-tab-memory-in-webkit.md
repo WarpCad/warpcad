@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found by core-156)
 depends: [core-156]
-status: open
+status: done
 ---
+
+**What shipped** (2026-12-27): the swing was garbage from the surface decimation, not memory in use. `decimate.js`
+emptied and refilled two `Set`s for every collapse it weighed, and WebKit left the old tables uncollected. Stamped
+arrays in their place: on the docs' bracket the worst run of a WebKit session went from 510-5,425 MB to 265-350 MB of
+physical footprint, with the same results. The docs' one-axis block is not lowered. The worker is not ended between
+stages: nothing was needed beyond `decimate.js`. Figures in `docs/decisions/3d-print-analysis.md`, "Why WebKit's tab
+memory swung to gigabytes". Filed `perf-018`.
 
 ## Problem
 

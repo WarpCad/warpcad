@@ -1529,6 +1529,74 @@ long-z, long-x and slab were not run again.
 No phone was timed. The pace check gives up early there and lands the mesh, which only a unit test with a faked clock
 covers. One plastic, linear analysis, one laptop. Parts like `corner` flip between pockets and a mesh on tiny changes.
 
+## Why WebKit's tab memory swung to gigabytes (2026-12-26, `perf-016`)
+
+The peak was **garbage from the surface decimation**, not memory in use. `decimate.js` weighs each collapse by listing
+both ends' neighbours, and it kept those lists in two `Set`s that it emptied and refilled: 488,717 times for the docs'
+bracket (24,476 triangles in, 925,039 heap pops, 11,553 collapses). Emptying a `Set` makes a new table, and JavaScriptCore
+collects when it chooses. The lists are now two arrays and a stamp per vertex, in the same insertion order, so ties in
+cost break as before and the surface is the same to the bit.
+
+### How it was found
+
+- **Metric.** macOS physical footprint (`proc_pid_rusage`) of the one web-content process the script's own page ran
+  in, sampled every 0.1 s. It is not RSS: it counts compressed pages too, and was once 2.7 GB above RSS.
+- **Stage.** Timed by the worker's own messages. On the old code the climb began in the 0.3 to 1.2 s between the
+  optimiser's last step and its answer, which is the decimation. On the bracket, layout, fit and check added little,
+  except once, on top of a heap already 3.4 GB.
+- **Not live memory.** In Node, with a full collection forced at every progress call, live typed arrays stayed at 55 MB
+  or less on the bracket and 64 MB on the block (79 MB before a collection).
+- **Alone.** The captured surface, decimated in a fresh WebKit worker, four processes each:
+
+| Decimation alone | Process peak, MB | ms a call |
+|---|---|---|
+| Old | 1,589, 4,677, 2,801, 8,787 | 750-1,250 |
+| Old, heap swaps and pops without temporaries | 2,089, 541, 369, 1,387 | 740-1,060 |
+| **Stamped neighbour lists (adopted)** | 111, 114 | 380-700 |
+| Stamped lists, and the swaps and pops | 105, 107 | 380-660 |
+| Those, and the two edge directions queued without arrays | 77, 79, 82 | 300-560 |
+
+The last row is about 30 MB better for three more changes to the loop, and was not taken.
+
+### Whole Lighten, old against new
+
+Production builds, one Mac (14 CPUs, 24 GB, load average 3 to 12 as each rep ended), WebKit from Playwright, the two builds alternating.
+Each rep is a fresh browser and two runs in one tab; the figures are the peak of each run, MB.
+
+| Docs' bracket, WebKit | Run 1 / run 2, MB | Run 1, s |
+|---|---|---|
+| Old, first four reps | 1,333/195, 2,534/156, 1,131/5,425, 1,099/1,872 | 77-79 |
+| Old, alternating with new | 510/157, 2,958/587, 3,184/1,657, 729/189 | 78-81 |
+| New | 333/291, 268/157, 265/230, 272/350 | 77-82 |
+
+| Docs' 60 x 20 x 30 mm block (one axis), each rep's peak | MB | Run 1, s |
+|---|---|---|
+| Old | 327, 351, 1,018, 334 | 27-29 |
+| New | 363, 367, 376, 359 | 28-29 |
+
+On the bracket the old code peaked at 510 to 5,425 MB on its worst run of a rep and the new code at 265 to 350. **On the
+block the change does not lower the usual peak**, which sits in the layout and check stages: decimation there handles
+10,068 triangles and reached 202 MB at most. The one 1,018 MB rep, on the old code, climbed during the pocket layout, which
+this change does not touch, so these runs do not show that spike is gone; it has a finding of its own in `TODO/ROADMAP.md`.
+
+**Chromium** (two reps each, physical footprint of the renderer) never had the problem and is unchanged: old 303/324 and
+309/325 MB, new 314/334 and 312/319.
+
+The acceptance rule, fixed before the change was tried: keep it only if the peak falls in repeated runs, the panel's
+figures and the applied document are the same, and the wait is not noticeably longer. All three held. The panel's text
+and the saved project (random ids normalised) matched on the bracket and the block, both for the pockets and for **Use
+the mesh now**, whose mesh asset is the decimator's own output (WebKit, one run of each). Run 1 took 77 to 82 s on the
+bracket against 77 to 81 s before.
+
+### Limits
+
+- **No phone or iPad was measured**, and iOS has its own limit and collector. The same code runs there; `OWNER.md` E15
+  is the device check.
+- The new bracket peak, 265 to 350 MB, still has an uncollected part: the long stages sit near 115 to 190 MB.
+- Memory is not handed back at once after a run, and the analysis worker is still kept for the next one. Ending it freed
+  the most when the heap was large, but it does not lower the peak.
+- One laptop, one WebKit build. The older figures above (`core-156`: 880 to 1,969 MB) were taken another way.
+
 ## How far the pocket layout moves on tiny differences (2026-12-26, `core-169`)
 
 `core-167` removed one source of difference, the size of the load, and the layout stayed sensitive: a load turned by 1e-9

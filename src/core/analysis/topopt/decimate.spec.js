@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { DECIMATION_METHOD, decimateSurface } from './decimate.js'
 import { extractSurface } from './extract.js'
@@ -276,5 +276,33 @@ describe('decimateSurface: a kept plane is kept (TODO/FIND-core-153)', () => {
     expect(topArea(kept)).toBeGreaterThanOrEqual(before - 1e-9)
     expect(badEdges(kept.indices)).toBe(0)
     expect(kept.trianglesAfter).toBeLessThan(kept.trianglesBefore)
+  })
+})
+
+/** What the code with a `Set` a neighbour list cut from the lumpy plate. */
+const GOLDEN = { trianglesBefore: 5032, trianglesAfter: 698, hash: 3912382368 }
+
+describe('decimateSurface: its working memory is reused, not thrown away (TODO/perf-016)', () => {
+  // A plate with a regular pattern of holes and steps: many collapses, many refused ones, and ties in cost.
+  const lumpy = () => surfaceOf([14, 12, 6], (i, j, k) => ((i % 5 === 2 && j % 4 === 1) || k > 2 + (((i >> 2) + (j >> 2)) % 3) ? 0 : 1))
+
+  it('empties no Set per candidate collapse: each new table is garbage WebKit can leave for gigabytes', () => {
+    const surface = lumpy()
+    const cleared = vi.spyOn(Set.prototype, 'clear')
+    try {
+      const result = decimateSurface(surface, { toleranceMm: 0.25 })
+      expect(result.trianglesBefore - result.trianglesAfter).toBeGreaterThan(500)
+      expect(cleared.mock.calls.length).toBeLessThanOrEqual(1)
+    } finally {
+      cleared.mockRestore()
+    }
+  })
+
+  it('cuts the same surface to the bit, ties in cost taken in the same order', () => {
+    const { positions, indices, trianglesBefore, trianglesAfter } = decimateSurface(lumpy(), { toleranceMm: 0.25 })
+    let hash = 2166136261
+    for (const byte of new Uint8Array(positions.buffer)) hash = Math.imul(hash ^ byte, 16777619) >>> 0
+    for (const byte of new Uint8Array(indices.buffer)) hash = Math.imul(hash ^ byte, 16777619) >>> 0
+    expect({ trianglesBefore, trianglesAfter, hash }).toEqual(GOLDEN)
   })
 })

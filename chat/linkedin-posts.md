@@ -9489,3 +9489,19 @@ Built with Claude Code.
 **Evidence:** 450 and 703 mm³ -> resample.spec.js on the old and new code, and the L driven both ways round in the app this session; 78 and 50 of 32,000 -> sweep scripts this session
 **Not checked:** no real phone or tablet; some saved Lofts between irregular outlines change shape
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-27T03:20:00Z] — Gigabytes of memory, and none of it in use
+
+**Post:** WarpCad is my browser CAD project, and its Lighten button had a strange habit in WebKit: the same small bracket could peak at 500 MB of tab memory on one run and 5 GB on the next. iOS closes pages that take too much.
+
+The data in use never passed about 80 MB. The rest was garbage from one step, mesh simplification, which emptied and refilled two JavaScript Sets for every edge it considered, about 489,000 times for 24,000 triangles. Each emptying made a new table, and WebKit collected them when it got round to it.
+
+Two plain arrays and a stamp per vertex replace them, in the same order, so the mesh is identical. On the bracket the worst run now peaks at 265 to 350 MB. A plain block is unchanged, and I have not measured a phone.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #JavaScript #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** old and new production builds on one Mac, Playwright WebKit, physical footprint: old reps' worst run 510 to 5,425 MB, new 265 to 350; live typed arrays in Node 64 MB or less at progress calls (79 before collection); 488,717 neighbour listings and 24,476 triangles counted on the captured surface; recorded in docs/decisions/3d-print-analysis.md
+**Not checked:** a phone or tablet
+**To Add:** repo URL once public, docs site URL once it exists

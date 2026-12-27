@@ -178,10 +178,24 @@ export function decimateSurface(surface, options) {
     list.length = kept
     return list
   }
-  /** @param {number} v @param {Set<number>} out */
+  // A vertex's neighbours, once each, in the order its triangles name them, marked with the round that listed them.
+  // Not a `Set` emptied and refilled: a collapse is weighed hundreds of thousands of times, emptying a `Set` makes a new
+  // table, and WebKit left those for gigabytes (`TODO/perf-016`).
+  const listed = new Int32Array(vertexCount)
+  let round = 0
+  /** @param {number} v @param {number[]} out */
   const neighboursOf = (v, out) => {
-    out.clear()
-    for (const t of facesOf(v)) for (let c = 0; c < 3; c++) if (tri[3 * t + c] !== v) out.add(tri[3 * t + c])
+    round += 1
+    out.length = 0
+    for (const t of facesOf(v)) {
+      for (let c = 0; c < 3; c++) {
+        const w = tri[3 * t + c]
+        if (w !== v && listed[w] !== round) {
+          listed[w] = round
+          out.push(w)
+        }
+      }
+    }
     return out
   }
 
@@ -203,8 +217,10 @@ export function decimateSurface(surface, options) {
   }
   seen.clear()
 
-  const fromNeighbours = new Set()
-  const toNeighbours = new Set()
+  /** @type {number[]} */
+  const fromNeighbours = []
+  /** @type {number[]} */
+  const toNeighbours = []
   const before = new Float64Array(3)
   const after = new Float64Array(3)
   /** @type {number[]} */
@@ -230,7 +246,8 @@ export function decimateSurface(surface, options) {
     neighboursOf(from, fromNeighbours)
     neighboursOf(to, toNeighbours)
     let common = 0
-    for (const w of fromNeighbours) if (toNeighbours.has(w)) common += 1
+    // `toNeighbours` was listed last, so its members carry this round.
+    for (const w of fromNeighbours) if (listed[w] === round) common += 1
     if (common !== 2) continue
     if (live - 2 < 4) break
     // No face turned over or flattened.

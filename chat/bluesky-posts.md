@@ -6549,3 +6549,13 @@ Built with Claude Code.
 **Evidence:** 450 and 703 mm³ -> resample.spec.js on the old and new code, and the L driven both ways round in the app this session; 78 and 50 of 32,000 -> sweep scripts this session
 **Not checked:** no real phone or tablet; some saved Lofts between irregular outlines change shape
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-27T03:20:00Z] — 24,000 triangles, gigabytes of garbage
+
+**Post:** WarpCad's Lighten could use 5 GB of tab memory in WebKit on a small bracket. It was garbage, not data: simplifying the mesh refilled two Sets for each edge it weighed. Arrays give the same mesh, and runs now peak at 265 to 350 MB. One Mac, no phone yet. Built with Claude Code. #CAD #JavaScript
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #JavaScript
+**Disclosure:** Built with Claude Code.
+**Evidence:** "5 GB": 5,425 MB physical footprint, one WebKit rep on the old build; cause: unit spec counted 30,494 Set.clear calls, decimation alone 1.2 to 8.8 GB old and 111 to 114 MB new; 265-350: four new-build reps, two runs each; same mesh: saved projects matched
+**Not checked:** a phone or tablet; other parts than the docs' bracket and block
+**To Add:** repo URL once public, docs site URL once it exists

@@ -4696,11 +4696,11 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 
 #### E15 · Does Lighten finish within its 5 minutes on a phone (ui-210, ai-086)
 
-`ui-210` #1, `ai-086` #1 and #2 · iPhone or iPad · 14 min · filed 2026-12-24, widened 2026-12-25, figures updated 2026-12-26 (perf-014, core-156) · **waits on:** the next release on `app.warpcad.com`
+`ui-210` #1, `ai-086` #1 and #2, `perf-016` #1 · iPhone or iPad · 14 min · filed 2026-12-24, widened 2026-12-25, figures updated 2026-12-26 (perf-014, core-156), 2026-12-27 (perf-016) · **waits on:** the next release on `app.warpcad.com`
 
 **Steps:** 1. Open the app. Drag in two cubes. Size one 40 x 20 x 4 mm, centred at X 0, Y 0, Z 2. Size the other 4 x 20 x 34 mm, centred at X -18, Y 0, Z 17. 2. Select both and **Union**. 3. In the Inspector, scroll to **Analyse** and tap **Lighten**. Tap **−X** under Held face, **+X** under Load face, type `20` in Force, tap **−X** under Keep solid, set Keep to `40`, and tap **Lighten**. 4. Time it until the figures appear, keeping the screen on. 5. Tap **Discard**, then **Done**. Start a new project, drag in a cube, size it 60 x 20 x 30 mm at X 0, Y 0, Z 15, and lighten it the same way with `222` in Force. Time it again. 6. When it says **Editable**, tap **Apply**, open **History**, tap **Pockets**, **Edit**, drag one point with a finger, tap **Done**, then **Undo** twice.
 
-**Pass if:** both results appear without the page being reloaded or closed (on the laptop the bracket, which prints as it sits, now takes about 80 s and about 610 MB of tab memory, other brackets up to 185 s and about 640 MB; the block about 1¼ minutes; it stops by itself at 5). The bracket should say either **Editable: 2 pockets in two sketches** or a mesh with a reason: on a phone the app may give up on pockets early and give the mesh, a point can be picked and dragged, and two Undos bring the block back. Type both times in Other, and whether the outlines were easy to edit.
+**Pass if:** both results appear without the page being reloaded or closed (on the laptop the bracket, which prints as it sits, takes about 80 s and now peaks at 265 to 350 MB of WebKit tab memory, where before `perf-016` it could reach 5 GB; other brackets up to 185 s; the block about 1¼ minutes; it stops by itself at 5). The bracket should say either **Editable: 2 pockets in two sketches** or a mesh with a reason: on a phone the app may give up on pockets early and give the mesh, a point can be picked and dragged, and two Undos bring the block back. Type both times in Other, and whether the outlines were easy to edit.
 
 **Answer:** validation
 

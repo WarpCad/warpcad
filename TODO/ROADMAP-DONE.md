@@ -1294,6 +1294,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-152` | Research: re-express a lightened part as editable features | Feature | — | none |
 | ✅ `testing-078` | The lane tools' specs that start child processes have 30 s limits, so a loaded machine slows them instead of failing a landing, and the thin-walled tube in the modal solver spec is half the size. [`done/testing-078`](done/testing-078-land-finish-crash-matrix-times-out-under-load.md) | Finding | — | none |
 | ✅ `core-175` | A lightened mesh's peak, margin and movement are those of the stored mesh solved on about 60,000 cells, not the optimiser's coarse ones, which read low. [`done/core-175`](done/core-175-lightened-mesh-reads-its-stress-on-coarse-cells.md) | Finding | `core-156` ✅ | 24, 25 |
+| ✅ `perf-016` | Lighten no longer leaves gigabytes uncollected in WebKit: the surface decimation reuses its neighbour lists. On the docs' bracket the worst run of a session fell from 510-5,425 MB to 265-350 MB, with the same results; the docs' block is not lowered. [`done/perf-016`](done/perf-016-lighten-tab-memory-in-webkit.md) | Finding | `core-156` ✅ | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2133,5 +2134,6 @@ convention going forward.
 | `core-176` | 2026-12-27 00:41 | about 20m from claim at 00:21 UTC to this row, plus about an hour of landing runs queued behind lane a1. Sonnet built, drove and landed it. |
 | `core-177` | 2026-12-27 01:27 | about 1h from claim at 00:22 UTC to this row, part of it waiting for the shared slot and the landing turn. Opus wrote the tests and the fix, Sonnet drove and landed it. |
 | `core-178` | 2026-12-27 01:58 | about 34m from claim at 01:24 UTC to this row, part of it waiting for the shared slot. Opus wrote the tests and the fix, Sonnet drove and landed it. |
+| `perf-016` | 2026-12-27 03:31 | about 4h30m from the claim at about 23:04 UTC to this row, much of it queued behind other lanes for the shared slot and the landing turn. Sonnet measured, fixed and landed it, much of the time queued behind other lanes for the shared slot. Filed `perf-018`. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

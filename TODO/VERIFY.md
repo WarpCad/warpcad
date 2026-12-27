@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### perf-016: the gigabyte swings in WebKit's tab memory during Lighten (2026-12-27)
+
+Measured on the Mac only: production builds in Playwright's WebKit and Chromium, physical footprint of the web-content
+process, old and new alternating. The figures are in `docs/decisions/3d-print-analysis.md`.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The docs' bracket lightened by hand on an iPhone or iPad finishes without the page being reloaded or closed | Owner | → `TODO/OWNER.md` E15. |
+| 2 | Panel text and the saved project are the same old and new: bracket and block, pockets and **Use the mesh now** | OK | WebKit, one run of each, ids normalised. |
+| 3 | **Apply**, **Undo**, **Redo**, reload; **Stop** then **Lighten** again | OK | New build, WebKit 1440x900: each reload gave the same saved project; no **Apply** after Stop; the second run landed pockets. |
+
 ### core-177 — Splitting a 64-slice wing across its span leaves 10 open edges (2026-12-27 01:27 UTC)
 
 The wing split, its exports and Bisect were driven on both the old and new code. On screen the two cut faces look the
