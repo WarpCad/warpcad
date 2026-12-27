@@ -76,6 +76,26 @@ function overStripPx(page, sheetId) {
 const expectClearOfStrip = (page, sheetId) =>
   expect.poll(() => overStripPx(page, sheetId), { message: `${sheetId} over the strip, px` }).toBeLessThanOrEqual(0)
 
+/** How far the Operations toolbar's foot is below the sheet's top (0 or less is clear of it). @param {Page} page @param {string} sheetId */
+function overToolbarPx(page, sheetId) {
+  return page.evaluate((id) => {
+    const sheet = document.querySelector(`[data-testid="${id}"]`)
+    const toolbar = document.querySelector('[data-testid="operations-toolbar"]')
+    if (!sheet || !toolbar) throw new Error(`no ${id} or toolbar`)
+    return Math.round(toolbar.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top)
+  }, sheetId)
+}
+
+/** The panel is clear of the toolbar and the strip, and its foot buttons are what a tap lands on. @param {Page} page @param {string[]} buttons */
+async function expectPanelBetween(page, buttons) {
+  await expect.poll(() => overToolbarPx(page, 'analysis-panel'), { message: 'the Analyse panel over the toolbar, px' }).toBeLessThanOrEqual(0)
+  await expectClearOfStrip(page, 'analysis-panel')
+  for (const id of buttons) {
+    await expectTopmost(page, id)
+    expect((await page.getByTestId(id).boundingBox())?.height).toBeGreaterThanOrEqual(43.5)
+  }
+}
+
 /** Open **Will it tip?** on one box from the Inspector, leaving the Inspector folded. @param {Page} page */
 async function openTippingPanel(page) {
   await seed(page, [box('tall', 0, [60, 60, 200])])
@@ -138,6 +158,40 @@ test.describe('TODO/ui-223 — on a phone the foot sheets stand on the offline s
         }),
       )
       .toBeLessThanOrEqual(2)
+  })
+
+  // `TODO/ui-229`: the smallest phone, where the panel standing on the strip reached up over the toolbar.
+  test('at 320 x 568 the Analyse panel stays under the Operations toolbar, as the strip goes and comes', async ({ page }) => {
+    await openTippingPanel(page)
+    await page.setViewportSize({ width: 320, height: 568 })
+    await expectPanelBetween(page, ['analysis-panel-tilt-it', 'analysis-panel-done'])
+    await page.getByTestId('pwa-offline-ready-dismiss').click()
+    await expect(page.getByTestId('pwa-offline-ready')).toBeHidden()
+    await expectPanelBetween(page, ['analysis-panel-tilt-it', 'analysis-panel-done'])
+    await raiseUpdateStrip(page)
+    await expectPanelBetween(page, ['analysis-panel-tilt-it', 'analysis-panel-done'])
+    await expectTopmost(page, 'pwa-update-reload')
+  })
+
+  test('at 320 x 568 the tallest form, a Strength check result, scrolls inside the panel with its buttons held', async ({ page }) => {
+    await seed(page, [box('bar', 0, [60, 12, 6])])
+    await select(page, ['bar'])
+    // The Inspector's sheet is too short here to tap in; the button is pressed where it is.
+    await page.getByTestId('inspector-analyse-strength').dispatchEvent('click')
+    await page.setViewportSize({ width: 320, height: 568 })
+    const inspector = page.getByTestId('inspector')
+    if ((await inspector.getAttribute('data-open')) === 'true') await page.getByTestId('inspector-tab').click()
+    await page.getByTestId('analysis-panel-strength-load').fill('2')
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('analysis-panel-strength-result')).toBeVisible()
+    await expectPanelBetween(page, ['analysis-panel-show-on-part', 'analysis-panel-done'])
+    const scrolled = await page.getByTestId('analysis-panel').evaluate((panel) => {
+      panel.scrollTop = panel.scrollHeight
+      return { top: panel.scrollTop, more: panel.scrollHeight - panel.clientHeight }
+    })
+    expect(scrolled.more).toBeGreaterThan(0)
+    expect(scrolled.top).toBeGreaterThan(0)
+    await expectPanelBetween(page, ['analysis-panel-show-on-part', 'analysis-panel-done'])
   })
 
   test('the two-button update strip at 320 px, coming while the panel is open', async ({ page }) => {

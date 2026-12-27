@@ -1193,6 +1193,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ai-087` | `capture_view`'s marker takes outlines (`pathsMm`), so `analyse_hull`'s waterline shows in the picture. [`done/ai-087`](done/ai-087-capture-view-marker-draws-a-waterline.md) | Feature | — | 39 |
 | ✅ `perf-014` | Multigrid preconditions the inner solves of Lighten's mesh optimisation: ten test cases went from about 1,031 s to 554 s in total with the same outcomes (one laptop). The pocket layout is unchanged. [`done/perf-014`](done/perf-014-multigrid-in-the-optimisers-inner-solves.md) | M |
 | ✅ `core-156` | Lighten cuts a bracket along two axes when one will not do: two sketches, two Subtracts, one Undo, judged by the same 10 % gate. 7 of 14 cases passed in every run made, 4 only in some, 3 never; brackets wait 45 to 165 s longer. Filed `perf-016` and `core-174`. [`done/core-156`](done/core-156-cuts-along-two-axes.md) | Feature | `ai-086` ✅, `perf-013` ✅, `perf-014` ✅ | 10, 11, 12 |
+| ✅ `ui-229` | On the smallest phone the Analyse panel stays under the Operations toolbar with the offline or update strip up. Filed `ui-237` and `ui-238`. [`done/ui-229`](done/ui-229-analyse-panel-covers-the-toolbar-with-the-offline-strip.md) | S |
 
 ---
 ---
@@ -2137,5 +2138,6 @@ convention going forward.
 | `core-178` | 2026-12-27 01:58 | about 34m from claim at 01:24 UTC to this row, part of it waiting for the shared slot. Opus wrote the tests and the fix, Sonnet drove and landed it. |
 | `core-179` | 2026-12-27 03:00 | about 1h10m from the progress start at 01:52 UTC to this row, much of it queued for the shared slot behind other lanes, and about another hour of landing after it. Opus measured, tested and built it; Sonnet drove, documented and landed it. |
 | `perf-016` | 2026-12-27 03:31 | about 4h30m from the claim at about 23:04 UTC to this row, much of it queued behind other lanes for the shared slot and the landing turn. Sonnet measured, fixed and landed it, much of the time queued behind other lanes for the shared slot. Filed `perf-018`. |
+| `ui-229` | 2026-12-27 04:03 | about 1h from the preflight at about 03:08 UTC to this row, much of it queued for the shared slot and the landing turn behind other lanes. Sonnet measured, fixed, drove and landed it. Filed `ui-237` and `ui-238`. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

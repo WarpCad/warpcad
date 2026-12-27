@@ -9521,3 +9521,17 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** 7,898 / 8,098 / 7,998 mm3 and saved models changing: production-build drive and diff, this session
 **To Add:** before/after screenshot of the twisted square
+
+## [2026-12-27T04:04:13Z] — fix(ui): keep the phone Analyse panel under the toolbar with the offline strip up (ui-229)
+
+**Post:** A small WarpCad fix for the smallest phones. On a 320 x 568 screen, the strip that says the app is ready to work offline sat at the foot, the Analyse panel stood on top of it, and the panel's head ended up over 28 px of the toolbar.
+
+The panel's height was half the window whatever was under it. It now takes the strip's measured height off that, so its top stays where it is with no strip, and the figures scroll inside it above the held buttons.
+
+Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #CSS
+**Disclosure:** Built with Claude Code.
+**Evidence:** 320 x 568 and 28 px: probe and red run on the old build (chromium, webkit, firefox phone); 25 px clear after: probe on the new build
+**To Add:** before/after screenshot at 320 x 568

@@ -377,14 +377,16 @@ body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head, .ana
 
 /* Phone: a short sheet along the bottom, scrolling inside itself. It docks above the Library tab and
    the Inspector's tab both: one body is always selected while it is open, so the Inspector's tab is
-   always there, and it must stay reachable to edit the part under the panel. */
+   always there, and it must stay reachable to edit the part under the panel. The strip lifts the sheet,
+   so the same height comes off its own (`TODO/ui-229`) and its top stays under the Operations toolbar.
+   160px of it stays in a window too short for both. */
 @media (max-width: 640px) {
   body :global(.sheet.analysis-panel) {
     top: auto;
     bottom: calc(var(--layout-library-tab-height) + var(--layout-inspector-tab-height) + var(--layout-app-strip-height));
     left: 0;
     width: 100%;
-    max-height: 50dvh;
+    max-height: max(min(50dvh, 160px), calc(50dvh - var(--layout-app-strip-height)));
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
 
