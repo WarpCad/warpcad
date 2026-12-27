@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 227 (numbers between Q16 and Q330, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 228 (numbers between Q16 and Q331, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 21 + 15 | ~65 + 51 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,23 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q331 · Keep Lighten's two warning lines for a margin below 1 (core-184)?
+
+**Question:** Assumed these words are right when a lightened part's margin is below 1. If the part as it is may hold: "At this load the part would break (PLA margin 0.93, below 1). Keep more of the volume, or keep the part as it is and check it with Stress analysis." If the part as it is breaks too: "At this load the part would break (PLA margin 0.0932, below 1), and so would the part as it is, so keeping more of the volume is not enough. Lower the load or make the part bigger." Keep them?
+
+**Background:** To choose between the two, Lighten solves the solid part once on coarse cells, only when the margin is below 1; that adds a short wait to a run that has already failed the load. Those cells read stress low, so the second line is said only when it is safe to. Apply is left on in both cases.
+
+**Options:**
+- **Keep them (Recommended):** no work.
+- **Change the words or turn Apply off:** say what in Other. An S-size task.
+- **Explain more**
+
+**If deferred:** they stay as shipped.
+
+**Answer:** question
+
+---
 
 #### Q329 · Let a steadier Lighten raise one part's stress, if it stays well under the mesh (core-182)?
 

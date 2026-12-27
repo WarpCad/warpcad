@@ -2351,3 +2351,57 @@ test.describe('TODO/FIND-core-174 — Lighten on a bed the part cannot be printe
     await expect(refusal).toHaveCount(0)
   })
 })
+
+test.describe('TODO/core-184 — Lighten says when the margin is below 1', () => {
+  test('the block at 1000 N and at 5000 N: the line says what to do about each, and Apply stays on', async ({ page }, info) => {
+    const RUN_MS = 300_000
+    test.setTimeout(3 * RUN_MS)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    // Coarse cells, and the mesh as soon as it is ready (`ui-216`): the line does not turn on how it lands.
+    await page.evaluate(async () => {
+      const load = /** @type {any} */ (window).__e2eImport
+      Object.assign(window, { __e2eLightenCells: 1200 })
+      const { useDocumentStore } = await load('/src/stores/document.js')
+      const { useSelectionStore } = await load('/src/stores/selection.js')
+      useDocumentStore().append({ id: 'block-1', op: 'primitive.cuboid', name: 'Block', params: { size: [60, 20, 30], center: [0, 0, 15] } }, { origin: 'local' })
+      useSelectionStore().select('block-1')
+    })
+    const warning = page.getByTestId('analysis-panel-warning')
+    const apply = page.getByTestId('analysis-panel-apply')
+    const runAt = async (/** @type {string} */ newtons) => {
+      const force = page.getByTestId('analysis-panel-lighten-force')
+      await force.fill(newtons)
+      await force.blur()
+      await page.getByTestId('analysis-panel-lighten-run').click()
+      await page.getByTestId('analysis-panel-use-mesh').click({ timeout: RUN_MS })
+      await expect(apply).toBeVisible({ timeout: RUN_MS })
+      await warning.scrollIntoViewIfNeeded()
+      await expect(warning).toBeInViewport({ ratio: 1 })
+      // The line quotes the figure the card shows above it.
+      const figure = /PLA margin (\S+) \(/.exec(await page.getByTestId('analysis-panel-margins').innerText())?.[1]
+      expect(Number(figure)).toBeLessThan(1)
+      await expect(warning).toContainText(`At this load the part would break (PLA margin ${figure}, below 1)`)
+      await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-under-margin-${newtons}.png`) })
+      await expect(apply).toBeEnabled()
+      await apply.scrollIntoViewIfNeeded()
+      await expect(apply).toBeInViewport({ ratio: 1 })
+    }
+
+    await tapLighten(page)
+    await fillLighten(page)
+    await runAt('1000')
+    await expect(warning).toContainText('Keep more of the volume, or keep the part as it is and check it with Stress analysis.')
+    await page.getByTestId('analysis-panel-discard').click()
+    await expect(warning).toHaveCount(0)
+
+    await runAt('5000')
+    await expect(warning).toContainText('and so would the part as it is, so keeping more of the volume is not enough. Lower the load or make the part bigger.')
+    await apply.click()
+    await expect(page.getByTestId('lighten-toast')).toBeVisible()
+    expect(await bodiesNow(page)).toEqual([
+      { name: 'Block', hidden: true, selected: false },
+      { name: 'Block (lightened)', hidden: false, selected: true },
+    ])
+  })
+})

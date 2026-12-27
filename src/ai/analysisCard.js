@@ -51,6 +51,36 @@ const three = (value) => String(Number(value.toPrecision(3)))
 /** @param {unknown} value @returns {value is number} */
 const finite = (value) => typeof value === 'number' && Number.isFinite(value)
 
+/**
+ * Whether a margin means the part would break at this load (`TODO/core-184`): judged on the number itself,
+ * never on the rounded one. A missing or non-finite margin is not judged.
+ *
+ * @param {unknown} margin
+ * @returns {boolean}
+ */
+export const belowOne = (margin) => finite(margin) && margin < 1
+
+/** @param {number} margin @returns {string} Three significant figures, never rounding a margin below 1 up to "1". */
+const marginText = (margin) => (margin < 1 && three(margin) === '1' ? '0.999' : three(margin))
+
+/**
+ * The line said beside a lightened part's margin when it is below 1 (`TODO/core-184`). `lighten_part`
+ * puts it in its answer, and the Analyse panel shows the answer's own words.
+ *
+ * @param {string} material Its name.
+ * @param {number | null | undefined} margin The lightened part's.
+ * @param {number | null | undefined} originalMargin The part's as it is. Only one below 1 is said: on the
+ *   coarse cells it is worked out on, stress reads low, so one of 1 or more does not show the part holds.
+ * @returns {string | null} `null` when the margin is not below 1.
+ */
+export function marginLine(material, margin, originalMargin) {
+  if (!belowOne(margin)) return null
+  const breaks = `At this load the part would break (${material} margin ${marginText(/** @type {number} */ (margin))}, below 1)`
+  return belowOne(originalMargin)
+    ? `${breaks}, and so would the part as it is, so keeping more of the volume is not enough. Lower the load or make the part bigger.`
+    : `${breaks}. Keep more of the volume, or keep the part as it is and check it with Stress analysis.`
+}
+
 /** @param {unknown} list @returns {string[]} The strings of a list, and nothing else. */
 const stringsOf = (list) => (Array.isArray(list) ? list.filter((entry) => typeof entry === 'string') : [])
 
@@ -205,9 +235,9 @@ export function lightenPanelCardOf(result, margin) {
     bodyId: typeof result.original?.id === 'string' ? result.original.id : '',
     numbers,
     where: typeof result.stress.where === 'string' ? result.stress.where : '',
-    margins: margin === null ? [] : [{ material: String(result.material?.name ?? ''), value: `${three(margin.value)} (${three(margin.min)} to ${three(margin.max)})` }],
+    margins: margin === null ? [] : [{ material: String(result.material?.name ?? ''), value: `${marginText(margin.value)} (${three(margin.min)} to ${three(margin.max)})` }],
     orientation: 'and pulled across the layers, its weakest way',
-    warning: '',
+    warning: typeof result.warning === 'string' ? result.warning : '',
     loadTest: typeof result.loadTest === 'string' ? result.loadTest : '',
     pointMm: null,
     label: '',

@@ -6,8 +6,16 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found by core-175)
 depends: [core-175]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-27).** A lightened part with a margin below 1 carries one line: on the Analyse panel, in
+`lighten_part`'s answer (`warning`) and on the last line of its summary. When the part as it is also breaks, the line
+says so and advises less load or a bigger part instead. To tell which, the solid part is solved once on the run's own
+coarse cells, only when the margin is below 1. The condition and the words are `belowOne` and `marginLine` in
+`src/ai/analysisCard.js`; a margin below 1 is never shown as "1". **Apply**, the lightened shape and saved files are
+unchanged. Checked that keeping more does raise the margin: on a 40 x 10 x 10 mm bar at 60 N it went 0.08, 0.93, 1.36,
+1.86 at Keep 25, 40, 60 and 80 %. Not covered: Strength check and Stress analysis (`core-200`).
 
 ## Problem
 

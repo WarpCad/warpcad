@@ -463,10 +463,26 @@ stands where the block was; **Undo** brings the block back.
 ![The Lighten panel for the bracket at 20 N, with the lightened shape drawn see-through](screenshots/lighten-panel.png)
 
 **Read the margin before you apply.** The margin is the plastic's strength across the layers divided by the peak
-stress, with no safety factor. Above 1 the estimate holds the load; below 1 the part would break under it, and the
-panel still lets you apply it. Stress grows with the load: at ten times this load, 200 N, the margin would be a
-tenth, about 0.21, so this bracket would break. If the margin is too low, keep more of the volume or keep the part
-as it is.
+stress, with no safety factor. Above 1 the estimate holds the load; below 1 the part would break under it. Stress
+grows with the load: at ten times this load, 200 N, the margin would be a tenth, about 0.21, so this bracket would
+break.
+
+When the margin is below 1 the panel says so in a line of its own, and **Apply** still works. `lighten_part`, the
+tool the Assistant and an AI partner use, gives the same line in its answer. The line is one of two:
+
+- *At this load the part would break (PLA margin 0.93, below 1). Keep more of the volume, or keep the part as it is
+  and check it with Stress analysis.* Raise **Keep** and tap **Lighten** again, or tap **Discard** and check the part
+  with **Analyse → Stress analysis**.
+- *At this load the part would break (PLA margin 0.0932, below 1), and so would the part as it is, so keeping more of
+  the volume is not enough. Lower the load or make the part bigger.* Tap **Discard** and change the load or the part.
+
+To tell which to say, Lighten also works out the stress in the part as it is, on the coarser cells. Those read low,
+so the second line is said only when even that figure is over the plastic's strength. The first line is not a sign
+that the part as it is holds.
+
+**Example.** Make a **Cube** 40 × 10 × 10 mm. In **Analyse → Lighten**, choose **Held face** **−X**, **Load face**
+**+X**, **Force** `60` N, **Keep solid** **−X**, set **Keep** to `40` % and tap **Lighten**. The PLA margin is below
+1 and the first line appears. At `600` N the second one does.
 
 ### When it cannot be printed that way up
 

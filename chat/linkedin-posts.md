@@ -9697,3 +9697,17 @@ These runs used headless browsers, not real phones or desktop GPUs. Built with C
 **Disclosure:** Built with Claude Code.
 **Evidence:** box on slab showed slab through about half of cut face before the fix, on three engines → new case in e2e/section-view.e2e.js, run this session; polygon offset -1 on the cap → src/render/sectionPlane.js diff, this commit; section-view spec 36/36 on six projects → run this session; docs picture failed three runs in a row, dark still only → this session; far-plane change flipped a depth tie → TODO/done/testing-080-checking-fit-section-still-differs.md and git log 755a7a7f; docs spec passed three runs in a row after regeneration → this session; headless browsers only → this session's test scope
 **To Add:** none
+
+## [2026-12-27T15:07:28Z] — fix(ai): say when a lightened part's margin is below 1 (core-184)
+
+**Post:** WarpCad's Lighten now says when a lightened part would break under the load it is sized for. Before this change, a Lighten result with a margin below 1 was listed like any other, with no warning.
+
+Now the Analyse panel, the Assistant's lighten_part answer and the end of its summary carry one line saying the part would break at this load. If the part as it is also breaks, the line says so and suggests a lower load or a bigger part. The solid part is solved once only when the margin is below 1, so nothing extra is solved when the margin is 1 or more.
+
+On a 40 x 10 x 10 mm PLA bar at 60 N, the margin ran 0.08, 0.93, 1.36 and 1.86 at Keep 25, 40, 60 and 80 percent. Apply and the saved files are unchanged. The Strength check and Stress analysis cards do not show the line yet. Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** before the change a margin below 1 was shown like any other → diff of src/ai/analysisCard.js and src/ai/tools/lighten.js, this commit; margins 0.08, 0.93, 1.36, 1.86 at Keep 25, 40, 60, 80 % on a 40 x 10 x 10 mm PLA bar at 60 N → Node runs of lighten_part this session; Apply and saved files unchanged → TODO/done/core-184 task text; Strength check and Stress analysis not covered → TODO/FIND-core-200 file in this commit
+**To Add:** none

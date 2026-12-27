@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-184 — A lightened part's margin below 1 is said (2026-12-27 14:45 UTC)
+
+Driven on a production build, Chromium at 390 x 844, 820 x 1180 and 1440 x 900, light and dark, a 60 x 20 x 30 mm block
+made by hand and lightened to 40 % at 1000 N and 5000 N; the build before the change showed the same margins and no
+line. The e2e spec covers chromium-phone, firefox-tablet and webkit-laptop.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The line is readable, nothing is cut off, **Apply** is on and reachable | OK | All 12 drives. |
+| 2 | The wording of the two lines | Owner | → `TODO/OWNER.md` Q331. |
+
 ### ui-233 — The message box stays on a short phone's screen (2026-12-27 13:45 UTC)
 
 Driven on production builds (a made-up key, the API stubbed), WebKit at 320 x 568, 375 x 667, 360 x 640, 390 x 844,

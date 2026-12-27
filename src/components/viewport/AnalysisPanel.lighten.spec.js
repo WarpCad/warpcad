@@ -123,6 +123,21 @@ describe('AnalysisPanel — Lighten (TODO/ui-210)', () => {
   })
 
   it.each([
+    ['says the tool’s line when the margin is below 1, and leaves Apply on (TODO/core-184)', 'At this load the part would break (PLA margin 0.46, below 1). Keep more of the volume, or keep the part as it is and check it with Stress analysis.'],
+    ['has no warning when the answer carries none', undefined],
+  ])('%s', async (_name, warning) => {
+    const { wrapper } = await open()
+    long.optimise.mockReturnValue({ pending: Promise.resolve({ ...outcome, result: { ...outcome.result, ...(warning === undefined ? {} : { warning }) } }) })
+    await fill(wrapper)
+    await wrapper.get('[data-testid="analysis-panel-lighten-inputs"]').trigger('submit')
+    await nextTick()
+    await nextTick()
+    const line = wrapper.find('[data-testid="analysis-panel-warning"]')
+    expect(line.exists() ? line.text() : undefined).toBe(warning)
+    expect(wrapper.get('[data-testid="analysis-panel-apply"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it.each([
     ['features', { as: 'features', line: 'Editable: 4 pockets in one sketch', moves: 'It moves 0.4 mm under the load, 20 % more than the mesh would (0.333 mm).' }, /cut the pockets/i],
     ['mesh', { as: 'mesh', code: 'shape', line: 'A mesh, not editable: this shape is not a straight extrusion between its loaded and held faces.' }, /hide the original/i],
   ])('says first whether the result is %s, above the masses, while Apply is still to come (TODO/FIND-ai-086)', async (as, lands, title) => {

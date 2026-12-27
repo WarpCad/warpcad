@@ -1298,6 +1298,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-152` | Research: re-express a lightened part as editable features | Feature | — | none |
 | ✅ `testing-078` | The lane tools' specs that start child processes have 30 s limits, so a loaded machine slows them instead of failing a landing, and the thin-walled tube in the modal solver spec is half the size. [`done/testing-078`](done/testing-078-land-finish-crash-matrix-times-out-under-load.md) | Finding | — | none |
 | ✅ `core-175` | A lightened mesh's peak, margin and movement are those of the stored mesh solved on about 60,000 cells, not the optimiser's coarse ones, which read low. [`done/core-175`](done/core-175-lightened-mesh-reads-its-stress-on-coarse-cells.md) | Finding | `core-156` ✅ | 24, 25 |
+| ✅ `core-184` | A lightened part whose margin is below 1 says that at this load it would break, and what to do about it, in the panel and in `lighten_part`’s answer. [`done/core-184`](done/core-184-lightened-mesh-under-margin-one-lands-without-a-warning.md) | Finding | `core-175` ✅ | none |
 | ✅ `perf-016` | Lighten no longer leaves gigabytes uncollected in WebKit: the surface decimation reuses its neighbour lists. On the docs' bracket the worst run of a session fell from 510-5,425 MB to 265-350 MB, with the same results; the docs' block is not lowered. [`done/perf-016`](done/perf-016-lighten-tab-memory-in-webkit.md) | Finding | `core-156` ✅ | none |
 | ✅ `ai-093` | The create tool's Twist description says a Loft's walls run straight and the middle narrows, to add a slice every 30 to 45°, and that past about 130° between two slices the twist may not be followed. [`done/ai-093`](done/ai-093-twist-description-does-not-mention-the-narrowing.md) | Finding | `core-173` ✅ | 17 |
 | ✅ `ai-094` | The local web MCP host listens once for a kept-alive socket closing, not once for each request. [`done/ai-094`](done/ai-094-live-host-adds-a-close-listener-per-request.md) | S |
@@ -2159,5 +2160,6 @@ convention going forward.
 | `ai-095` | 2026-12-27 13:21 | about 20m from the preflight at about 13:01 UTC to this row; the landing run still going. Sonnet wrote and drove it; Haiku ran the tests. |
 | `ui-233` | 2026-12-27 13:45 | about 45m from the preflight at about 13:00 UTC to this row, about 20m of it queued for the shared test slot behind other lanes; the landing run still going. Sonnet measured, built, drove and tested it. |
 | `testing-080` | 2026-12-27 14:04 | about 1h15m from the preflight at 13:00 UTC to this row, about 23m of it queued for the landing turn and about 20m for the shared test slot. Sonnet built, drove and landed it. |
+| `core-184` | 2026-12-27 14:45 | about 45m from claim at 14:04 UTC to this row, some of it queued behind other lanes for the test slot; the landing run still going. Sonnet built, drove and tested it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

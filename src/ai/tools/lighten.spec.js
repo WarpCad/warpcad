@@ -1141,7 +1141,7 @@ describe('optimiseLighten — the mesh now, without waiting for pockets (TODO/FI
     expect(outcome.result.summary.startsWith(CHOSEN)).toBe(true)
     expect(outcome.result.stress.peakMPa).toBeGreaterThan(0)
     expect(outcome.mesh.indices.length).toBeGreaterThan(0)
-    expect(run.held.sent.at(-1)).toEqual({ id: search.id, cancel: true })
+    expect(run.held.sent).toContainEqual({ id: search.id, cancel: true })
     expect(run.document.entries.length).toBe(entries)
     expect(run.document.viewHidden()).toBeNull()
   })
@@ -1189,5 +1189,84 @@ describe('optimiseLighten — the mesh now, without waiting for pockets (TODO/FI
     const { document, id } = deepBlock()
     const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...ARM }, { meshNow: new AbortController().signal })).pending
     expect(outcome.result.lands.as).toBe('features')
+  })
+})
+
+describe('lighten_part — a margin below 1 is said (TODO/core-184)', () => {
+  /** PLA across the layers, MPa: what every margin here is over. */
+  const strength = /** @type {any} */ (printedAllowables({ material: 'pla', buildDirection: [1, 0, 0], stressDirection: [1, 0, 0] })).allowableStressMpa.value
+  /** The mesh's own peak, chosen for the margin it gives. @param {number} margin */
+  const meshAt = (margin) => ({ ...FINE, stress: { ...FINE.stress, peakMpa: strength / margin } })
+  /** 20 N holds the 40 × 10 × 10 block many times over; 5 kN breaks it, lightened or not. @param {number} newtons */
+  const loaded = (newtons) => ({ ...BRACKET, loads: [{ side: 'plusX', force: { value: newtons, unit: 'N' } }] })
+
+  /** @param {number} margin @param {number} newtons */
+  async function run(margin, newtons) {
+    const worker = useWorker({ mesh: meshAt(margin) })
+    const { document, id } = block()
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...loaded(newtons) })).pending
+    expect(outcome.error).toBeUndefined()
+    return { outcome, worker }
+  }
+
+  it('below 1, with a part that may hold as it is: keep more of it, or keep it and check it', async () => {
+    const { outcome } = await run(0.46, 20)
+    const line = 'At this load the part would break (PLA margin 0.46, below 1). Keep more of the volume, or keep the part as it is and check it with Stress analysis.'
+    expect(outcome.result.warning).toBe(line)
+    expect(outcome.result.summary.endsWith(`\n${line}`)).toBe(true)
+    const card = /** @type {any} */ (lightenPanelCardOf(outcome.result, outcome.margin))
+    expect(card.warning).toBe(line)
+    expect(card.margins[0].value).toMatch(/^0\.46 /)
+  })
+
+  it('below 1, when the part as it is breaks too: not told to keep it', async () => {
+    const { outcome } = await run(0.46, 5000)
+    expect(outcome.result.warning).toBe(
+      'At this load the part would break (PLA margin 0.46, below 1), and so would the part as it is, so keeping more of the volume is not enough. Lower the load or make the part bigger.',
+    )
+    expect(outcome.result.summary.endsWith(`\n${outcome.result.warning}`)).toBe(true)
+  })
+
+  it('above 1: no line, and the part as it is is not solved for it', async () => {
+    const { outcome, worker } = await run(2, 20)
+    expect(outcome.result.warning).toBeUndefined()
+    expect(outcome.result.summary).not.toMatch(/would break/)
+    expect(/** @type {any} */ (lightenPanelCardOf(outcome.result, outcome.margin)).warning).toBe('')
+    // The run's one stress check, of the lightened cells.
+    expect(worker.sent.filter((message) => message.solve !== undefined)).toHaveLength(1)
+  })
+
+  it('Stop while the part as it is is being solved lands nothing', async () => {
+    useWorker({ mesh: meshAt(0.46) })
+    const { document, id } = block()
+    const entries = document.entries.length
+    const stop = new AbortController()
+    const stages = /** @type {(string | undefined)[]} */ ([])
+    const onProgress = (/** @type {number} */ _fraction, /** @type {string | undefined} */ stage) => {
+      stages.push(stage)
+      if (stage === 'Checking the part as it is') stop.abort()
+    }
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET }, { signal: stop.signal, onProgress })).pending
+    expect(stages).toContain('Checking the part as it is')
+    expect(outcome.cancelled).toBe(true)
+    expect(document.entries.length).toBe(entries)
+  })
+
+  it('through lighten_part: the answer carries the line, and the body lands all the same', async () => {
+    useWorker({ mesh: meshAt(0.46) })
+    const { document, id } = block()
+    const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.warning).toMatch(/would break \(PLA margin 0\.46, below 1\)/)
+    expect(result.body.id).toBeDefined()
+  })
+
+  it('pockets are judged the same way', async () => {
+    useWorker({ pockets: 'run' })
+    const { document, id } = deepBlock()
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...ARM, loads: [{ side: 'plusX', force: { value: 5000, unit: 'N' } }] })).pending
+    expect(outcome.landing.features).toBeDefined()
+    expect(outcome.margin.value).toBeLessThan(1)
+    expect(outcome.result.warning).toMatch(/so would the part as it is/)
+    expect(outcome.result.summary.endsWith(`\n${outcome.result.warning}`)).toBe(true)
   })
 })

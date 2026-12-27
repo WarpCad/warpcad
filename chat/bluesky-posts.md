@@ -6691,3 +6691,12 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** box on slab showed slab through about half of cut face on Chromium, WebKit, Firefox before the fix (19102 of 36088, 2365 of 4290, 2187 of 3800 cut-face pixels) → new case in e2e/section-view.e2e.js, run this session; cap polygon offset -1 → src/render/sectionPlane.js diff, this commit; section-view.e2e.js 36/36 on six engine-viewport projects → run this session; checking-fit docs picture failed only dark, 51 px against 50 → reproduced three times this session; far-plane change in 755a7a7f (2026-12-25) flipped a depth tie → git log 755a7a7f and TODO/done/testing-080-checking-fit-section-still-differs.md; checked in headless browsers only, not real GPUs → this session's test scope
 **To Add:** none
+
+## [2026-12-27T15:07:28Z] — fix(ai): say when a lightened part's margin is below 1 (core-184)
+
+**Post:** WarpCad's Lighten now says when a lightened part would break at this load. A 40 x 10 x 10 mm PLA bar at 60 N had margins of 0.08 to 1.86 across Keep 25 to 80%, and the ones under 1 now show a line saying so. #CAD #OpenSource Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** before the change a margin below 1 was shown like any other → diff of src/ai/analysisCard.js and src/ai/tools/lighten.js, this commit; margins 0.08, 0.93, 1.36, 1.86 at Keep 25, 40, 60, 80 % on a 40 x 10 x 10 mm PLA bar at 60 N → Node runs of lighten_part this session; line shown on the Analyse panel and in lighten_part's answer → src/ai/analysisCard.js marginLine and the judged() step in lighten.js, this commit
+**To Add:** none

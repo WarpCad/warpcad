@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { analysisCardOf, hullPanelCardOf, tippingCardOf, wingCardOf } from './analysisCard.js'
+import { analysisCardOf, belowOne, hullPanelCardOf, lightenPanelCardOf, marginLine, tippingCardOf, wingCardOf } from './analysisCard.js'
 import { PRESSURE_WARNING } from './tools/strength.js'
 
 const stress = {
@@ -364,5 +364,29 @@ describe('wingCardOf (TODO/ui-211)', () => {
   it('is not a card for anything else', () => {
     expect(wingCardOf(undefined)).toBeNull()
     expect(wingCardOf({ error: 'no' })).toBeNull()
+  })
+})
+
+describe('the Lighten margin below 1 (TODO/core-184)', () => {
+  const result = { mass: { beforeG: 10, afterG: 5 }, stress: { peakMPa: 30, where: 'at the clamp' }, material: { name: 'PLA' } }
+  const shown = (/** @type {number} */ value) => lightenPanelCardOf(result, { value, min: value, max: value })?.margins[0]?.value.split(' ')[0]
+
+  it('judges the unrounded number: exactly 1 and above are not below it', () => {
+    expect([0.46, 0.996, 0.9996, 1 - 1e-12].map(belowOne)).toEqual([true, true, true, true])
+    expect([1, 1.0004, 2].map(belowOne)).toEqual([false, false, false])
+    expect([Number.NaN, -Infinity, Infinity, undefined, null].map(belowOne)).toEqual([false, false, false, false, false])
+  })
+
+  it('never shows a margin below 1 as 1, or one of 1 or more as below it', () => {
+    expect([0.996, 0.9994, 0.9996, 1 - 1e-12].map(shown)).toEqual(['0.996', '0.999', '0.999', '0.999'])
+    expect([1, 1.0004, 1.006].map(shown)).toEqual(['1', '1', '1.01'])
+  })
+
+  it('says nothing for a missing or non-finite margin', () => {
+    for (const margin of [undefined, Number.NaN, Infinity, 1, 2]) expect(marginLine('PLA', margin, 0.5)).toBeNull()
+  })
+
+  it('uses the same figure in the line as in the card', () => {
+    expect(marginLine('PLA', 0.9996, null)).toContain('PLA margin 0.999, below 1')
   })
 })

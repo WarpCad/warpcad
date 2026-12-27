@@ -86,6 +86,7 @@ import { LIMITS, assertWriteOrigin } from './limits.js'
 import { findBody } from './read.js'
 import { objectSchema, vectorSchema, withRationale } from './schema.js'
 import { LOAD_TEST_LINE } from './strength.js'
+import { belowOne, marginLine } from '../analysisCard.js'
 import { LOAD_UNITS, MASS_UNITS, REGION, byHandReason, forcesOf, offBody, rounded } from './stress.js'
 
 /** @typedef {import('./index.js').Tool} Tool */
@@ -749,7 +750,29 @@ async function optimise(document, ctx, input, body, plan) {
   )
   if (ctx.signal?.aborted) return cancelled()
   if (stale()) return staleResult()
-  if (pockets.ok) return pocketOutcome(plan, input, body, pockets, { stale: () => (stale() ? staleResult() : null), byHand: ctx.byHand === true })
+  /**
+   * A margin below 1 is said with the answer (`TODO/core-184`). What to do about it turns on whether the part as
+   * it is breaks too, so then, and only then, its own solid cells are solved.
+   *
+   * @param {LightenOutcome} outcome
+   * @returns {Promise<LightenOutcome | { error: string, cancelled?: true, stale?: true }>}
+   */
+  const judged = async (outcome) => {
+    if (!belowOne(outcome.margin?.value)) return outcome
+    stage = 'Checking the part as it is'
+    progressTo(0.98)
+    const whole = await client.solveStaticOffThread(
+      { grid, material: { id: plan.material.id }, supports, loads: loadInputs, buildDirection: plan.buildDirection },
+      { signal: ctx.signal },
+    )
+    if (ctx.signal?.aborted) return cancelled()
+    if (stale()) return staleResult()
+    // One that could not be solved is not judged.
+    const asItIs = whole.ok ? marginOf(plan, whole.result.peak.vonMises.valueMpa) : null
+    const warning = /** @type {string} */ (marginLine(plan.material.name, outcome.margin?.value, asItIs?.value))
+    return { ...outcome, result: { ...outcome.result, warning, summary: `${outcome.result.summary}\n${warning}` } }
+  }
+  if (pockets.ok) return judged(pocketOutcome(plan, input, body, pockets, { stale: () => (stale() ? staleResult() : null), byHand: ctx.byHand === true }))
   const because = meshBecause(pockets)
   const stress = meshStressOf(fine, () => {
     const { vonMises, displacement } = check.result.peak
@@ -803,7 +826,7 @@ async function optimise(document, ctx, input, body, plan) {
   if (input.holdsPerson === true || input.overhead === true) out.loadTest = LOAD_TEST_LINE
   // Counts stay exact: five significant figures would misstate a byte count against its cap.
   const shaped = rounded(out)
-  return {
+  return judged({
     result: {
       ...shaped,
       decimation: { ...shaped.decimation, trianglesBefore: decimation.trianglesBefore, trianglesAfter: decimation.trianglesAfter },
@@ -820,7 +843,7 @@ async function optimise(document, ctx, input, body, plan) {
     },
     mesh: { positions, indices },
     stale: () => (stale() ? staleResult() : null),
-  }
+  })
 }
 
 /** How a peak is to be read, on any cells. */
