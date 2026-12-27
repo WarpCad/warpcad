@@ -9535,3 +9535,19 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** 320 x 568 and 28 px: probe and red run on the old build (chromium, webkit, firefox phone); 25 px clear after: probe on the new build
 **To Add:** before/after screenshot at 320 x 568
+
+## [2026-12-27T04:57:07Z] — fix(ai): say how a loft twist narrows the middle (ai-093)
+
+**Post:** WarpCad's create tool lets a model loft between slices and twist one of them. The description of that twist only gave the sign of the angle. So a request for a 90 degree twist between two slices could come back as a pinched part. A 20 mm square 6 mm up holds 2,400 mm³ as a straight prism, and 1,600 mm³ with a 90 degree twist between its two slices.
+
+The cause is that loft walls run straight between slices, so a twist narrows the middle. The description now says to add a slice every 30 to 45 degrees of turn, and that past about 130 degrees between two slices the twist may not be followed. With one slice in between, the same square holds 2,166 mm³. With three, it holds 2,339 mm³.
+
+I checked the wording on one model with one prompt, three runs each. With the old description, all three runs made two slices. With the new one, all three put a slice every 30 degrees or closer. That is a small test, not a general result. The geometry itself did not change.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 2,400 / 1,600 / 2,166 / 2,339 mm3 from the TODO/done/ai-093 text; three-run slice counts (old: two slices 3 of 3; new: a slice every 30 degrees or closer 3 of 3) from the claude -p --model haiku MCP runs this session; wording from the diff of src/ai/tools/schema.js in this commit; geometry unchanged from the same diff, which touches only the description
+**To Add:** before/after picture of the 90 degree twisted square

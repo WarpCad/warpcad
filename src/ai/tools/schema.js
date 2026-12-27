@@ -820,7 +820,7 @@ export const SKETCH_PARAMS_SCHEMA = Object.freeze(
             id: { type: 'string', description: 'A slice id, unique within the sketch, e.g. "s1".' },
             zMm: { type: 'number', description: 'Offset along the sketch’s local Z, in millimetres.' },
             offsetMm: vectorSchema(2, 'Optional: shift the whole slice in its plane, [x, y] in millimetres, after rotateDeg — a swept-back wing tip.'),
-            rotateDeg: { type: 'number', description: 'Optional: turn the whole slice about its origin, in degrees, counter-clockwise seen from above, about the slice origin. With a wing’s leading edge on the origin and its chord along +X, a positive value lifts the trailing edge, which is washout (2 gives a tip 2 degrees washed out); a negative value is wash-in.' },
+            rotateDeg: { type: 'number', description: 'Optional: turn the whole slice about its origin, in degrees, counter-clockwise seen from above. With a wing’s leading edge on the origin and its chord along +X, a positive value lifts the trailing edge, which is washout (2 gives a tip 2 degrees washed out); a negative value is wash-in. Loft walls run straight between slices, so a twist narrows the middle: add a slice every 30 to 45 degrees of turn. Past about 130 degrees between two slices the twist may not be followed.' },
             referenceImage: {
               type: 'string',
               description:

@@ -387,6 +387,17 @@ function sliceProfileSchema() {
   return /** @type {JsonSchema} */ (profiles.items)
 }
 
+describe('the Twist description (TODO/ai-093)', () => {
+  it('says the middle of a Loft narrows, how often to add a slice, and where a twist may be lost', () => {
+    const slices = /** @type {JsonSchema} */ (SKETCH_PARAMS_SCHEMA.properties?.slices)
+    const text = slices.items?.properties?.rotateDeg.description ?? ''
+    expect(text).toMatch(/Loft walls run straight between slices/)
+    expect(text).toMatch(/narrows/)
+    expect(text).toMatch(/every 30 to 45 degrees/)
+    expect(text).toMatch(/past about 130 degrees between two slices .* may not be followed/i)
+  })
+})
+
 describe('curves in the sketch schema (TODO/sketch-008)', () => {
   it('accepts a curve profile, a polyline with its source, and a slice offset and twist', () => {
     const params = {

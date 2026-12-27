@@ -6579,3 +6579,13 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** 320 x 568 and 28 px: probe and red run on the old build (chromium, webkit, firefox phone); 25 px clear after: probe on the new build
 **To Add:** before/after screenshot at 320 x 568
+
+## [2026-12-27T04:57:07Z] — fix(ai): say how a loft twist narrows the middle (ai-093)
+
+**Post:** A WarpCad loft's walls run straight between slices, so a twist narrows the middle. A 20 mm square 6 mm up holds 2,400 mm³, and 1,600 with a 90 degree twist. The create tool now says to add a slice every 30 to 45 degrees. Built with Claude Code, reviewed by me. #CAD #OpenSource
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 2,400 / 1,600 mm3 from the TODO/done/ai-093 text (re-measured after core-178 and core-179); create-tool description text from the diff of src/ai/tools/schema.js in this commit
+**To Add:** before/after picture of the 90 degree twisted square
