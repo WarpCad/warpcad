@@ -970,11 +970,13 @@ describe('loftRings looks past a point on a straight side of a rounded outline (
   it('the sampled flat underside of a section keeps its points, joined to its neighbour’s as they were', async () => {
     // A half ellipse over a flat side: corner to corner the sides match, but they do not run the same
     // way, so the points on the flat stay samples of the outline. The numbers are those before core-181.
+    // Except the first, 480.196472 until core-192: both halves are even about x = 0, and were joined
+    // leaning to one side of it. Corner to corner it would be 510.909.
     const section = (a, b, flat) => [
       ...Array.from({ length: 13 }, (_, i) => [a * Math.cos((Math.PI * i) / 12), b * Math.sin((Math.PI * i) / 12)]),
       ...Array.from({ length: flat }, (_, i) => [-a + (2 * a * (i + 1)) / (flat + 1), 0]),
     ]
-    expect(volume(loft([section(12, 3, 5), section(5, 11, 3)]))).toBeCloseTo(480.196472, 6)
+    expect(volume(loft([section(12, 3, 5), section(5, 11, 3)]))).toBeCloseTo(482.194969, 6)
     const { naca4 } = await import('./curves.js')
     const flat = (code, chordMm) => naca4(code, chordMm, { points: 40 }).map(([x, y]) => [x, Math.max(y, 0)])
     expect(volume(loft([flat('4412', 120), flat('2415', 70)]))).toBeCloseTo(3693.341104, 6)
@@ -1468,5 +1470,261 @@ describe('loftRings joins the same corners whichever way both outlines face (TOD
         expect([farRight(lower), farLeft(lower)].some((x) => Math.abs(first[0] - x) < 1e-9)).toBe(true)
       }
     }
+  })
+})
+
+describe('loftRings joins outlines that are symmetric in the same direction evenly to both sides (TODO/core-192)', () => {
+  const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
+  const rhombus = (w, h) => [[w / 2, 0], [0, h / 2], [-w / 2, 0], [0, -h / 2]]
+  const trapezoid = (bottom, top, h) => [[-bottom / 2, -h / 2], [bottom / 2, -h / 2], [top / 2, h / 2], [-top / 2, h / 2]]
+  const plus = (a, t) => [[-t, -a], [t, -a], [t, -t], [a, -t], [a, t], [t, t], [t, a], [-t, a], [-t, t], [-a, t], [-a, -t], [-t, -t]]
+  const regular = (n, radius, fromDeg = 0) =>
+    Array.from({ length: n }, (_, index) => {
+      const angle = (2 * Math.PI * index) / n + (fromDeg * Math.PI) / 180
+      return [radius * Math.cos(angle), radius * Math.sin(angle)]
+    })
+  const roundedRect = (w, h, r) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sy], quarter) =>
+    Array.from({ length: 5 }, (_, step) => {
+      const angle = ((quarter + step / 4) * Math.PI) / 2
+      return [(w / 2 - r) * sx + r * Math.cos(angle), (h / 2 - r) * sy + r * Math.sin(angle)]
+    }),
+  )
+  const turn = (ring, deg) => {
+    const r = (deg * Math.PI) / 180
+    return ring.map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)])
+  }
+  const moved = (ring, dx, dy) => ring.map(([x, y]) => [x + dx, y + dy])
+  const roll = (ring, by) => [...ring.slice(by), ...ring.slice(0, by)]
+  const withPoint = (ring, side, share) => {
+    const [a, b] = [ring[side], ring[(side + 1) % ring.length]]
+    return [...ring.slice(0, side + 1), [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share], ...ring.slice(side + 1)]
+  }
+  /** Outlines 6 mm apart, each a ring or a ring with its Twist. */
+  const loft = (outlines, resolution = 0) =>
+    loftRings(
+      outlines.map((outline, index) => {
+        const { ring, deg } = Array.isArray(outline) ? { ring: outline, deg: 0 } : outline
+        return { zMm: 6 * index, pointsMm: deg ? turn(ring, deg) : ring, ...(deg ? { untwistedMm: ring } : {}) }
+      }),
+      resolution,
+    ).map((ring) => ring.pointsMm)
+  /** The exact volume of the first two rings' smooth walls. */
+  const volume = ([a, b]) => {
+    const middle = a.map((point, i) => [(point[0] + b[i][0]) / 2, (point[1] + b[i][1]) / 2])
+    return signedAreaMm2(a) + 4 * signedAreaMm2(middle) + signedAreaMm2(b)
+  }
+  /** How far, in mm, any join lies from the nearest one of the other Loft. */
+  const farthestJoin = (one, other) => {
+    const joins = (rings) => rings[0].map((_, index) => rings.flatMap((ring) => ring[index]))
+    const others = joins(other)
+    return Math.max(...joins(one).map((join) => Math.min(...others.map((item) => Math.max(...item.map((value, axis) => Math.abs(value - join[axis])))))))
+  }
+  /** How far a Loft is from its own mirror image in the line through the origin at `deg` to X. */
+  const lean = (rings, deg) => farthestJoin(rings, rings.map((ring) => turn(ring.map(([x, y]) => [x, -y]), 2 * deg)))
+  const expectWellFormed = (rings, outlines) => {
+    for (const [level, ring] of rings.entries()) {
+      expect(ring).toHaveLength(rings[0].length)
+      expect(signedAreaMm2(ring)).toBeCloseTo(Math.abs(signedAreaMm2(outlines[level])), 6)
+      for (const corner of outlines[level]) expect(hasPoint(ring, corner, 1e-9), `${corner}`).toBe(true)
+      if (level > 0) expect(wallsCross(rings[level - 1], ring)).toBe(false)
+    }
+  }
+
+  // [name, lower, upper, the directions both are symmetric in, in degrees to X]
+  const SHARED = [
+    ['a rectangle and a circle', rect(16, 6), regular(64, 5), [0, 90]],
+    ['a rectangle and a hexagon', rect(20, 10), regular(6, 6), [0, 90]],
+    ['an upright rectangle and a hexagon', rect(10, 20), regular(6, 6), [0, 90]],
+    ['a square and a circle', rect(20, 20), regular(48, 6), [0, 45, 90, 135]],
+    ['a square and a hexagon', rect(20, 20), regular(6, 8), [0, 90]],
+    ['a rectangle and a pentagon, through a corner of one', rect(20, 10), regular(5, 6), [0]],
+    ['a pentagon and a hexagon, through a corner of both', regular(5, 8), regular(6, 10), [0]],
+    ['a trapezoid and a circle', trapezoid(20, 12, 10), regular(48, 6), [90]],
+    ['a triangle and a rectangle', regular(3, 10, 90), rect(16, 6), [90]],
+    ['a plus sign and a rectangle', plus(10, 3), rect(16, 6), [0, 90]],
+    ['a rounded rectangle and a rectangle', roundedRect(20, 10, 2), rect(16, 6), [0, 90]],
+    ['a circle and an ellipse', regular(64, 10), regular(64, 1).map(([x, y]) => [15 * x, 6 * y]), [0, 90]],
+  ]
+
+  for (const [name, one, other, lines] of SHARED) {
+    it(`is its own mirror image, whichever is below: ${name}`, () => {
+      for (const outlines of [[one, other], [other, one]]) {
+        const rings = loft(outlines)
+        for (const deg of lines) expect(lean(rings, deg), `at ${deg}°`).toBeLessThan(1e-6)
+        expectWellFormed(rings, outlines)
+      }
+    })
+  }
+
+  it('is the same solid whichever is below, from any first point, either way round and at any angle', () => {
+    for (const [name, one, other] of SHARED) {
+      const built = loft([one, other])
+      expect(volume(loft([other, one])), name).toBeCloseTo(volume(built), 6)
+      for (const deg of [33, 90, 127]) {
+        const facing = loft([turn(one, deg), turn(other, deg)])
+        expect(farthestJoin(facing, built.map((ring) => turn(ring, deg))), `${name} at ${deg}°`).toBeLessThan(1e-6)
+      }
+      const listed = loft([roll(one, 1), roll([...other].reverse(), 2)])
+      expect(farthestJoin(listed, built), `${name}, listed otherwise`).toBeLessThan(1e-6)
+    }
+  })
+
+  it('also off the origin, and with one outline moved along the line of symmetry', () => {
+    const [one, other] = [rect(20, 10), regular(6, 6)]
+    const built = volume(loft([one, other]))
+    const away = loft([moved(one, 300, -70), moved(other, 300, -70)])
+    expect(lean(away.map((ring) => moved(ring, -300, 70)), 0)).toBeLessThan(1e-6)
+    const along = loft([one, moved(other, 4, 0)])
+    expect(lean(along, 0)).toBeLessThan(1e-6)
+    expect(volume(along)).toBeCloseTo(built, 6)
+  })
+
+  it('a point on a straight side or a repeated point does not make it lean', () => {
+    const [one, other] = [rect(20, 10), regular(6, 6)]
+    const built = volume(loft([one, other]))
+    for (const [side, share] of [[0, 0.3], [1, 0.5], [1, 0.2], [3, 0.7]]) {
+      const below = withPoint(one, side, share)
+      const rings = loft([below, other])
+      expect(volume(rings), `side ${side} at ${share}`).toBeCloseTo(built, 6)
+      expectWellFormed(rings, [below, other])
+    }
+    const repeated = [one[0], ...one]
+    expect(farthestJoin(loft([repeated, other]), loft([one, other]))).toBeLessThan(1e-9)
+    const flat = [[0, 0], [5, 0], [10, 0], [5, 0]]
+    expect(() => loft([flat, other])).toThrow(/encloses no area/)
+    expect(() => loft([one, flat])).toThrow(/encloses no area/)
+  })
+
+  it('three slices: corner stays on corner between the rectangles, and the circle above is even', () => {
+    const outlines = [rect(20, 10), rect(16, 6), regular(64, 5)]
+    const rings = loft(outlines)
+    expect(lean(rings, 0)).toBeLessThan(1e-6)
+    expect(lean(rings, 90)).toBeLessThan(1e-6)
+    expect(volume(rings)).toBeCloseTo(872, 6)
+    expectWellFormed(rings, outlines)
+  })
+
+  it('at a higher resolution, and with as many points as an outline may have', () => {
+    const outlines = [rect(16, 6), regular(6, 5)]
+    expect(volume(loft(outlines, 64))).toBeCloseTo(volume(loft(outlines)), 6)
+    expect(loft(outlines, 64)[0]).toHaveLength(64)
+    for (const count of [250, 256]) {
+      const [a, b] = loft([rect(16, 6), regular(count, 5)])
+      expect(a.length).toBeLessThanOrEqual(256)
+      expect(b).toHaveLength(a.length)
+      expect(wallsCross(a, b)).toBe(false)
+    }
+  })
+
+  it('a Twist turns the even joins, and a twisted circle is still a circle', () => {
+    const [lower, upper] = [rect(20, 10), regular(6, 6)]
+    const [below, above] = loft([lower, upper])
+    expect(farthestJoin(loft([lower, { ring: upper, deg: 25 }]), [below, turn(above, 25)])).toBeLessThan(1e-6)
+    const straight = volume(loft([rect(16, 6), regular(64, 5)]))
+    for (const deg of [0.5, 1, 3, 20, 77]) {
+      const twisted = volume(loft([rect(16, 6), { ring: regular(64, 5), deg }]))
+      expect(Math.abs(twisted / straight - 1), `${deg}°`).toBeLessThan(1e-3)
+    }
+  })
+
+  it('gives up being even where the walls could then no longer follow a Twist', () => {
+    // Even, these walls cross at 130°, and the Loft would fall back to 417 mm³ with its Twist undone.
+    const upper = regular(6, 6)
+    let told = 0
+    const rings = loftRings(
+      [{ zMm: 0, pointsMm: rect(8, 6) }, { zMm: 6, pointsMm: turn(upper, 130), untwistedMm: upper }],
+      0,
+      () => { told += 1 },
+    ).map((ring) => ring.pointsMm)
+    expect(told).toBe(0)
+    expect(volume(rings)).toBeCloseTo(238.878, 3)
+  })
+
+  const OFFSETS = [[0, 0], [3, 0], [0.02, 0.02], [2, 3], [-5, 4], [140, -75]]
+  /** Every slice put back over the origin: how a Loft pairs its points, whatever its offsets. */
+  const pairing = (outlines, offsets) => {
+    const rings = loftRings(
+      outlines.map((outline, level) => {
+        const { ring, deg } = Array.isArray(outline) ? { ring: outline, deg: 0 } : outline
+        const at = (points) => moved(points, ...offsets[level])
+        return { zMm: 6 * level, pointsMm: at(deg ? turn(ring, deg) : ring), ...(deg ? { untwistedMm: at(ring) } : {}) }
+      }),
+      0,
+    )
+    return rings.map((ring, level) => moved(ring.pointsMm, -offsets[level][0], -offsets[level][1]))
+  }
+  const expectSamePairing = (one, other, label) => {
+    expect(one[0], label).toHaveLength(other[0].length)
+    const farthest = Math.max(...one.flatMap((ring, level) => ring.map((point, at) => Math.hypot(point[0] - other[level][at][0], point[1] - other[level][at][1]))))
+    expect(farthest, label).toBeLessThan(1e-9)
+  }
+
+  it.each([
+    ['a hexagon under a rectangle', [regular(6, 6), rect(10, 20)], 870.985],
+    ['a circle under a rectangle', [regular(64, 5), rect(6, 16)], 534.264],
+    ['a pentagon under a rectangle', [regular(5, 8), rect(14, 9)], 841.856],
+    ['a hexagon under a rectangle with a Twist', [regular(6, 6), { ring: rect(10, 20), deg: 25 }], null],
+    ['a rectangle under a circle with a Twist', [rect(16, 6), { ring: regular(64, 5), deg: 25 }], null],
+    ['an L under a rectangle', [[[0, 0], [15, 0], [15, 4], [4, 4], [4, 20], [0, 20]], rect(16, 6)], 703.127],
+  ])('moving a slice never changes how the points are paired: %s', (_, outlines, exactMm3) => {
+    const still = pairing(outlines, [[0, 0], [0, 0]])
+    for (const offset of OFFSETS) {
+      const label = `offset ${offset}`
+      const rings = pairing(outlines, [[0, 0], offset])
+      expectSamePairing(rings, still, label)
+      expect(volume(rings), label).toBeCloseTo(volume(still), 9)
+      if (exactMm3 !== null) expect(volume(rings), label).toBeCloseTo(exactMm3, 2)
+    }
+  })
+
+  it('moving the middle one of three slices never changes how the points are paired', () => {
+    for (const outlines of [
+      [regular(6, 6), rect(10, 20), regular(64, 5)],
+      [regular(64, 5), rect(6, 16), rect(8, 12)],
+      [rect(20, 10), { ring: regular(6, 6), deg: 20 }, regular(48, 4)],
+    ]) {
+      const none = [[0, 0], [0, 0], [0, 0]]
+      const still = pairing(outlines, none)
+      for (const offset of OFFSETS) expectSamePairing(pairing(outlines, [[0, 0], offset, [0, 0]]), still, `offset ${offset}`)
+    }
+  })
+
+  it('a Twist about the origin of an outline drawn off it pairs the points as one about its own centre', () => {
+    // The app turns a slice about the sketch's origin, which carries an outline drawn off it round.
+    for (const [lower, upper] of [[rect(20, 10), regular(6, 6)], [rect(16, 6), regular(64, 5)]]) {
+      for (const deg of [25, 60, 90]) {
+        const [cx, cy] = turn([[7, -4]], deg)[0]
+        const drawnOff = moved(upper, 7, -4)
+        const [a, b] = loft([lower, { ring: drawnOff, deg }])
+        const [c, d] = loft([lower, { ring: upper, deg }])
+        expectSamePairing([a, moved(b, -cx, -cy)], [c, d], `${deg}°`)
+      }
+    }
+  })
+
+  it('beside a circle, a small Twist changes a Loft a little, and no angle undoes one', () => {
+    const total = (outlines) => {
+      const rings = loft(outlines)
+      return volume(rings) + volume(rings.slice(1))
+    }
+    for (const [name, stack] of [
+      ['a rectangle, a twisted hexagon, a circle', (deg) => [rect(20, 10), { ring: regular(6, 6), deg }, regular(48, 4)]],
+      ['a circle, a twisted rectangle, a rectangle', (deg) => [regular(64, 5), { ring: rect(6, 16), deg }, rect(5, 12)]],
+      ['a circle, a twisted hexagon, a rectangle', (deg) => [regular(64, 5), { ring: regular(6, 6), deg }, rect(6, 16)]],
+    ]) {
+      for (const deg of [0, 30, 60]) {
+        expect(Math.abs(total(stack(deg + 0.01)) / total(stack(deg)) - 1), `${name} at ${deg}°`).toBeLessThan(2e-3)
+      }
+    }
+  })
+
+  // Values from before this rule: only outlines symmetric in the same direction are joined otherwise.
+  it('leaves alone outlines not symmetric in the same direction, and corners already on corners', () => {
+    const leaves = (outlines, before) => expect(volume(loft(outlines))).toBeCloseTo(before, 3)
+    leaves([rect(20, 10), turn(regular(6, 6), 20)], 866.671)
+    leaves([rect(20, 10), rhombus(16, 8)], 688)
+    leaves([rect(20, 20), regular(4, 10)], 1600)
+    leaves([rect(20, 10), rect(16, 6)], 872)
+    leaves([[[0, 0], [15, 0], [15, 4], [4, 4], [4, 20], [0, 20]], rect(16, 6)], 703.127)
   })
 })

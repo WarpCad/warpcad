@@ -1319,6 +1319,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-187` | A Fillet or Chamfer on leaning, twisted or bulging walls is refused in plain words instead of building the wrong shape. Saved projects with such a step no longer open. Filed `core-204` to `core-206`. [`done/core-187`](done/core-187-rim-on-oblique-walls-builds-a-wrong-solid.md) | Finding | `core-176` ✅ | 9 |
 | ✅ `core-188` | A Fillet or Chamfer that reaches past a step or floor says how far in it is and that the radius must be less, in place of kernel text. Filed `core-210` and `core-211`. [`done/core-188`](done/core-188-plain-refusal-for-a-step-inside-the-rim.md) | Finding | S |
 | ✅ `core-191` | A Loft between irregular outlines, or with a sharp wing section at the bottom, is the same solid whichever way both outlines face on the plane. Some saved Lofts change shape. Filed `core-212`. [`done/core-191`](done/core-191-loft-depends-on-how-outlines-face-on-the-plane.md) | Finding | `core-178` ✅ | 9, 17, 38 |
+| ✅ `core-192` | A Loft between two outlines symmetric in the same direction, as a rectangle and a circle or a hexagon, has walls even to both sides and no longer changes with which way it faces. Some saved Lofts change shape. Narrowed `core-212`. [`done/core-192`](done/core-192-loft-between-symmetric-outlines-can-lean.md) | Finding | `core-178` ✅ | 9, 17, 38 |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2183,5 +2184,6 @@ convention going forward.
 | `core-188` | 2026-12-27 21:32 | about 40m from the preflight at 20:52 UTC to this row, about 10 of them queued behind `core-189` for the test slot |
 | `core-191` | 2026-12-27 22:11 | from about 21:15 UTC (the Sonnet half) to this row, much of it queued behind other lanes for the test slot; the Opus half that wrote the code and unit tests is not timed here. Sonnet drove, documented and landed it. |
 | `perf-018` | 2026-12-27 23:00 | about 1h50m from the claim at 21:13 UTC to this row, much of it queued behind other lanes for the slot and the landing turn. Sonnet measured, fixed, documented and landed it. |
+| `core-192` | 2026-12-27 23:30 | from about 22:12 UTC (after `core-191` landed) to this row; the Opus half that wrote the code and unit tests is not timed separately. Sonnet documented, drove and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

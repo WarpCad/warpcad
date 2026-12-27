@@ -552,7 +552,8 @@ rectangle to rhombus, sharp-edged wings, and the Loft fixtures (bit-identical).
 Limits:
 
 - Closed in part by `core-191`, below: a Loft depending on which way both outlines face on the plane.
-- Outlines that are each their own mirror image can lean one way, with no difference in volume.
+- Outlines that are each their own mirror image could lean one way, and the two ways differed in volume. Closed by
+  `core-192`, below, where both are symmetric in the same direction.
 - Three slices still differ from their mirror image in 41 to 103 of 600, by at most 0.0094 % of volume.
 
 Time, before and after (laptop, Node): 40 circles by 200 points 48 and 49 ms; a 40-slice twisted wing 66 and 66 ms; the
@@ -599,9 +600,9 @@ sound both ways).
 
 Limits:
 
-- The bottom outline still depends on facing when it is a circle, an ellipse, a rounded rectangle, a regular polygon of
-  five or more corners, or has more than 14 hull corners (a gear). A 5 mm radius circle under a 16 x 6 mm rectangle, 6 mm
-  up, is 515 mm3, and 424 mm3 with the rectangle turned a quarter turn (`core-212`).
+- Unless all the outlines are symmetric in the same direction (`core-192`, below), the bottom outline still depends on
+  facing when it is a circle, an ellipse, a rounded rectangle, a regular polygon of
+  five or more corners, or has more than 14 hull corners (a gear) (`core-212`).
 - Three slices with a small Twist can still depend on facing, by at most 7.6 % (142 % before); other multi-slice cases by
   at most 0.034 %.
 - The crossing test is skipped for Lofts that need more than 256 shared stations.
@@ -609,6 +610,44 @@ Limits:
 Planning time, before and after (Node, ms): a 250 and 251-point pair 2.97 and 3.00; 40 such slices 81.7 and 87.9; a
 40-slice twisted wing 25.4 and 24.2; 20 gear slices 51.3 and 51.8; 18 slices of unrelated jagged outlines of 13 and 14
 corners 0.62 and 32.1, the slowest ratio.
+
+### Even walls between symmetric outlines (`core-192`)
+
+Outlines joined by distance line up exactly only at their starts, and a start was a vertex. A rectangle has no vertex on
+its line of symmetry, so between a rectangle and a circle or a hexagon the walls started at a corner and leaned one way.
+The volume depended on which way: a 5 mm radius circle under a centred 6 x 16 mm rectangle, 6 mm up, was about 424 mm3,
+and under the same rectangle 16 x 6 about 515. Both are now about 532.
+
+A last step in `chooseLoftPlan`, `evenedOut`, lines such pairs up again where the line of symmetry, through each outline's
+own centre, crosses it, adding a temporary point where there is no vertex. It runs when every outline is its own mirror
+image in a line of one common direction, to within 1e-6 of its size (a circle counts for any direction). Where the lines
+lie does not matter, so an offset never changes which points are joined (15,540 swept positions, no change).
+
+The old plan is kept when the outlines share no direction, are already even, a corner-to-corner pair is not even about the
+line, more than 256 shared stations would be needed, or the even walls would cross with their Twist on.
+
+**Saved Lofts between symmetric outlines change shape.** Change in volume by family, 300 seeded Lofts each, bottom under
+top, median and range: rectangle under circle 0.03 % (0 to 1.2); circle under rectangle 10.3 % (0 to 26.9); rectangle
+under regular polygon 0.36 % (0 to 5.0); regular polygon under rectangle 3.95 % (0 to 27.8); rounded rectangle under
+rounded rectangle 0.19 % (0 to 10.2); rounded rectangle under rectangle 1.10 % (0 to 15.0); plus sign under rectangle
+1.33 % (0 to 8.1); random symmetric outlines 0.35 % (0 to 32.5). With a Twist, rectangle under regular polygon changed
+by -47.6 to 34.0 % in 1,000: the old lean added to a Twist one way and cancelled it the other. A 20 x 10 mm rectangle
+under a 6 mm radius hexagon was 871 mm3 at +30 degrees and 729 at -30, and is 835 both ways. No case changed out of 300
+for each of: rectangle and rectangle, L and L, L and rectangle, rhombus and rectangle, rhombus and L, wing and wing,
+irregular pairs. Both tugboat Lofts are unchanged. Of the 738 Lofts the specs build, 8 changed. No Loft newly open or
+crossing, and no corner lost.
+
+Limits:
+
+- At a large Twist, where the even walls would cross and the old ones do not, the old walls are used. A 20 x 10 mm
+  rectangle under a 6 mm radius hexagon steps from about 444 to 586 mm3 near 120 degrees, a step it did not have before.
+  Near -120 degrees the old jump (834 to 341) is now smaller (834 to 444).
+- A rectangle under a rhombus, or a square under a diamond, still leans: they are joined corner to corner, which is
+  treated as a drawn turn.
+- Lofts needing more than 256 shared stations keep the old walls.
+- At an explicit high resolution the extra points may be placed unevenly.
+
+Time (Node): a rectangle under a 250-point circle plans in about 12.7 to 18.2 ms.
 
 ### Equal point counts (`core-180`)
 

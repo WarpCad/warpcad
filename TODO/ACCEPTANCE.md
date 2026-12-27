@@ -3178,7 +3178,9 @@ reopens with the result intact, and **Edit sketch** on a fresh tube still opens 
 outlines after a reload. Step 10 works with no modifier key; at 390 px the toolbar clears
 the orientation gizmo (finding #2) and nothing pops up over the drawing plane (finding #3).
 
-**Last run**: 2026-12-27 22:10 UTC (`core-191`, lane a3; spec, plus a drive of the changed part) — **PASS for what this task can affect (Loft)**: `e2e/sketch-primitive.e2e.js` Loft cases on three engines (59 of 60; the one failure was the new case missing the `testing-081` press guard, then 105 of 105 for the rhombus cases repeated). Driven by script on a production build, Chromium 1440x900 and WebKit 390x844: a rhombus under an L is 602.629 mm3 with both outlines turned 0, 90, 180 and 270 degrees. The tube, Subtract and reload steps were not driven.
+**Last run**: 2026-12-27 23:48 UTC (`core-192`, lane a3; spec, plus a drive of the changed part) — **PASS for what this task can affect (Loft)**: `e2e/sketch-primitive.e2e.js` green in the landing pair firefox-tablet + chromium-laptop (1866 passed, 0 failed across the suite). Driven by script on a production build, Chromium 1440x900 and WebKit 390x844: a 5 mm radius circle under a centred 6 x 16 or 16 x 6 mm rectangle, 6 mm up, is 531.811 mm3 both ways; under the docs' L 581.620, and 610.456 with the L turned a quarter turn (not symmetric, `core-212`); a hexagon under 20 x 10 is 873.927 and under 10 x 20 870.985. The tube, Subtract, reload and touch-only steps were not driven.
+
+**Last run**: 2026-12-27 22:10 UTC (`core-191`, lane a3; spec, plus a drive of the changed part) — **PASS for what this task can affect (Loft)**: `e2e/sketch-primitive.e2e.js` Loft cases on three engines (59 of 60; the one failure was most likely the new case missing the `testing-081` press guard, then 105 of 105 for the rhombus cases repeated). Driven by script on a production build, Chromium 1440x900 and WebKit 390x844: a rhombus under an L is 602.629 mm3 with both outlines turned 0, 90, 180 and 270 degrees. The tube, Subtract and reload steps were not driven.
 
 **Last run**: 2026-12-27 21:32 UTC (`core-188`, lane a2) — **PASS (by spec, plus a drive of the changed part)**: `e2e/sketch-primitive.e2e.js` in the landing pair webkit-tablet + firefox-laptop, 1809 passed, 0 failed. Driven on a production build, Chromium, at 390x844, 820x1180 and 1440x900, light and dark: two cubes placed and set by hand and unioned (built at laptop size, then resized), Fillet and Chamfer of 5 refused past the 4 mm step with the new sentence, Cancel and the commit button on screen, 3 accepted; then a Fillet and a Chamfer on a plain cube. The `core-176` and `core-187` sloped and leaning steps are in the landing run's `e2e/fillet-chamfer-operation.e2e.js`.
 
@@ -4404,6 +4406,8 @@ wing** (no new body, its span about 20 % longer) rather than building a second o
 **Repeatable number** (`ai-011`): `ANTHROPIC_API_KEY=… npm run eval:ai -- --case airfoil-wing` runs this
 sentence several times and scores the geometry (`bench/ai/README.md`); it never runs in CI.
 
+**Last run**: 2026-12-27 23:48 UTC (`core-192`, lane a3; spec) — **PASS for what this task can affect (plumbing and wing geometry)**: `e2e/ai-scripted.e2e.js`, `e2e/ai-wing.e2e.js` (dev specs, 152 passed, 0 failed) and `e2e/sketch-airfoil.e2e.js` (landing pair firefox-tablet + chromium-laptop) green. No step driven by hand. No live model.
+
 **Last run**: 2026-12-27 22:10 UTC (`core-191`, lane a3; spec, plus a drive of the wing) — **PASS for what this task can affect (plumbing and wing geometry)**: `e2e/ai-scripted.e2e.js` and `e2e/ai-wing.e2e.js` (dev host, Chromium laptop and WebKit phone) and `e2e/sketch-airfoil.e2e.js` green. The docs wing built by script on a production build is 150,822.097 mm3, its tip trailing edge 2.444 mm above the root with Twist 2. No live model.
 
 **Last run**: 2026-12-27 21:10 UTC (`core-189`, lane a1) — **PASS (scripted half, by spec)**: `e2e/ai-wing.e2e.js` and `e2e/ai-scripted.e2e.js` green in the dev-only run on `webkit-phone` + `firefox-tablet`. No live model run; no slicer was run.
@@ -5623,6 +5627,8 @@ sentence and nothing changes; the stall speed comes from the same result, with C
 19.6 N per half; the ring reads **Wing root** without a spar and the peak stress with one (the panel folds to its title
 row and buttons while the ring is shown, and does not cover it; **See the figures** unfolds it); the spar adds its peak, margins and the g for PLA and PETG; the wrong spar and the
 block are refused in sentences that name only what the panel offers; nothing in the project changes.
+
+**Last run**: 2026-12-27 23:48 UTC (`core-192`, lane a3; spec) — **PASS (scripted half and step 6, by spec)**: `e2e/analysis-panel.e2e.js` (landing pair firefox-tablet + chromium-laptop) and `e2e/ai-wing.e2e.js` (dev specs). No step driven by hand. No live model.
 
 **Last run**: 2026-12-27 22:10 UTC (`core-191`, lane a3; spec) — **PASS (scripted half and step 6, by spec)**: `e2e/analysis-panel.e2e.js` (Chromium laptop, Firefox phone, WebKit tablet) and `e2e/ai-wing.e2e.js` (dev host). No live model.
 

@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 234 (numbers between Q16 and Q337, with gaps; 95 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 235 (numbers between Q16 and Q338, with gaps; 95 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 22 + 15 | ~65 + 54 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -195,11 +195,26 @@ means editing it by hand. Driven 2026-12-27.
 
 **If deferred:** the finding stays held and nothing changes.
 
+#### Q338 · Some saved Lofts change shape so that symmetric outlines get even walls. Keep this (core-192)?
+
+**Question:** Assumed that even walls between two symmetric outlines are worth some saved Lofts changing shape when opened. A 5 mm radius circle under a centred 6 x 16 mm rectangle, 6 mm up, goes from about 424 to 532 mm3, and under a 16 x 6 mm one from about 515 to 532. Keep this?
+
+**Background:** Before, the walls leaned one way, and which way changed the volume. To rebuild the example: Sketch, a circle of radius 5 at 0, 0; a second slice at Z 6 with a centred rectangle; Loft. Median and largest change in 300 random Lofts of each kind: circle under rectangle 10.3 % and 26.9 %; regular polygon under rectangle 3.95 % and 27.8 %; rounded rectangle under rectangle 1.10 % and 15 %; rectangle under circle 0.03 % and 1.2 %; irregular pairs and L, rhombus and wing pairings tried, and both tugboat hulls, unchanged. With a Twist, a rectangle under a regular polygon changed by -48 to +34 %: a 20 x 10 mm rectangle under a 6 mm hexagon was 871 mm3 at Twist +30 and 729 at -30, and is now 835 both ways. That pair also now steps from about 444 to 586 mm3 near Twist 120, a step it did not have (the one near -120 got smaller). It is not released. It goes with Q326 and Q337: reverting either of those reverts this too. The new figures were driven in the app; the old ones and the rest were measured by script.
+
+**Options:**
+- **Keep it (Recommended):** no work. The release note says saved Lofts can change.
+- **Put the old walls back before the release:** saved Lofts keep their old shape, and the walls lean again.
+- **Explain more**
+
+**If deferred:** it stays.
+
+**Answer:** question
+
 #### Q337 · Keep saved Lofts changing so they no longer depend on which way they face (core-191)?
 
 **Question:** Assumed that building the same solid whichever way both outlines face is worth some saved Lofts changing shape when opened. A 16 x 8 mm rhombus under a 15 x 20 mm L with 4 mm arms, 6 mm tall, goes from 484 to 603 mm3. A plus sign, 20 x 20 mm with 4 mm arms, under an 8 x 16 mm rectangle goes from 712 to 831 mm3. Keep that?
 
-**Background:** Before, those two gave either volume depending on which way they faced. Rectangles, circles, ellipses, regular polygons, rounded rectangles and wings are unchanged in the pairings tried; so are L to L and the tugboat example. Random irregular pairs change by about 1 % at the median and 20 % at most (4 % and 128 % with a Twist). Some Ls drawn turned over a smaller copy no longer run through themselves. It is not released, and it can be reverted without undoing Q326; if Q326 is answered "revert", this goes too. The two examples were driven in the app (turned, after the change); the earlier 484 and 712 mm3 and the rest were measured by script.
+**Background:** Before, those two gave either volume depending on which way they faced. Rectangles, circles, ellipses, regular polygons, rounded rectangles and wings are unchanged in the pairings tried; so are L to L and the tugboat example. Random irregular pairs change by about 1 % at the median and 20 % at most (4 % and 128 % with a Twist). Some Ls drawn turned over a smaller copy no longer run through themselves. It is not released, and it can be reverted without undoing Q326; if Q326 is answered "revert", this goes too. (`core-192` has since changed Lofts between symmetric outlines, some of the unchanged kinds above among them: see Q338.) The two examples were driven in the app (turned, after the change); the earlier 484 and 712 mm3 and the rest were measured by script.
 
 **Options:**
 - **Keep it (Recommended):** no work. The release note says saved Lofts can change.

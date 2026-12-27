@@ -9865,3 +9865,17 @@ One 1,018 MB session that prompted the work never came back, before or after, so
 identical results -> old/new comparison: 400 random grids, 150 random layouts, 9 real layouts, this session
 1,018 MB not repeated -> TODO/done/perf-018, and 13 app sessions this session
 **To Add:** a before/after memory chart
+
+## [2026-12-27T23:50:39Z] — Even walls between symmetric Loft outlines (not released)
+
+**Post:** WarpCad's Loft joins two sketched outlines into one solid. Between a rectangle and a circle, the joins started at a corner. A rectangle has no vertex on its line of symmetry, so every wall leaned one way, and the volume depended on which way the rectangle faced: a 5 mm radius circle under a 6 x 16 mm rectangle, 6 mm up, was about 424 mm3 one way and about 515 mm3 the other.
+
+Outlines that are all symmetric in the same direction now join along that line of symmetry, with a temporary point where a rectangle has no vertex. Both orientations give 531.81 mm3. Some saved Lofts change shape as a result. The change is not released yet. A rectangle under a rhombus still leans, and at a large twist the old walls are kept.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 424 and 515 mm3 before the change → docs/decisions/geometry-kernel.md core-192 (measured before this change); 531.81 mm3 both ways → production build driven by script, this session (531.811 mm3); outlines symmetric in one direction join along their line of symmetry → diff of src/sketch/resample.js (evenedOut); some saved Lofts change shape → geometry-kernel.md core-192; rectangle under rhombus still leans, and large-twist old walls kept → geometry-kernel.md core-192 Limits; not released → Q338 in TODO/OWNER.md
+**Not checked:** a hand drive of the change at phone, tablet and laptop viewports; it is not released
+**To Add:** repo URL once public, docs site URL once it exists

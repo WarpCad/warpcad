@@ -59,6 +59,18 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-192 — even walls between symmetric outlines (2026-12-27 23:30)
+
+Saved Lofts change shape, so keeping it is the owner's call. The six Lofts below were driven by script on a production
+build (Chromium 1440x900 and WebKit 390x844, no page errors): circle r5 under 6 x 16 and 16 x 6 mm, 531.811 both;
+under the docs' L, 581.620, and 610.456 with the L turned; hexagon r6 under 20 x 10, 873.927, and under 10 x 20,
+870.985. The old figures, the changes by family and the large-Twist step are script measurements.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A circle lofted to a rectangle, both ways round, has the same volume in the app | OK | 531.811 mm3 both, laptop and phone. Seen from above at laptop size only. |
+| 2 | Keep that some saved Lofts change shape | Owner | → `TODO/OWNER.md` Q338. |
+
 ### perf-018: the pocket layout's memory in WebKit (2026-12-27 23:00 UTC)
 
 Measured on the Mac only, in Playwright's WebKit (physical footprint of the web-content process). The figures are in

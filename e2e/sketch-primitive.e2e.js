@@ -683,6 +683,65 @@ for (const degrees of [0, 90]) {
   })
 }
 
+// A 5 mm circle under a rectangle, both ways round. A rectangle has no corner on its line of symmetry, so
+// started at a corner the walls leaned, and the two came out 424 and 515 mm³ by which way the rectangle faced.
+for (const [widthMm, heightMm] of [[6, 16], [16, 6]]) {
+  test(`Loft from a circle to a ${widthMm} × ${heightMm} mm rectangle has even walls: 532 mm³ (TODO/core-192)`, async ({ page }, info) => {
+    await openNewSketch(page)
+    // Drawn large, then typed, so that the radius is exact.
+    await drawCircle(page, 25)
+    await page.getByTestId('sketch-tool-select').click()
+    const { cx, cy, pxPerMm } = await sketchScreen(page)
+    await page.mouse.click(cx + 25 * pxPerMm, cy)
+    await expect(page.getByTestId('sketch-selection-status')).toContainText('Circle, Solid')
+    await inInspector(page, async () => {
+      for (const [field, value] of [['centerMm-0', '0'], ['centerMm-1', '0'], ['radiusMm', '5']]) {
+        const input = page.getByTestId(`inspector-sketch-field-${field}`)
+        await input.fill(value)
+        await input.press('Enter')
+      }
+    })
+    await page.getByTestId('sketch-slices-toggle').click()
+    await page.getByTestId('sketch-slice-add').click()
+    await expect(page.getByTestId('sketch-slice-row-1')).toHaveAttribute('data-active', 'true')
+    const z = page.getByTestId('sketch-slice-z-1')
+    await z.fill('6')
+    await z.press('Enter')
+    await page.getByTestId('sketch-slices-toggle').click()
+    // A press made at once after arming a tool on a second slice can be dropped (TODO/testing-081).
+    await page.getByTestId('sketch-tool-rect').click()
+    await expect(async () => {
+      // The count is of every slice's outlines, so the circle is already one of them.
+      if ((await page.getByTestId('sketch-strokes').getAttribute('data-path-count')) === '1') {
+        const at = await sketchScreen(page)
+        await mouseDrag(page, at.cx - 25 * at.pxPerMm, at.cy + 20 * at.pxPerMm, at.cx + 25 * at.pxPerMm, at.cy - 20 * at.pxPerMm)
+      }
+      await expect(page.getByTestId('sketch-strokes')).toHaveAttribute('data-path-count', '2', { timeout: 500 })
+    }).toPass({ timeout: 10_000 })
+    await page.getByTestId('sketch-tool-select').click()
+    await page.mouse.click(cx + 8 * pxPerMm, cy + 20 * pxPerMm)
+    await expect(page.getByTestId('sketch-selection-status')).toContainText('Rectangle, Solid')
+    await inInspector(page, async () => {
+      for (const [field, value] of [['centerMm-0', '0'], ['centerMm-1', '0'], ['widthMm', String(widthMm)], ['heightMm', String(heightMm)]]) {
+        const input = page.getByTestId(`inspector-sketch-field-${field}`)
+        await input.fill(value)
+        await input.press('Enter')
+      }
+    })
+    await expect(page.getByTestId('sketch-selection-status')).toHaveText(`Rectangle, Solid — ${widthMm} × ${heightMm} mm`)
+    await extrude(page, 'loft')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-preview', 'ok')
+    await page.getByTestId('sketch-done').click()
+
+    const bodies = await sceneBodies(page)
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0].bounds[5] - bodies[0].bounds[2]).toBeCloseTo(6, 3)
+    expect(bodies[0].volume).toBeCloseTo(532, 0)
+    mkdirSync(SNAPSHOT_DIR, { recursive: true })
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-loft-circle-rect-${widthMm}.png`) })
+  })
+}
+
 test('a press on a drawn outline still draws — the overlay never swallows the gesture (ui-020 finding #1)', async ({ page }) => {
   await openNewSketch(page)
   await drawCircle(page, 20)
