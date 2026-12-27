@@ -22,7 +22,7 @@ import { useAnalysisPanelStore } from '../../stores/analysisPanel.js'
 import { LOAD_DIRECTION_OPTIONS as DIRECTIONS, LOAD_UNIT_OPTIONS as UNITS } from './analysisChoices.js'
 
 const panel = useAnalysisPanelStore()
-const load = ref(/** @type {{ focus: () => void } | null} */ (null))
+const load = ref(/** @type {{ focus: (options?: FocusOptions) => void } | null} */ (null))
 
 const HELD = [
   { value: 'cantilever', label: 'Clamped at one end', title: 'A cantilever: held at one end, loaded at the other' },
@@ -44,7 +44,8 @@ const heldLabel = computed(() => (inputs.held === 'beam' ? 'Supports along' : in
 /** A load that was typed and is not above zero: shown invalid, never run. */
 const notPositive = (/** @type {number | null} */ value) => value !== null && !(value > 0)
 
-onMounted(() => load.value?.focus())
+// The panel opens at its head, not scrolled to the field (`TODO/ui-234`).
+onMounted(() => load.value?.focus({ preventScroll: true }))
 </script>
 
 <template>

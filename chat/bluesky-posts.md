@@ -6728,3 +6728,12 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** peak within 5 mm of a held or loaded face → the new sentence in the panel and lighten_part, same solve, no extra solve → src/ai/analysisCard.js clearLine and src/core/analysis/topopt/asPockets.js diffs, this commit; margin stays on the peak → src/ai/tools/lighten.js diff, this commit; 390 x 844, 820 x 1180, 1440 x 900 light and dark drive, real phone not tried → TODO/VERIFY.md core-186 row
 **To Add:** none
+
+## [2026-12-27T18:57:53Z] — fix(ui): open Strength check and Stress analysis at their head (ui-234)
+
+**Post:** WarpCad's Strength check and Stress analysis opened scrolled past their own titles when another analysis was already open. The load field they focus is no longer scrolled to, so the form opens at its head. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** opened 170 px and 266 px scrolled at 1280 x 720 with another analysis open, in Chromium and Firefox, not WebKit → TODO/done/ui-234-strength-check-opens-scrolled-past-its-first-choices.md "What shipped" and Problem; the form focuses with preventScroll → src/components/viewport/StrengthInputs.vue and StressInputs.vue diffs, this commit
+**To Add:** none

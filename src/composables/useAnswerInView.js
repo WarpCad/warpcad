@@ -5,8 +5,11 @@
  * result going stale, an edit working it out again, and an answer arriving under someone who is typing.
  *
  * The panel also comes back as it was left after folding or stepping aside (both lose its scroll), and a new
- * analysis, or the form coming back from a preview, starts at its head. Only the panel's own `scrollTop` is
- * written, and focus is never moved.
+ * analysis, or the form coming back from a preview, starts at its head. Focus is never moved.
+ *
+ * A form focuses its first field without scrolling to it, so that field may open under the fold. Typing in it
+ * (or in any text field) brings the whole field above the held buttons (`TODO/ui-234`): on its own a browser
+ * scrolls no further than the caret, or not clear of the buttons.
  *
  * @module composables/useAnswerInView
  */
@@ -68,7 +71,7 @@ export function useAnswerInView({ element, session, arrivals, whole, previewing 
     whole,
     (now) => {
       if (!now) return
-      // A form drawn again focuses its first field, which scrolls to it: at once, or (Firefox) a frame later.
+      // A form drawn again may scroll as it focuses its first field: at once, or (Firefox) a frame later.
       restoring = true
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
@@ -96,6 +99,9 @@ export function useAnswerInView({ element, session, arrivals, whole, previewing 
     },
     input: (event) => {
       typingIn = event.target
+      const field = /** @type {Partial<HTMLInputElement>} */ (event.target)
+      // `nearest` honours the panel's `scroll-padding-bottom`, and does nothing for a field already in view.
+      if (field.type === 'text') field.scrollIntoView?.({ block: 'nearest' })
     },
     // On the way down: the field's own handler asks the question, and the answer is placed before the key bubbles.
     keydownCapture: (event) => {

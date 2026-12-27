@@ -68,7 +68,7 @@ const emit = defineEmits(['update:modelValue'])
 
 defineExpose({
   /** Put the cursor in the field. */
-  focus: () => input.value?.focus(),
+  focus: (/** @type {FocusOptions} */ options = {}) => input.value?.focus(options),
 })
 
 const input = ref(/** @type {HTMLInputElement | null} */ (null))

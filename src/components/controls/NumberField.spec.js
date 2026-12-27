@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import NumberField from './NumberField.vue'
 
@@ -267,5 +267,15 @@ describe('NumberField (TODO/ui-115)', () => {
     await input.trigger('blur')
     expect(emitted()).toEqual([stepped])
   })
-})
 
+  it('focus() takes the DOM’s focus options, so a caller can focus without scrolling (TODO/ui-234)', () => {
+    const { wrapper, input } = field()
+    const focus = vi.spyOn(input.element, 'focus')
+    const exposed = /** @type {{ focus: (options?: FocusOptions) => void }} */ (/** @type {unknown} */ (wrapper.vm))
+    exposed.focus({ preventScroll: true })
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
+    exposed.focus()
+    expect(focus).toHaveBeenLastCalledWith({})
+    expect(document.activeElement).toBe(input.element)
+  })
+})

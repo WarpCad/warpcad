@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found while driving ui-232)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped 2026-12-27.** Strength check and Stress analysis focus their load field without scrolling to it, and
+`NumberField`'s `focus` passes the options on. The fault showed when a form was opened with another analysis already in
+the panel (170 and 266 px at 1280 x 720, `chromium` and `firefox`; not `webkit`): a first open was already put back to
+the head by `ui-232`. Wing loads and Where does it float? did not show it and are unchanged. A field that opens under
+the fold keeps the focus, and typing brings the whole of it above the held buttons
+(`composables/useAnswerInView.js`), which no browser tried did for itself in every size.
 
 ## Problem
 

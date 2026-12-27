@@ -2452,3 +2452,47 @@ test.describe('TODO/core-186 — Lighten tells the peak at the faces from the re
     await expect(apply).toBeInViewport({ ratio: 1 })
   })
 })
+
+/**
+ * `TODO/ui-234`: the forms that focus a field as they appear. Focusing scrolled the panel to the field, so in a
+ * short window Strength check, switched to from another analysis, opened past its title and first choices. The
+ * laptop projects run at 1280 × 720, where it was found; phone and tablet run at their own size.
+ */
+const FOCUSING_FORMS = [
+  { kind: 'strength', tap: tapStrengthCheck, field: 'analysis-panel-strength-load' },
+  { kind: 'stress', tap: tapStressAnalysis, field: 'analysis-panel-stress-force' },
+  { kind: 'wing', tap: tapWingLoads, field: 'analysis-panel-wing-mass' },
+  { kind: 'hull', tap: tapWhereDoesItFloat, field: 'analysis-panel-hull-weight' },
+]
+
+test.describe('TODO/ui-234 — an Analyse form opens at its head, not scrolled to the field it focuses', () => {
+  test.beforeEach(async ({ page, viewport }) => {
+    if ((viewport?.width ?? 0) > 1000) await page.setViewportSize({ width: 1280, height: 720 })
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await addWingAndSpar(page)
+  })
+
+  for (const form of FOCUSING_FORMS) {
+    for (const from of ['closed', 'Will it tip?']) {
+      test(`${form.kind}, opened from ${from}: the title is in view, and the field has the focus`, async ({ page }, info) => {
+        const panel = page.getByTestId('analysis-panel')
+        if (from !== 'closed') {
+          await tapWillItTip(page)
+          await expect(panel).toHaveAttribute('data-kind', 'tipping')
+        }
+        await form.tap(page)
+        await foldInspector(page)
+        await expect(panel).toHaveAttribute('data-kind', form.kind)
+        await expect(page.getByTestId(form.field)).toBeFocused()
+        expect(await panelScroll(page), 'the form did not open at its head').toBe(0)
+        await expectInPanelView(panel.locator('.sheet__head'), 'the title row')
+        await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-head-${form.kind}-${from === 'closed' ? 'closed' : 'switched'}.png`) })
+        // Typing still lands in the field, and brings it into view where it opened under the fold.
+        await page.keyboard.type('2')
+        await expect(page.getByTestId(form.field)).toHaveValue('2')
+        await expectInPanelView(page.getByTestId(form.field), 'the field typed into')
+      })
+    }
+  }
+})

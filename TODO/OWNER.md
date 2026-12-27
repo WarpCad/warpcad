@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 230 (numbers between Q16 and Q333, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 231 (numbers between Q16 and Q334, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 21 + 15 | ~65 + 51 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,23 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q334 · Keep the cursor in a load field that is out of sight when its form opens (ui-234)?
+
+**Question:** Strength check and Stress analysis now open at their title, not scrolled down to the load field. Assumed the field should still get the cursor even where it is below what you can see (a short window, or a phone), so that typing scrolls to it. Keep that?
+
+**Background:** At 1280 x 720 and on a 390 x 844 phone the load field opens out of sight. Typing a number brings it up above the **Done** button, and Enter runs the check. Nothing on screen shows the cursor is there until you type.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **No cursor while the field is out of sight:** you scroll and tap it. A few lines.
+- **Explain more**
+
+**If deferred:** it stays as shipped.
+
+**Answer:** question
+
+---
 
 #### Q332 · Keep the title and version out of the header on the narrowest phones (ui-235)?
 

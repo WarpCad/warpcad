@@ -9753,3 +9753,17 @@ The production build was driven at 390, 820 and 1440 pixels wide, in light and d
 **Disclosure:** Built with Claude Code.
 **Evidence:** peak at a held or loaded face gives the highest stress 5 mm or more away, same solve → src/ai/analysisCard.js clearLine and src/core/analysis/topopt/asPockets.js diffs, this commit; margin on the whole-part peak → src/ai/tools/lighten.js diff, this commit; not steadier with cell size, moved up to 21 % on ten cases solved in Node → TODO/FIND-core-203 text; 390, 820, 1440 wide, light and dark, real phone not tried → TODO/VERIFY.md core-186 row
 **To Add:** none
+
+## [2026-12-27T18:57:53Z] — fix(ui): open Strength check and Stress analysis at their head (ui-234)
+
+**Post:** WarpCad's Strength check and Stress analysis forms opened scrolled past their own titles. Each focuses its load field as it appears, and the browser scrolled the panel down to that field. At 1280 x 720, with another analysis already open, the panel started 170 px and 266 px down in Chromium and Firefox. WebKit did not show it.
+
+The fix focuses the field without scrolling, so each form opens at its head. Where the field opens below the visible part, typing now brings the whole text field above the buttons, because Chromium and Firefox otherwise scroll only as far as the caret.
+
+The new tests ran on seven of the nine engine and viewport combinations and passed on all seven. Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** opened 170 px and 266 px scrolled at 1280 x 720 with another analysis open, Chromium and Firefox, not WebKit → TODO/done/ui-234-strength-check-opens-scrolled-past-its-first-choices.md "What shipped" and Problem; focus with preventScroll → src/components/viewport/StrengthInputs.vue and StressInputs.vue diffs, this commit; typing brings the text field into view because the browsers scroll only to the caret → src/composables/useAnswerInView.js diff, this commit, and the lane session's driven result (not re-run here); new tests passed on the seven projects they ran on → lane session test output, GREEN 56/56 (not re-run here)
+**To Add:** none

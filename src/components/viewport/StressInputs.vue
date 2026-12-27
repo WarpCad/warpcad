@@ -21,7 +21,7 @@ import { useAnalysisPanelStore } from '../../stores/analysisPanel.js'
 import { LOAD_DIRECTION_OPTIONS as DIRECTIONS, LOAD_UNIT_OPTIONS as UNITS, PRINT_MATERIAL_OPTIONS as MATERIALS } from './analysisChoices.js'
 
 const panel = useAnalysisPanelStore()
-const load = ref(/** @type {{ focus: () => void } | null} */ (null))
+const load = ref(/** @type {{ focus: (options?: FocusOptions) => void } | null} */ (null))
 const inputs = panel.stressInputs
 
 const MODES = [
@@ -35,7 +35,8 @@ const notPositive = (/** @type {number | null} */ value) => value !== null && !(
 /** The same face held and loaded: nothing to solve, so Run stays off and the line says why. */
 const sameFace = computed(() => stress.value && inputs.heldSide !== '' && inputs.heldSide === inputs.loadSide)
 
-onMounted(() => load.value?.focus())
+// The panel opens at its head, not scrolled to the field (`TODO/ui-234`).
+onMounted(() => load.value?.focus({ preventScroll: true }))
 </script>
 
 <template>
