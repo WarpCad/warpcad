@@ -213,12 +213,16 @@ watch(
  *
  * Found by hand-driving at 390px while building the Objects list (`ui-041`): with
  * History open, tapping the Library tab put its sheet *behind* the panel — the tab and
- * half a list of shapes showing through the top of it. Only ever fires at phone width:
- * at ≥641px the Library is a column and `libraryOpen` never turns on.
+ * half a list of shapes showing through the top of it. It is only ever turned on at phone width,
+ * since at ≥641px the Library is a column with no tab; a sheet left open through a widening
+ * stays `true`, so a reader that cares checks the width too.
+ *
+ * The Analyse panel is along the foot too (`TODO/ui-227`): its store is told, and steps it aside.
  */
 watch(
   libraryOpen,
   (open) => {
+    analysisPanel.setLibraryOpen(open)
     if (!open) return
     timeline.setOpen(false)
   },
@@ -759,8 +763,8 @@ function onInspectorClaim() {
 
   /* The analysis panel (TODO/ui-215) sits on the Library and Inspector tabs, as tall as its form or result:
      the view's chrome lifts over its measured height. An Overlap list left open beneath it counts when it
-     is the taller; the History and chat sheets take the panel's place (`TODO/ui-222`, `ui-226`), so it
-     reports no height then. The panel counts as at least 120px: a one-row folded sheet would leave the popup
+     is the taller; the History, chat and Library sheets take the panel's place (`TODO/ui-222`, `ui-226`,
+     `ui-227`), so it reports no height then. The panel counts as at least 120px: a one-row folded sheet would leave the popup
      below no room under its own icon. */
   .app__body[data-analysis-panel='true'] {
     --layout-viewport-bottom-inset: calc(

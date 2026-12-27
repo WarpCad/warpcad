@@ -6,8 +6,12 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found driving ui-223)
 depends: []
-status: open
+status: done
 ---
+
+Shipped as proposed: the store has `setLibraryOpen`, `AppView.vue` tells it, and `covered` counts the sheet on a phone
+only, so a sheet left open through a widening does not hide the panel. A shape dragged from the sheet still ends the
+panel, because the new shape is selected. Found on the way and filed as `ui-235`.
 
 ## Problem
 

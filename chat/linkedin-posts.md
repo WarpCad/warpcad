@@ -9416,3 +9416,17 @@ The store counts the answers people asked for, and a small composable moves only
 **Evidence:** new result starts under the form and held buttons cover part of it before -> TODO/done/ui-232-a-new-analyse-result-arrives-below-the-fold.md, Problem section; new answer scrolls to the top, stays put for edits, stale results and typing -> src/composables/useAnswerInView.js and src/stores/analysisPanel.js (arrive()), staged diff; emulated Chromium, Firefox and WebKit only -> the ui-232 specs on all nine engine and viewport projects, and the landing pair chromium-laptop and firefox-phone
 **Not checked:** a real phone or tablet
 **To Add:** before and after screenshot of a Stress result at 1280 x 720
+
+## 2026-12-27T00:01:00Z · A library sheet the analysis panel covered (ui-227)
+
+**Post:** On a phone, WarpCad, my browser CAD project, opened the shape library underneath an open analysis panel. On a 320 px wide screen the panel also covered the Library's own tab, so the sheet could be closed only by closing the analysis.
+
+The analysis now steps aside while the Library is open and comes back with the values you typed and what it had worked out. Dragging a new shape out of the Library still ends the analysis, because the new shape becomes the selection.
+
+Built with Claude Code.
+**Links:** none yet
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** sheet under the panel, and tab covered at 320x568 -> TODO/done/ui-227 Problem section; steps aside, returns with typed values and result -> docs/strength-checks.md (staged) and the ui-227 specs in e2e/analysis-panel.e2e.js, 0 failed in the landing e2e pair run this session; drag ends the analysis -> the ui-227 drag spec in the same file
+**Not checked:** a real phone
+**To Add:** repo URL once public, docs site URL once it exists

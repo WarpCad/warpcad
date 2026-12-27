@@ -6498,3 +6498,13 @@ Built with Claude Code.
 **Evidence:** new result starts under the form and held buttons cover part of it before -> TODO/done/ui-232-a-new-analyse-result-arrives-below-the-fold.md, Problem section; new answer scrolls to the top, stays put for edits, stale results and typing -> src/composables/useAnswerInView.js and src/stores/analysisPanel.js (arrive()), staged diff; emulated Chromium, Firefox and WebKit only -> the ui-232 specs on all nine engine and viewport projects, and the landing pair chromium-laptop and firefox-phone
 **Not checked:** a real phone or tablet
 **To Add:** before and after screenshot of a Stress result at 1280 x 720
+
+## 2026-12-27T00:01:00Z · The Library sheet opened under the Analyse panel on phones (ui-227)
+
+**Post:** On a phone, WarpCad's Library could open underneath the analysis panel, and on a small one you couldn't reach its tab to close it. The panel now steps aside while the Library is open and comes back as you left it. Built with Claude Code. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** opened underneath, and the tab covered at 320x568 -> TODO/done/ui-227 Problem section and the RED phone e2e run this session (12 of 15 failed); steps aside and comes back as left -> staged src/stores/analysisPanel.js and the ui-227 specs in e2e/analysis-panel.e2e.js, 0 failed in the landing e2e pair run this session
+**Not checked:** a real phone
+**To Add:** before and after screenshot at 320 x 568

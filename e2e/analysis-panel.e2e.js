@@ -2144,3 +2144,124 @@ test.describe('TODO/ui-232 — a new answer comes into view in the Analyse panel
     expect(await panelScroll(page), 'the panel did not come back as it was left').toBe(before)
   })
 })
+
+/**
+ * `TODO/ui-227`: the Library's tab and its first shape are what a finger would hit, so the sheet can be used
+ * and closed again. `toBeVisible` passes for a row drawn under the panel.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} state
+ */
+async function expectLibraryOnTop(page, state) {
+  for (const testId of ['library-tab', 'library-row-primitive.cuboid']) {
+    const element = page.getByTestId(testId)
+    await expect
+      .poll(
+        () =>
+          element.evaluate((node) => {
+            node.scrollIntoView({ block: 'nearest' })
+            const box = node.getBoundingClientRect()
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+            return node.contains(hit) ? 'it' : (hit?.closest('[data-testid]')?.getAttribute('data-testid') ?? 'something else')
+          }),
+        { message: `${state}: what is on top at ${testId}` },
+      )
+      .toBe('it')
+  }
+}
+
+test.describe('TODO/ui-227 — on a phone the panel steps aside for the Library’s sheet', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) > 640, 'phone only: wider, the Library is a column')
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  })
+
+  for (const size of [null, { width: 320, height: 568 }]) {
+    const at = size === null ? 'the reference phone' : `${size.width}x${size.height}`
+    test(`the Library opens over Will it tip? and its tab closes it again, at ${at}`, async ({ page }, info) => {
+      if (size !== null) await page.setViewportSize(size)
+      await addCube(page)
+      const panel = page.getByTestId('analysis-panel')
+      await tapWillItTip(page)
+      await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Stands')
+
+      await page.getByTestId('library-tab').click()
+      await expectLibraryOnTop(page, `Will it tip? at ${at}`)
+      await expect(panel).toBeHidden()
+      await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-library-over-panel-${size?.width ?? 'ref'}.png`) })
+      // A real click, which Playwright refuses to make through anything drawn over the tab.
+      await page.getByTestId('library-tab').click()
+      await expect(page.getByTestId('library-rows')).toBeHidden()
+      await expect(panel).toBeVisible()
+      await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Stands')
+    })
+  }
+
+  test('typed values are there on return, and History or the Inspector taking the slot hands it back', async ({ page }) => {
+    await addCube(page)
+    const panel = page.getByTestId('analysis-panel')
+    await tapStrengthCheck(page)
+    const load = page.getByTestId('analysis-panel-strength-load')
+    await load.fill('2')
+    await page.keyboard.press('Enter')
+    await expect(number(page, 'Load')).toHaveText('19.6 N')
+
+    // The panel comes back scrolled as it was left (`TODO/ui-232`).
+    const left = await scrollPanel(page, 30)
+    await openLibrary(page)
+    await expect(panel).toBeHidden()
+    await closeLibrary(page)
+    await expect(panel).toBeVisible()
+    expect(await panelScroll(page), 'the panel moved while the Library was open').toBe(left)
+
+    // History folds the Library and takes its place; closing History leaves nothing over the panel.
+    await openLibrary(page)
+    await expect(panel).toBeHidden()
+    await openHistory(page)
+    await expect(page.getByTestId('library-rows')).toBeHidden()
+    await expect(panel).toBeHidden()
+    await page.getByTestId('timeline-close').click()
+    await expect(panel).toBeVisible()
+
+    // The Inspector's tab folds the Library too.
+    await openLibrary(page)
+    await page.getByTestId('inspector-tab').click()
+    await expect(page.getByTestId('library-rows')).toBeHidden()
+    await expect(panel).toBeHidden()
+    await foldInspector(page)
+    await expect(panel).toBeVisible()
+    await expect(load).toHaveValue('2')
+    await expect(number(page, 'Load')).toHaveText('19.6 N')
+  })
+
+  test('widening to tablet with the Library open brings the panel back', async ({ page }) => {
+    await addCube(page)
+    const panel = page.getByTestId('analysis-panel')
+    await tapWillItTip(page)
+    await openLibrary(page)
+    await expect(panel).toBeHidden()
+
+    const phone = page.viewportSize()
+    await page.setViewportSize({ width: 820, height: 1180 })
+    await expect(panel).toBeVisible()
+    // Back at phone width the sheet is still open, so the panel steps aside again.
+    await page.setViewportSize(phone ?? { width: 390, height: 844 })
+    await expect(panel).toBeHidden()
+    await closeLibrary(page)
+    await expect(panel).toBeVisible()
+  })
+
+  test('a shape dragged from the sheet is placed and selected, which ends the panel', async ({ page }) => {
+    await addCube(page)
+    await tapWillItTip(page)
+    await openLibrary(page)
+    await dragRowIntoViewport(page, { op: 'primitive.sphere', fx: 0.3, fy: 0.25 })
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+    // The new shape is the selection, so the session ends, as for any change of selection.
+    await closeLibrary(page)
+    await expect(page.getByTestId('analysis-panel')).toBeHidden()
+    await expect.poll(() => panelStatus(page)).toBe('idle')
+  })
+})

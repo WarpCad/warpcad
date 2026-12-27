@@ -389,19 +389,25 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   })
   /**
    * At phone width a sheet asked for over the panel would share the bottom of the view with it. So while
-   * the Inspector's sheet, History's or the Assistant's (at any height, folded too) is open the panel
-   * steps aside (its session kept, a run still going) and comes back when that sheet closes. History's
-   * (`TODO/ui-222`) and the Assistant's (`TODO/ui-226`) are read here; the Inspector's open state is its
-   * own, so it says so. From tablet width up History is a dock and the panel is not along the foot.
+   * the Inspector's sheet, History's, the Assistant's (at any height, folded too) or the Library's is
+   * open the panel steps aside (its session kept, a run still going) and comes back when that sheet
+   * closes. History's (`TODO/ui-222`) and the Assistant's (`TODO/ui-226`) are read here; the Inspector's
+   * open state is its own and the Library's (`TODO/ui-227`) is the root view's, so each is told. From
+   * tablet width up History is a dock, the Library a column, and the panel is not along the foot.
    */
   const inspectorCovering = ref(false)
+  const librarySheetOpen = ref(false)
   const panelLayout = usePanelLayoutStore()
   const assistant = useAssistantStore()
-  const phoneSheetOpen = computed(() => timeline.open || assistant.view === 'chat')
+  const phoneSheetOpen = computed(() => timeline.open || assistant.view === 'chat' || librarySheetOpen.value)
   const covered = computed(() => inspectorCovering.value || (panelLayout.layout.phone && phoneSheetOpen.value))
   /** @param {boolean} on The Inspector's open sheet is over the panel (`Inspector.vue` sets this). */
   const setCovered = (on) => {
     inspectorCovering.value = on
+  }
+  /** @param {boolean} on The Library's phone sheet is open (`AppView.vue` sets this). */
+  const setLibraryOpen = (on) => {
+    librarySheetOpen.value = on
   }
   /** The panel's measured height in CSS px, 0 while it is not drawn: a phone lifts the view's chrome over it (`TODO/ui-215`). */
   const sheetHeightPx = ref(0)
@@ -794,5 +800,5 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     },
   )
 
-  return { kind, bodyId, session, arrivals, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, wingInputs, wingSpars, wingDefaultSpanMm: wingDefaultSpan, stage, meshReady, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, useMeshNow, apply, discard, close, tiltIt, setCovered, sheetHeightPx, setSheetHeightPx }
+  return { kind, bodyId, session, arrivals, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, wingInputs, wingSpars, wingDefaultSpanMm: wingDefaultSpan, stage, meshReady, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, useMeshNow, apply, discard, close, tiltIt, setCovered, setLibraryOpen, sheetHeightPx, setSheetHeightPx }
 })
