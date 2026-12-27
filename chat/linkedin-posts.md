@@ -9641,3 +9641,17 @@ The tables, the test parts and the rule are written up in the project. Built wit
 **Disclosure:** Built with Claude Code.
 **Evidence:** 49 % reversed at step 40, 19 % with a per-density limit → docs/decisions/3d-print-analysis.md 'The second attempt' (held-out-push row and 'Cause' paragraph); spread 14.5 to 1.0 on five parts → same section, confirm table (Node 24, Apple M4 Pro, 2026-12-26 and 27); push-45 median rose 4.2 points where 2 allowed, stayed 25 % under → same section, 'It fails on push-45 alone'; about a fifth longer → same section, 'Time' paragraph (326.7 s vs 269.1 s on the choose parts, 21 %); app unchanged → staged diff has no src/ file
 **To Add:** none needed
+
+## [2026-12-27T09:05:00Z] — fix(ui): show the Tilt test angle whole (ui-231)
+
+**Post:** In WarpCad, "Tilt it" opened the Tilt test at a box's tip angle, and the 64 px degrees field read "16.69" with the last digit cut in half. The field now shows one decimal, the same step as the slider. The angle itself is not rounded.
+
+The catch was in the shared number field. It read its own text back when you left it, so showing 16.7 would have quietly made 16.7 the angle. It now commits only what you have typed or stepped, which applies to every number field in the app: focusing one and leaving it no longer rounds or clamps its value.
+
+Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 64 px and "16.69": TODO/done/ui-231; write-back and fix: RED and GREEN unit runs this session, diff of src/components/controls/NumberField.vue
+**To Add:** none

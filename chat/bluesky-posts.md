@@ -6654,3 +6654,13 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** billionth load change → TODO/FIND-core-182 Problem section (1e-9); spread 14.5 to 1.0, and one part's rule failure → docs/decisions/3d-print-analysis.md 'The second attempt' tables (Node 24, Apple M4 Pro, 2026-12-26 and 27); app unchanged → staged diff has no src/ file
 **To Add:** none needed
+
+## [2026-12-27T09:05:00Z] — fix(ui): show the Tilt test angle whole (ui-231)
+
+**Post:** WarpCad's Tilt test showed "16.69" with its last digit cut in half. The field now reads 16.7, and the angle behind it stays unrounded. Rounding the text alone would have written 16.7 back on a focus and blur, so an untouched number field now writes nothing. Built with Claude Code. #CAD
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD
+**Disclosure:** Built with Claude Code.
+**Evidence:** cut-off "16.69": TODO/done/ui-231; reads 16.7 and angle unrounded: e2e/analysis-panel.e2e.js, this commit, nine-project run this session; write-back: RED unit run this session (NumberField emitted 16.7)
+**To Add:** none

@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found while driving ui-224)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped 2026-12-27.** As proposed: the Tilt test's field shows the angle to one decimal and the angle itself is not
+rounded. Rounding the display alone would have written 16.7 back as the angle on a plain focus and blur, so the shared
+`NumberField` (`src/components/controls/NumberField.vue`, every numeric field in the app) changed too: a field nobody has
+typed in writes nothing back when left, so focusing and leaving it no longer rounds or clamps its value. An arrow step
+after typing is sent once, unrounded.
 
 ## Problem
 

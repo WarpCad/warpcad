@@ -1303,6 +1303,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ai-094` | The local web MCP host listens once for a kept-alive socket closing, not once for each request. [`done/ai-094`](done/ai-094-live-host-adds-a-close-listener-per-request.md) | S |
 | ✅ `ui-230` | The Slices card says when a Twist between two slices is too large to follow, and what Twist a slice in between needs. The solid built is unchanged. Filed `ai-096`. [`done/ui-230`](done/ui-230-slices-card-says-nothing-about-a-twist-too-large.md) | S |
 | ✅ `core-174` | Lighten says why when a part cannot be printed that way up, and names the beds that work. The four bracket cases refused before are refused rightly; the old advice could not work | Finding | `core-156` ✅ | none |
+| ✅ `ui-231` | The Tilt test's degrees field reads to one decimal and the angle is not rounded; a numeric field nobody has typed in writes nothing back when left. [`done/ui-231`](done/ui-231-tilt-degrees-field-cuts-off-the-angle.md) | Finding | — | 40 |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2151,5 +2152,6 @@ convention going forward.
 | `core-181` | 2026-12-27 05:58 | from the claim at about 05:13 UTC to this row, part of it queued for the landing turn; the landing run still going. Opus measured, tested and built it; Sonnet drove, documented and landed it. Filed `core-199`. |
 | `ai-094` | 2026-12-27 06:28 | about 1h30m from the preflight at about 04:59 UTC to this row, about 1h10m of it queued for the landing turn behind two other lanes. Sonnet wrote and drove it; Haiku ran the tests; the landing run still going. |
 | `ui-230` | 2026-12-27 07:18 | from the start at about 06:25 UTC to this row, about 40m of it queued behind other lanes for the shared slot; the landing run still going. Sonnet measured, built, drove, documented and landed it. Filed `ai-096`. |
+| `ui-231` | 2026-12-27 09:03 | from the preflight at about 06:55 UTC to this row, most of it queued for the test slot and the landing turn behind other lanes. Sonnet wrote and drove it; Haiku ran the targeted tests |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

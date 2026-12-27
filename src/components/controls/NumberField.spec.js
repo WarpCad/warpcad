@@ -231,4 +231,41 @@ describe('NumberField (TODO/ui-115)', () => {
   it('formats a millimetre value without float noise', () => {
     expect(field({ modelValue: 0.1 + 0.2 }).input.element.value).toBe('0.3')
   })
+
+  it('an untouched field with a rounded display writes nothing back on blur or Enter (TODO/ui-231)', async () => {
+    const { input, emitted } = field({ modelValue: 16.6992, unit: 'deg', format: (/** @type {number} */ value) => value.toFixed(1) })
+    await input.trigger('focus')
+    await input.trigger('blur')
+    await input.trigger('focus')
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(emitted()).toEqual([])
+    expect(input.element.value).toBe('16.7')
+  })
+
+  it('a typed value commits even when it reads the same as the rounded display (TODO/ui-231)', async () => {
+    const { input, type, emitted } = field({ modelValue: 16.6992, unit: 'deg', format: (/** @type {number} */ value) => value.toFixed(1) })
+    await type('16.7')
+    await input.trigger('blur')
+    expect(emitted()).toEqual([16.7])
+  })
+
+  it('an outside change under an edit is not written back rounded (TODO/ui-231)', async () => {
+    const { wrapper, input, type, emitted } = field({ modelValue: 5, unit: 'deg', format: (/** @type {number} */ value) => value.toFixed(1) })
+    await type('7')
+    await wrapper.setProps({ modelValue: 16.6992 })
+    await input.trigger('blur')
+    expect(emitted()).toEqual([])
+  })
+
+  it.each(['ArrowUp', 'ArrowDown'])('a typed value then %s keeps the unrounded step through the blur (TODO/ui-231)', async (key) => {
+    const { wrapper, input, type, emitted } = field({ modelValue: 5, unit: 'deg', format: (/** @type {number} */ value) => value.toFixed(1) })
+    await type('16.69')
+    await input.trigger('keydown', { key })
+    const stepped = emitted()[0]
+    expect(stepped).toBeCloseTo(key === 'ArrowUp' ? 17.69 : 15.69, 9)
+    await wrapper.setProps({ modelValue: stepped })
+    await input.trigger('blur')
+    expect(emitted()).toEqual([stepped])
+  })
 })
+

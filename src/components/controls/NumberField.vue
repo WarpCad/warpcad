@@ -9,6 +9,7 @@
  *
  * - **Text, not a number input**: `type="text"` with `inputmode="decimal"` (`"numeric"` for an
  *   `integer` field) so a phone shows a number pad and a comma or a unit suffix is typeable.
+ * - **An untouched field writes nothing**: a rounded display is not read back as the value.
  * - **Commits once**, on blur or Enter, through `parseNumeric` (`composables/numericEntry.js`, the
  *   one parser), clamped to `min`..`max`. Text that is not a number, or a fraction in an `integer`
  *   field, restores the old value and emits nothing. `update:modelValue` only ever carries a finite
@@ -79,6 +80,8 @@ let lastLive = /** @type {number | null | undefined} */ (undefined)
 let lastEmitted = /** @type {number | null | undefined} */ (undefined)
 /** True from focus until the first mouseup, so the click that focused does not drop the select-all. */
 let justFocused = false
+/** Whether the text is the person's own since focus. A display may be rounded, so reading it back is not an edit (`TODO/ui-231`). */
+let typed = false
 
 const rules = computed(() => ({ min: props.min, max: props.max, integer: props.integer, nullable: props.nullable }))
 
@@ -93,7 +96,10 @@ function send(value) {
 watch(
   () => props.modelValue,
   (next) => {
-    if (editing.value && !Object.is(next, lastEmitted)) draft.value = display(next)
+    if (editing.value && !Object.is(next, lastEmitted)) {
+      draft.value = display(next)
+      typed = false
+    }
   },
 )
 
@@ -112,6 +118,7 @@ function onFocus(event) {
   editing.value = true
   draft.value = el.value
   lastLive = undefined
+  typed = false
   justFocused = true
   el.select()
 }
@@ -128,6 +135,7 @@ function onInput(event) {
   const el = /** @type {HTMLInputElement} */ (event.target)
   editing.value = true
   draft.value = el.value
+  typed = true
   if (!props.live || props.readonly) return
   // Blank is a complete value for a nullable ("Auto") field, and nothing yet for any other.
   const value = props.nullable && el.value.trim() === '' ? null : liveNumeric(el.value, rules.value)
@@ -152,7 +160,7 @@ function finish(el) {
 /** @param {HTMLInputElement} el */
 function commit(el) {
   if (!editing.value) return
-  if (props.readonly) {
+  if (props.readonly || (!typed && el.value === display(props.modelValue))) {
     finish(el)
     return
   }
@@ -197,6 +205,7 @@ function onKeydown(event) {
     const next = stepNumeric(from, delta, rules.value)
     editing.value = true
     draft.value = display(next)
+    typed = false // The step is sent here: its rounded display is not read back.
     el.value = draft.value
     el.select()
     if (!Object.is(next, props.modelValue)) send(next)

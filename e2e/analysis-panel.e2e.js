@@ -168,6 +168,23 @@ async function expectMarkerClearOfPanel(page) {
   }
 }
 
+/**
+ * How far `text` in a field's own font passes the room inside its padding, px.
+ *
+ * @param {import('@playwright/test').Locator} field
+ * @param {string} text
+ */
+const textOverflowPx = (field, text) =>
+  field.evaluate((element, text) => {
+    const style = getComputedStyle(element)
+    const context = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'))
+    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    // From the border box: Firefox's `clientWidth` of an input already leaves the padding out.
+    const sides = ['borderLeftWidth', 'borderRightWidth', 'paddingLeft', 'paddingRight']
+    const room = sides.reduce((width, side) => width - parseFloat(/** @type {any} */ (style)[side]), /** @type {HTMLElement} */ (element).offsetWidth)
+    return context.measureText(text).width - room
+  }, text)
+
 /** @param {import('@playwright/test').Page} page */
 async function noHorizontalScroll(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
@@ -229,7 +246,25 @@ test.describe('TODO/ui-206 — Analyse → Will it tip?, without the Assistant',
     await page.getByTestId('analysis-panel-tilt-it').click()
     await expect(panel).toBeHidden()
     await expect(page.getByTestId('tilt-panel')).toBeVisible()
-    await expect.poll(async () => Number(await page.getByTestId('tilt-degrees').inputValue())).toBeCloseTo(16.7, 1)
+    // The field reads the whole figure, one decimal, and the widest one it can show fits it (TODO/ui-231).
+    const degrees = page.getByTestId('tilt-degrees')
+    await expect(degrees).toHaveValue('16.7')
+    for (const text of ['16.7', '-44.8']) expect(await textOverflowPx(degrees, text), `"${text}" is cut off`).toBeLessThanOrEqual(0)
+    // Only the field is rounded: going in and out of it, or a touch of the slider's focus, moves nothing.
+    const angle = () =>
+      page.evaluate(async () => {
+        const { useTiltTestStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/tiltTest.js')
+        return useTiltTestStore().angleDeg
+      })
+    const tipDeg = await angle()
+    expect(tipDeg).not.toBe(16.7)
+    await degrees.focus()
+    await degrees.press('Enter')
+    await degrees.focus()
+    await degrees.blur()
+    await page.getByTestId('tilt-slider').focus()
+    await page.getByTestId('tilt-slider').blur()
+    expect(await angle()).toBe(tipDeg)
     await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-tilt.png`) })
     await page.getByTestId('tilt-done').click()
     await expect(page.getByTestId('tilt-panel')).toBeHidden()

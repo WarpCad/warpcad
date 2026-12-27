@@ -51,6 +51,13 @@ const marks = computed(() =>
 /** On a phone the list is one line until tapped. */
 const unfolded = ref(false)
 
+/**
+ * The degrees field reads to one decimal, the slider's step; the angle itself is not rounded (`TODO/ui-231`).
+ *
+ * @param {number} degrees
+ */
+const formatDegrees = (degrees) => String(Math.round(degrees * 10) / 10)
+
 /** @param {Event} event */
 function onSlide(event) {
   tilt.setAngle(Number(/** @type {HTMLInputElement} */ (event.target).value))
@@ -116,6 +123,7 @@ watch(
         aria-label="Tilt angle in degrees"
         :min="minDeg"
         :max="maxDeg"
+        :format="formatDegrees"
         :model-value="tilt.angleDeg"
         @update:model-value="onTyped"
       />
