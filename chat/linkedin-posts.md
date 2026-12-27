@@ -9767,3 +9767,16 @@ The new tests ran on seven of the nine engine and viewport combinations and pass
 **Disclosure:** Built with Claude Code.
 **Evidence:** opened 170 px and 266 px scrolled at 1280 x 720 with another analysis open, Chromium and Firefox, not WebKit → TODO/done/ui-234-strength-check-opens-scrolled-past-its-first-choices.md "What shipped" and Problem; focus with preventScroll → src/components/viewport/StrengthInputs.vue and StressInputs.vue diffs, this commit; typing brings the text field into view because the browsers scroll only to the caret → src/composables/useAnswerInView.js diff, this commit, and the lane session's driven result (not re-run here); new tests passed on the seven projects they ran on → lane session test output, GREEN 56/56 (not re-run here)
 **To Add:** none
+
+## [2026-12-27T19:06:00Z] — perf(core): shorten Lighten's two-axis pocket layout (perf-017)
+
+**Post:** WarpCad's Lighten removes material a part does not need. On a bracket it cuts pockets in two directions, and that layout was the slowest wait left.
+
+Most of the time went into one small matrix product, repeated many times over. The fix does the same additions in the same order, only with less waiting between them: four cells by four rows at once, two passes folded into one, and a filter without edge tests. Because the arithmetic is unchanged, the results are identical to the last bit, so no pocket moves.
+
+On one Apple M4 Pro laptop, the bracket in the docs went from 75 to 45 seconds in Chromium, 80 to 34 in WebKit, and about 180 to 190 down to 70 to 80 in Firefox. No phone or tablet was timed. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 45 s against 75 s in Chromium, 34 against 80 in WebKit, 69 and 80 against 178 and 192 in Firefox, docs' bracket, production builds, one Apple M4 Pro → docs/decisions/3d-print-analysis.md "The two-axis layout's solve", this commit; same records after Apply old and new → same section; same additions in the same order → diffs of assemble.js, multigrid.js and filters.js and their bit-for-bit specs, this commit; no phone or tablet timed → same section
+**To Add:** none

@@ -86,6 +86,35 @@ describe('assembleOperator', () => {
     expect(Array.from(twice)).toEqual(Array.from(once))
   })
 
+  // Lighten's layouts turn on the last bit (`TODO/FIND-perf-017`), so taking cells together must not change one.
+  it.each([1, 2, 3, 4, 5, 8, 59])('gives the very numbers of one cell after another, one row after another: %i cells', (cells) => {
+    const dims = /** @type {[number, number, number]} */ ([5, 4, 3])
+    const grid = gridOf(dims, boxCells(dims).slice(0, cells))
+    const next = random(cells)
+    // Corners held along one axis, two or three, and most not at all.
+    const held = Uint8Array.from({ length: grid.nodeCount * 3 }, () => (next() > 0.35 ? 1 : 0))
+    const scale = Float64Array.from({ length: cells }, (_, e) => (e % 3 === 0 ? 1e-9 : next() + 0.5))
+    for (const factors of [undefined, scale]) {
+      const op = assembleOperator(grid, KE, held, factors)
+      const x = Float64Array.from({ length: op.size }, next)
+      const expected = new Float64Array(op.size)
+      for (let e = 0; e < cells; e++) {
+        for (let i = 0; i < 24; i++) {
+          let sum = 0
+          for (let j = 0; j < 24; j++) {
+            const c = op.elementDofs[24 * e + j]
+            sum += KE[24 * i + j] * (c < 0 ? 0 : x[c])
+          }
+          const r = op.elementDofs[24 * e + i]
+          if (r >= 0) expected[r] += (factors === undefined ? 1 : factors[e]) * sum
+        }
+      }
+      const got = new Float64Array(op.size)
+      op.apply(x, got)
+      expect(got).toEqual(expected)
+    }
+  })
+
   it('refuses a stiffness that is not 24 × 24 and a held mask of the wrong length', () => {
     expect(() => assembleOperator(grid, new Float64Array(10), new Uint8Array(grid.nodeCount * 3))).toThrow(RangeError)
     expect(() => assembleOperator(grid, KE, new Uint8Array(3))).toThrow(RangeError)

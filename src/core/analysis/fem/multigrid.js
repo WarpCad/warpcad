@@ -65,7 +65,8 @@ const COARSEST_SHIFT = 1e-9
  * @property {Lattice} lattice
  * @property {number} size
  * @property {Int32Array} start Blocks of each node's row, length nodes + 1.
- * @property {Int32Array} column The node of each block.
+ * @property {Int32Array} column The node of each block, rising along a row.
+ * @property {Int32Array} own Each node's block with itself.
  * @property {Float64Array | Float32Array} block 9 a block, row-major.
  * @property {Float64Array} inverse One over the diagonal; 0 where nothing of the unknown is left free.
  * @property {Float64Array} x
@@ -144,33 +145,30 @@ export async function createMultigrid(grid, ke, operator, options = {}) {
   for (let i = 0; i < n; i++) damped[i] = omega / damped[i]
   const image = new Float64Array(n)
 
+  const taken = new Float64Array(3)
   /** x ← a V-cycle on level l for its b. @param {number} l */
   const cycle = (l) => {
     const level = levels[l]
     if (l === levels.length - 1) return factor.solve(level.b, level.x)
     const { transfer, x, b, r, inverse: free } = level
     const below = levels[l + 1]
-    x.fill(0)
-    sweep(level, true)
-    multiply(level, x, r)
+    sweepDown(level)
     for (let i = 0; i < r.length; i++) r[i] = free[i] === 0 ? 0 : b[i] - r[i]
     const { start, from, weight } = /** @type {Transfer} */ (transfer)
     below.b.fill(0)
     for (let node = 0; node + 1 < start.length; node++) {
-      for (let p = start[node]; p < start[node + 1]; p++) {
-        for (let d = 0; d < 3; d++) below.b[3 * from[p] + d] += weight[p] * r[3 * node + d]
-      }
+      const n = 3 * node
+      giveTo(below.b, start[node], start[node + 1], from, weight, r[n], r[n + 1], r[n + 2])
     }
     cycle(l + 1)
     for (let node = 0; node + 1 < start.length; node++) {
-      for (let d = 0; d < 3; d++) {
-        if (free[3 * node + d] === 0) continue
-        let s = 0
-        for (let p = start[node]; p < start[node + 1]; p++) s += weight[p] * below.x[3 * from[p] + d]
-        x[3 * node + d] += s
-      }
+      const n = 3 * node
+      takeFrom(below.x, start[node], start[node + 1], from, weight, taken)
+      if (free[n] !== 0) x[n] += taken[0]
+      if (free[n + 1] !== 0) x[n + 1] += taken[1]
+      if (free[n + 2] !== 0) x[n + 2] += taken[2]
     }
-    sweep(level, false)
+    sweepUp(level)
   }
 
   return {
@@ -183,21 +181,21 @@ export async function createMultigrid(grid, ke, operator, options = {}) {
       const { start, from, weight } = first
       below.b.fill(0)
       for (let node = 0; node < grid.nodeCount; node++) {
-        for (let d = 0; d < 3; d++) {
-          const equation = equationOf[3 * node + d]
-          if (equation < 0) continue
-          const left = r[equation] - image[equation]
-          for (let p = start[node]; p < start[node + 1]; p++) below.b[3 * from[p] + d] += weight[p] * left
-        }
+        const e0 = equationOf[3 * node]
+        const e1 = equationOf[3 * node + 1]
+        const e2 = equationOf[3 * node + 2]
+        // A held one has nothing left.
+        const left0 = e0 < 0 ? 0 : r[e0] - image[e0]
+        const left1 = e1 < 0 ? 0 : r[e1] - image[e1]
+        const left2 = e2 < 0 ? 0 : r[e2] - image[e2]
+        giveTo(below.b, start[node], start[node + 1], from, weight, left0, left1, left2)
       }
       cycle(0)
       for (let node = 0; node < grid.nodeCount; node++) {
+        takeFrom(below.x, start[node], start[node + 1], from, weight, taken)
         for (let d = 0; d < 3; d++) {
           const equation = equationOf[3 * node + d]
-          if (equation < 0) continue
-          let s = 0
-          for (let p = start[node]; p < start[node + 1]; p++) s += weight[p] * below.x[3 * from[p] + d]
-          z[equation] += s
+          if (equation >= 0) z[equation] += taken[d]
         }
       }
       operator.apply(z, image)
@@ -431,22 +429,132 @@ function assembleLevel(lattice, cells, stiffness, coarsest) {
       inverse[3 * row + i] = diagonal > 1e-12 * largest ? 1 / diagonal : 0
     }
   }
-  return { lattice, size, start, column, block: sum, inverse, x: new Float64Array(size), b: new Float64Array(size), r: new Float64Array(size), transfer: null }
+  const own = Int32Array.from({ length: nodeCount }, (_, row) => slot[row * 27 + 13])
+  return { lattice, size, start, column, own, block: sum, inverse, x: new Float64Array(size), b: new Float64Array(size), r: new Float64Array(size), transfer: null }
 }
 
-/** One Gauss–Seidel sweep of x for b, down the nodes or back up. @param {Level} level @param {boolean} forward */
-function sweep({ start, column, block, inverse, x, b }, forward) {
-  const nodes = start.length - 1
-  for (let step = 0; step < nodes; step++) {
-    const node = forward ? step : nodes - 1 - step
+/**
+ * b ← b + w · (v0, v1, v2) at the coarse nodes a fine node is read from.
+ *
+ * @param {Float64Array} b
+ * @param {number} p Where they start in the transfer.
+ * @param {number} end And end.
+ * @param {Int32Array} from
+ * @param {Float64Array} weight
+ * @param {number} v0
+ * @param {number} v1
+ * @param {number} v2
+ */
+function giveTo(b, p, end, from, weight, v0, v1, v2) {
+  for (; p < end; p++) {
+    const w = weight[p]
+    const c = 3 * from[p]
+    b[c] += w * v0
+    b[c + 1] += w * v1
+    b[c + 2] += w * v2
+  }
+}
+
+/**
+ * out ← Σ w · x over the coarse nodes a fine node is read from: its three displacements.
+ *
+ * @param {Float64Array} x
+ * @param {number} p Where they start in the transfer.
+ * @param {number} end And end.
+ * @param {Int32Array} from
+ * @param {Float64Array} weight
+ * @param {Float64Array} out
+ */
+function takeFrom(x, p, end, from, weight, out) {
+  let s0 = 0
+  let s1 = 0
+  let s2 = 0
+  for (; p < end; p++) {
+    const w = weight[p]
+    const c = 3 * from[p]
+    s0 += w * x[c]
+    s1 += w * x[c + 1]
+    s2 += w * x[c + 2]
+  }
+  out[0] = s0
+  out[1] = s1
+  out[2] = s2
+}
+
+/**
+ * x ← one Gauss–Seidel sweep for b down the nodes, starting from zero, and r ← A·x. Before a node's own block both need
+ * the same products, and after it the sweep still finds only zeros, so the two together go through the matrix once.
+ *
+ * @param {Level} level
+ */
+function sweepDown({ start, column, own, block, inverse, x, b, r }) {
+  const nodes = own.length
+  for (let node = 0; node < nodes; node++) {
     const n = 3 * node
     let s0 = b[n]
     let s1 = b[n + 1]
     let s2 = b[n + 2]
-    let own = 0
-    for (let p = start[node]; p < start[node + 1]; p++) {
+    let r0 = 0
+    let r1 = 0
+    let r2 = 0
+    for (let p = start[node]; p < own[node]; p++) {
       const c = 3 * column[p]
-      if (c === n) { own = 9 * p; continue }
+      const q = 9 * p
+      const x0 = x[c]
+      const x1 = x[c + 1]
+      const x2 = x[c + 2]
+      const v0 = block[q] * x0 + block[q + 1] * x1 + block[q + 2] * x2
+      const v1 = block[q + 3] * x0 + block[q + 4] * x1 + block[q + 5] * x2
+      const v2 = block[q + 6] * x0 + block[q + 7] * x1 + block[q + 8] * x2
+      s0 -= v0
+      s1 -= v1
+      s2 -= v2
+      r0 += v0
+      r1 += v1
+      r2 += v2
+    }
+    const q = 9 * own[node]
+    const x0 = s0 * inverse[n]
+    const x1 = (s1 - block[q + 3] * x0) * inverse[n + 1]
+    const x2 = (s2 - block[q + 6] * x0 - block[q + 7] * x1) * inverse[n + 2]
+    x[n] = x0
+    x[n + 1] = x1
+    x[n + 2] = x2
+    r[n] = r0 + (block[q] * x0 + block[q + 1] * x1 + block[q + 2] * x2)
+    r[n + 1] = r1 + (block[q + 3] * x0 + block[q + 4] * x1 + block[q + 5] * x2)
+    r[n + 2] = r2 + (block[q + 6] * x0 + block[q + 7] * x1 + block[q + 8] * x2)
+  }
+  for (let node = 0; node < nodes; node++) {
+    const n = 3 * node
+    let r0 = r[n]
+    let r1 = r[n + 1]
+    let r2 = r[n + 2]
+    for (let p = own[node] + 1; p < start[node + 1]; p++) {
+      const c = 3 * column[p]
+      const q = 9 * p
+      const x0 = x[c]
+      const x1 = x[c + 1]
+      const x2 = x[c + 2]
+      r0 += block[q] * x0 + block[q + 1] * x1 + block[q + 2] * x2
+      r1 += block[q + 3] * x0 + block[q + 4] * x1 + block[q + 5] * x2
+      r2 += block[q + 6] * x0 + block[q + 7] * x1 + block[q + 8] * x2
+    }
+    r[n] = r0
+    r[n + 1] = r1
+    r[n + 2] = r2
+  }
+}
+
+/** One Gauss–Seidel sweep of x for b, back up the nodes. @param {Level} level */
+function sweepUp({ start, column, own, block, inverse, x, b }) {
+  for (let node = own.length - 1; node >= 0; node--) {
+    const n = 3 * node
+    let s0 = b[n]
+    let s1 = b[n + 1]
+    let s2 = b[n + 2]
+    for (let p = start[node]; p < start[node + 1]; p++) {
+      if (p === own[node]) continue
+      const c = 3 * column[p]
       const q = 9 * p
       const x0 = x[c]
       const x1 = x[c + 1]
@@ -455,34 +563,10 @@ function sweep({ start, column, block, inverse, x, b }, forward) {
       s1 -= block[q + 3] * x0 + block[q + 4] * x1 + block[q + 5] * x2
       s2 -= block[q + 6] * x0 + block[q + 7] * x1 + block[q + 8] * x2
     }
-    if (forward) {
-      x[n] = (s0 - block[own + 1] * x[n + 1] - block[own + 2] * x[n + 2]) * inverse[n]
-      x[n + 1] = (s1 - block[own + 3] * x[n] - block[own + 5] * x[n + 2]) * inverse[n + 1]
-      x[n + 2] = (s2 - block[own + 6] * x[n] - block[own + 7] * x[n + 1]) * inverse[n + 2]
-    } else {
-      x[n + 2] = (s2 - block[own + 6] * x[n] - block[own + 7] * x[n + 1]) * inverse[n + 2]
-      x[n + 1] = (s1 - block[own + 3] * x[n] - block[own + 5] * x[n + 2]) * inverse[n + 1]
-      x[n] = (s0 - block[own + 1] * x[n + 1] - block[own + 2] * x[n + 2]) * inverse[n]
-    }
-  }
-}
-
-/** out ← A·x. @param {Level} level @param {Float64Array} x @param {Float64Array} out */
-function multiply({ start, column, block }, x, out) {
-  for (let node = 0; node + 1 < start.length; node++) {
-    let s0 = 0
-    let s1 = 0
-    let s2 = 0
-    for (let p = start[node]; p < start[node + 1]; p++) {
-      const c = 3 * column[p]
-      const q = 9 * p
-      s0 += block[q] * x[c] + block[q + 1] * x[c + 1] + block[q + 2] * x[c + 2]
-      s1 += block[q + 3] * x[c] + block[q + 4] * x[c + 1] + block[q + 5] * x[c + 2]
-      s2 += block[q + 6] * x[c] + block[q + 7] * x[c + 1] + block[q + 8] * x[c + 2]
-    }
-    out[3 * node] = s0
-    out[3 * node + 1] = s1
-    out[3 * node + 2] = s2
+    const q = 9 * own[node]
+    x[n + 2] = (s2 - block[q + 6] * x[n] - block[q + 7] * x[n + 1]) * inverse[n + 2]
+    x[n + 1] = (s1 - block[q + 3] * x[n] - block[q + 5] * x[n + 2]) * inverse[n + 1]
+    x[n] = (s0 - block[q + 1] * x[n + 1] - block[q + 2] * x[n + 2]) * inverse[n]
   }
 }
 

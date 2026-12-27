@@ -1196,6 +1196,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `perf-014` | Multigrid preconditions the inner solves of Lighten's mesh optimisation: ten test cases went from about 1,031 s to 554 s in total with the same outcomes (one laptop). The pocket layout is unchanged. [`done/perf-014`](done/perf-014-multigrid-in-the-optimisers-inner-solves.md) | M |
 | ✅ `core-156` | Lighten cuts a bracket along two axes when one will not do: two sketches, two Subtracts, one Undo, judged by the same 10 % gate. 7 of 14 cases passed in every run made, 4 only in some, 3 never; brackets wait 45 to 165 s longer. Filed `perf-016` and `core-174`. [`done/core-156`](done/core-156-cuts-along-two-axes.md) | Feature | `ai-086` ✅, `perf-013` ✅, `perf-014` ✅ | 10, 11, 12 |
 | ✅ `ui-229` | On the smallest phone the Analyse panel stays under the Operations toolbar with the offline or update strip up. Filed `ui-237` and `ui-238`. [`done/ui-229`](done/ui-229-analyse-panel-covers-the-toolbar-with-the-offline-strip.md) | S |
+| ✅ `perf-017` | Lighten's two-axis pocket layout does the same arithmetic with less waiting: the docs' bracket waits about 45 s in Chromium (was 75), 34 in WebKit (was 80) and 69 to 80 in Firefox (was 178 to 192), with the same results to the last bit. [`done/perf-017`](done/perf-017-two-axis-pocket-layouts-are-the-slowest.md) | M |
 
 ---
 ---
@@ -2169,5 +2170,6 @@ convention going forward.
 | `ui-235` | 2026-12-27 16:25 | about 1h50m from the preflight at 14:36 UTC to this row, much of it queued behind other lanes for the test slot and the landing turn (about 65m for the turn alone); the landing run still going. Sonnet built, drove and tested it. |
 | `core-186` | 2026-12-27 17:30 | about 2h20m from claim at 15:08 UTC, most of it waiting: for `core-185` to land (it held `asPockets.js`), for the shared test slot and for the landing turn. Sonnet built, drove and tested it. |
 | `ui-234` | 2026-12-27 18:26 | about 1h01m from the preflight at 17:25 UTC to this row, most of it queued behind other lanes for the test slot; the landing run not yet run. Sonnet built, drove and tested it. |
+| `perf-017` | 2026-12-27 19:05 | about 2h40m from the start at 16:23 UTC to this row, much of it queued behind other lanes for the build slot, the test slot and the landing turn. Opus built the change and its specs; Sonnet timed it in the app, documented and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

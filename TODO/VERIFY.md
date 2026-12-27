@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### perf-017 — Lighten's two-axis pocket layout, faster (2026-12-27 19:05 UTC)
+
+Timed on production builds in headless Chromium, WebKit and Firefox at 1440 x 900, old against new, with the same answers
+and the same records after **Apply**. Stop during the two-axis layout left the part unchanged in all three.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The new wait on a phone or tablet, not timed | Owner | → `TODO/OWNER.md` E15 (already queued). |
+
 ### core-186 — A lightened mesh says which peak is at the held and loaded faces (2026-12-27 17:15 UTC)
 
 Driven on a production build, Chromium at 390 x 844, 820 x 1180 and 1440 x 900, light and dark: a 60 x 20 x 30 mm block

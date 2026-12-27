@@ -6,8 +6,16 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-26 (found by perf-015)
 depends: [perf-015]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-27).** The same additions in the same order with less waiting, so every result is the same to
+> the last bit: the matrix-free product takes four cells by four rows at once (`fem/assemble.js`), multigrid's first
+> downward sweep shares one pass with the residual and its transfers do three axes at once (`fem/multigrid.js`, not
+> `linalg/multigrid.js` as written below), and the density filter runs on a padded lattice (`topopt/filters.js`).
+> `simp.js` and `innerSolve.js` needed no change. In the built app the docs' bracket waits about 45 s in Chromium (was
+> 75), 34 in WebKit (was 80) and 69 to 80 in Firefox (was 178 to 192). The factor was tried and not used. Figures:
+> `docs/decisions/3d-print-analysis.md`, "The two-axis layout's solve".
 
 ## Problem
 

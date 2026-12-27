@@ -6737,3 +6737,12 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** opened 170 px and 266 px scrolled at 1280 x 720 with another analysis open, in Chromium and Firefox, not WebKit → TODO/done/ui-234-strength-check-opens-scrolled-past-its-first-choices.md "What shipped" and Problem; the form focuses with preventScroll → src/components/viewport/StrengthInputs.vue and StressInputs.vue diffs, this commit
 **To Add:** none
+
+## [2026-12-27T19:06:00Z] — perf(core): shorten Lighten's two-axis pocket layout (perf-017)
+
+**Post:** WarpCad's Lighten is faster on brackets: the docs' example went from 75 s to 45 s in Chromium on one laptop, with the same result to the last bit. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 45 s against 75 s in Chromium, 34 against 80 in WebKit, 69 and 80 against 178 and 192 in Firefox, docs' bracket, production builds, one Apple M4 Pro → docs/decisions/3d-print-analysis.md "The two-axis layout's solve", this commit; same records after Apply old and new → same section; same additions in the same order → diffs of assemble.js, multigrid.js and filters.js and their bit-for-bit specs, this commit; no phone or tablet timed → same section
+**To Add:** none

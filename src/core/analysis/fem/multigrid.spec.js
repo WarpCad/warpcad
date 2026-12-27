@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { createHash } from 'node:crypto'
+
 import { describe, expect, it } from 'vitest'
 
 import { dot } from '../linalg/dense.js'
@@ -146,6 +148,21 @@ describe('createMultigrid', () => {
     ;(await made(tenth)).precondition(r, b)
     const size = Math.sqrt(dot(a, a) / a.length)
     for (let i = 0; i < a.length; i++) expect(Math.abs(b[i] / 10 - a[i]) / size).toBeLessThan(1e-9)
+  })
+
+  // Lighten's layouts turn on the last bit (`TODO/FIND-perf-017`): other numbers here are other pockets on parts cut along
+  // two axes. The digests are of the plain sweeps, one after another, that came before the ones that share their products.
+  it.each(/** @type {[string, Parameters<typeof systemOf>, string][]} */ ([
+    ['uneven cells, three levels', UNEVEN[4][1], '8816f708ddbefe45'],
+    ['nodes held inside a void', UNEVEN[3][1], 'dc69736c22ca2e0b'],
+    ['held nodes strewn through it', SHAPES[8][1], '37c5c65cd715aeb3'],
+  ]))('gives the very numbers it always has: %s', async (_name, args, digest) => {
+    const { grid, ke, elementScale, operator } = systemOf(...args)
+    const made = await createMultigrid(grid, ke, operator, { elementScale, coarsestNodes: 60 })
+    if (!made.ok) throw new Error(made.reason)
+    const z = new Float64Array(operator.size)
+    made.precondition(noise(operator.size, 7), z)
+    expect(createHash('sha256').update(new Uint8Array(z.buffer)).digest('hex').slice(0, 16)).toBe(digest)
   })
 
   it('leaves the residual it is given alone, and answers the same twice', async () => {

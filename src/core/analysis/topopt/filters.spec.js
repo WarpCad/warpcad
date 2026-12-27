@@ -118,6 +118,38 @@ describe('createDensityFilter', () => {
     expect(left).toBeCloseTo(right, 10)
   })
 
+  // Lighten's layouts turn on the last bit (`TODO/FIND-perf-017`), so the order of the neighbours is part of the result.
+  it.each(/** @type {[string, Dims, number][]} */ ([
+    ['a plane of columns', [9, 1, 7], 3.1],
+    ['a body', [6, 5, 4], 2.4],
+    ['a radius longer than the grid', [3, 2, 4], 6.5],
+  ]))('adds the neighbours up layer by layer, row by row: %s', (_name, dims, radius) => {
+    const grid = gridOf(dims, (i, j, k) => (i + 2 * j + 3 * k) % 5 !== 0)
+    const elements = grid.elementCount
+    const at = Array.from(grid.elementCell, (cell) => [cell % dims[0], Math.floor(cell / dims[0]) % dims[1], Math.floor(cell / (dims[0] * dims[1]))])
+    const weight = (/** @type {number} */ e, /** @type {number} */ n) => Math.max(0, radius - Math.sqrt((at[n][0] - at[e][0]) ** 2 + (at[n][1] - at[e][1]) ** 2 + (at[n][2] - at[e][2]) ** 2))
+    const next = random(5)
+    const x = Float64Array.from({ length: elements }, next)
+    const rowSum = new Float64Array(elements)
+    const applied = new Float64Array(elements)
+    const back = new Float64Array(elements)
+    // Elements are numbered in that order.
+    for (let e = 0; e < elements; e++) for (let n = 0; n < elements; n++) rowSum[e] += weight(e, n)
+    for (let e = 0; e < elements; e++) {
+      for (let n = 0; n < elements; n++) {
+        applied[e] += weight(e, n) * x[n]
+        back[e] += (weight(e, n) * x[n]) / rowSum[n]
+      }
+      applied[e] /= rowSum[e]
+    }
+    const filter = createDensityFilter(grid, radius)
+    const out = new Float64Array(elements)
+    filter.apply(x, out)
+    expect(out).toEqual(applied)
+    filter.backward(x, out)
+    expect(out).toEqual(back)
+  })
+
   it('refuses a radius that is not a positive finite number', () => {
     const grid = gridOf([2, 2, 2])
     expect(() => createDensityFilter(grid, 0)).toThrow(RangeError)

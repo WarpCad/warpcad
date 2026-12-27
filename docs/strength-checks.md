@@ -311,9 +311,8 @@ prints. The Assistant asks for any you leave out, because it will not guess wher
 > Lighten this bracket to 40 % of its volume. Keep the screw faces and the shelf face. It prints with the back face on the bed.
 
 1. Press **Send**. A line under the tool's name says what it is doing and counts up while it works, and the
-   viewport stays live. Allow **up to about two minutes** on a laptop, or **about three for a bracket**, and never
-   more than five: see
-   [How long it takes](#how-long-it-takes). **Stop** ends it and changes nothing.
+   viewport stays live. Allow **up to about two minutes** on a laptop, or **about two and a half for a bracket**, and
+   never more than five: see [How long it takes](#how-long-it-takes). **Stop** ends it and changes nothing.
 2. When it finishes, the activity row reads *Lightened* and the part's name, and starts its summary with
    *Editable: …* or *A mesh, not editable: …*.
 3. The reply gives the mass before and after in grams, the new peak stress in MPa with its stated accuracy,
@@ -374,17 +373,23 @@ away and you are told so. Parts that need more than 50,000 cells are refused wit
 Looking for pockets happens after the mesh is worked out, so it adds to the wait, whether or not it finds any.
 Measured on one laptop, usually once:
 
-- The block in the example above, held at its back, took about **20 seconds** in Chrome and Safari's engine, and
-  about 35 in Firefox.
+- The block in the example above, held at its back, took about **15 seconds** in Chrome, about 11 in Safari's engine
+  and about 25 in Firefox.
 - The same block held at one end (**−X**, with that face kept, the load on **+X**) took about **40 seconds** in Chrome
   and Safari's engine and just over a minute in Firefox, and comes back as a mesh: its pockets would be stressed 18 %
   more than the mesh.
 - A block twice as long, held at one end the same way, took about **1 ¼ minutes**.
 - A part pulled along its length took about **50 seconds**.
 - A slab took about **40 seconds**, and a slab loaded at its edge about **1 minute**.
-- A bracket takes **about 1 to 3 minutes**, whether it ends up with pockets or a mesh, because it is tried along two
-  axes. The bracket in the example below, lightened as it sits, took about 1 ½ minutes in Chrome and Safari's engine
-  and a little over 3 in Firefox. **Use the mesh now** is there if you would rather not wait.
+- A bracket is tried along two axes, whether it ends up with pockets or a mesh. The brackets timed took **about half a
+  minute to 2 ½ minutes**:
+  - the bracket in the example below, lightened as it sits: about 45 seconds in Chrome, 35 in Safari's engine and 70
+    to 80 in Firefox;
+  - the same bracket printed on its back, which comes out as a mesh: about 50 seconds, 40 and 80;
+  - a bracket of three 50 mm walls meeting at a corner: about 1 ½ minutes in Chrome, just over 1 minute in Safari's
+    engine and 2 ½ in Firefox.
+
+  **Use the mesh now** is there if you would rather not wait.
 
 Times are in Chrome unless another browser is named.
 Phones and bigger parts can take longer and were not measured. It stops after **5 minutes**: if the mesh was ready by

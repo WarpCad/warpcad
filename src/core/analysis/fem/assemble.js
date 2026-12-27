@@ -32,7 +32,10 @@
  * operator. Without it every cell has the shared stiffness, as before.
  *
  * The operator's `apply` allocates nothing: it runs inside every conjugate-gradient iteration
- * (`CLAUDE.md`, Performance). Framework-free and worker-safe.
+ * (`CLAUDE.md`, Performance). It takes four cells and four rows of each together (`TODO/FIND-perf-017`): one row's
+ * sum alone leaves the processor waiting for each addition. Every number is still added up in the order one cell after
+ * another would, so the result is the same to the last bit, which the topology optimiser's layouts turn on.
+ * Framework-free and worker-safe.
  *
  * @module core/analysis/fem/assemble
  */
@@ -78,27 +81,59 @@ export function assembleOperator(grid, ke, held, elementScale) {
       for (let d = 0; d < 3; d++) elementDofs[e * 24 + 3 * a + d] = equationOf[3 * node + d]
     }
   }
-  const local = new Float64Array(24)
+  // Most corners are free along all three axes, and their equations then follow one another: the first, or −1.
+  const freeCorner = new Int32Array(elements * 8)
+  for (let c = 0; c < freeCorner.length; c++) {
+    freeCorner[c] = elementDofs[3 * c] >= 0 && elementDofs[3 * c + 1] >= 0 && elementDofs[3 * c + 2] >= 0 ? elementDofs[3 * c] : -1
+  }
+  // Four cells side by side: their corners' displacements, and the forces those give.
+  const local = new Float64Array(96)
+  const sums = new Float64Array(96)
   return {
     size,
     equationOf,
     elementDofs,
     apply(x, out) {
       out.fill(0)
-      for (let e = 0; e < elements; e++) {
-        const base = e * 24
-        const scale = elementScale === undefined ? 1 : elementScale[e]
-        for (let j = 0; j < 24; j++) {
-          const c = elementDofs[base + j]
-          local[j] = c < 0 ? 0 : x[c]
+      for (let first = 0; first < elements; first += 4) {
+        const lanes = Math.min(4, elements - first)
+        for (let lane = 0; lane < lanes; lane++) {
+          const corners = (first + lane) * 8
+          for (let a = 0; a < 8; a++) {
+            const at = 12 * a + lane
+            const c = freeCorner[corners + a]
+            if (c >= 0) {
+              local[at] = x[c]
+              local[at + 4] = x[c + 1]
+              local[at + 8] = x[c + 2]
+              continue
+            }
+            for (let d = 0; d < 3; d++) {
+              const equation = elementDofs[3 * (corners + a) + d]
+              local[at + 4 * d] = equation < 0 ? 0 : x[equation]
+            }
+          }
         }
-        for (let i = 0; i < 24; i++) {
-          const r = elementDofs[base + i]
-          if (r < 0) continue
-          let s = 0
-          const row = i * 24
-          for (let j = 0; j < 24; j++) s += ke[row + j] * local[j]
-          out[r] += scale * s
+        // A lane past the last cell works on what an earlier one left, and is not read.
+        multiplyFour(ke, local, sums)
+        // Not before all four are done, and one cell after another: a node they share adds them up in that order.
+        for (let lane = 0; lane < lanes; lane++) {
+          const corners = (first + lane) * 8
+          const scale = elementScale === undefined ? 1 : elementScale[first + lane]
+          for (let a = 0; a < 8; a++) {
+            const at = 12 * a + lane
+            const c = freeCorner[corners + a]
+            if (c >= 0) {
+              out[c] += scale * sums[at]
+              out[c + 1] += scale * sums[at + 4]
+              out[c + 2] += scale * sums[at + 8]
+              continue
+            }
+            for (let d = 0; d < 3; d++) {
+              const equation = elementDofs[3 * (corners + a) + d]
+              if (equation >= 0) out[equation] += scale * sums[at + 4 * d]
+            }
+          }
         }
       }
     },
@@ -113,6 +148,81 @@ export function assembleOperator(grid, ke, held, elementScale) {
       }
       return diagonal
     },
+  }
+}
+
+/**
+ * ke · x for four vectors, each sum in the order of its columns.
+ *
+ * @param {Float64Array} ke 24 × 24, row-major.
+ * @param {Float64Array} x 24 × 4: the four vectors side by side.
+ * @param {Float64Array} out The same shape.
+ */
+function multiplyFour(ke, x, out) {
+  for (let i = 0; i < 24; i += 4) {
+    const row0 = i * 24
+    const row1 = row0 + 24
+    const row2 = row0 + 48
+    const row3 = row0 + 72
+    // s, the vector, the row.
+    let s00 = 0
+    let s10 = 0
+    let s20 = 0
+    let s30 = 0
+    let s01 = 0
+    let s11 = 0
+    let s21 = 0
+    let s31 = 0
+    let s02 = 0
+    let s12 = 0
+    let s22 = 0
+    let s32 = 0
+    let s03 = 0
+    let s13 = 0
+    let s23 = 0
+    let s33 = 0
+    for (let j = 0; j < 24; j++) {
+      const x0 = x[4 * j]
+      const x1 = x[4 * j + 1]
+      const x2 = x[4 * j + 2]
+      const x3 = x[4 * j + 3]
+      const k0 = ke[row0 + j]
+      const k1 = ke[row1 + j]
+      const k2 = ke[row2 + j]
+      const k3 = ke[row3 + j]
+      s00 += k0 * x0
+      s10 += k0 * x1
+      s20 += k0 * x2
+      s30 += k0 * x3
+      s01 += k1 * x0
+      s11 += k1 * x1
+      s21 += k1 * x2
+      s31 += k1 * x3
+      s02 += k2 * x0
+      s12 += k2 * x1
+      s22 += k2 * x2
+      s32 += k2 * x3
+      s03 += k3 * x0
+      s13 += k3 * x1
+      s23 += k3 * x2
+      s33 += k3 * x3
+    }
+    out[4 * i] = s00
+    out[4 * i + 1] = s10
+    out[4 * i + 2] = s20
+    out[4 * i + 3] = s30
+    out[4 * i + 4] = s01
+    out[4 * i + 5] = s11
+    out[4 * i + 6] = s21
+    out[4 * i + 7] = s31
+    out[4 * i + 8] = s02
+    out[4 * i + 9] = s12
+    out[4 * i + 10] = s22
+    out[4 * i + 11] = s32
+    out[4 * i + 12] = s03
+    out[4 * i + 13] = s13
+    out[4 * i + 14] = s23
+    out[4 * i + 15] = s33
   }
 }
 

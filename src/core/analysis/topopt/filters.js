@@ -119,61 +119,50 @@ function elementOfCell(grid) {
  */
 export function createDensityFilter(grid, radiusCells) {
   if (!(Number.isFinite(radiusCells) && radiusCells > 0)) throw new RangeError(`density filter: the radius must be a positive number of cells, got ${radiusCells}`)
-  const reach = Math.ceil(radiusCells) - 1
+  const [nx, ny, nz] = grid.dims
+  // How far a neighbour can be along each axis: a plane of columns is one cell thick.
+  const [ri, rj, rk] = grid.dims.map((cells) => Math.min(cells, Math.ceil(radiusCells)) - 1)
+  // The cells with that many empty ones round them, so a neighbour needs no test for being off the grid.
+  const px = nx + 2 * ri
+  const py = ny + 2 * rj
+  const elementAt = new Int32Array(px * py * (nz + 2 * rk)).fill(-1)
+  const elements = grid.elementCount
+  /** Each element's place there. */
+  const place = new Int32Array(elements)
+  for (let e = 0; e < elements; e++) {
+    const cell = grid.elementCell[e]
+    place[e] = (cell % nx) + ri + px * ((Math.floor(cell / nx) % ny) + rj + py * (Math.floor(cell / (nx * ny)) + rk))
+    elementAt[place[e]] = e
+  }
   /** @type {number[]} */
-  const offsets = []
-  for (let dk = -reach; dk <= reach; dk++) {
-    for (let dj = -reach; dj <= reach; dj++) {
-      for (let di = -reach; di <= reach; di++) {
+  const steps = []
+  /** @type {number[]} */
+  const weights = []
+  for (let dk = -rk; dk <= rk; dk++) {
+    for (let dj = -rj; dj <= rj; dj++) {
+      for (let di = -ri; di <= ri; di++) {
         const w = radiusCells - lengthOf(di, dj, dk)
-        if (w > 0) offsets.push(di, dj, dk, w)
+        if (!(w > 0)) continue
+        steps.push(di + px * (dj + py * dk))
+        weights.push(w)
       }
     }
   }
-  const table = Float64Array.from(offsets)
-  const count = table.length / 4
-  const [nx, ny, nz] = grid.dims
-  const cellElement = elementOfCell(grid)
-  const elements = grid.elementCount
-  const ci = new Int32Array(elements)
-  const cj = new Int32Array(elements)
-  const ck = new Int32Array(elements)
-  for (let e = 0; e < elements; e++) {
-    const cell = grid.elementCell[e]
-    ci[e] = cell % nx
-    cj[e] = Math.floor(cell / nx) % ny
-    ck[e] = Math.floor(cell / (nx * ny))
-  }
-  /**
-   * Visit each design neighbour of e with its weight.
-   * @param {number} e
-   * @param {(neighbour: number, weight: number) => void} visit
-   */
-  const forNeighbours = (e, visit) => {
-    for (let o = 0; o < count; o++) {
-      const i = ci[e] + table[4 * o]
-      const j = cj[e] + table[4 * o + 1]
-      const k = ck[e] + table[4 * o + 2]
-      if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue
-      const neighbour = cellElement[i + nx * (j + ny * k)]
-      if (neighbour >= 0) visit(neighbour, table[4 * o + 3])
-    }
-  }
+  const step = Int32Array.from(steps)
+  const weight = Float64Array.from(weights)
+  const count = step.length
   const rowSum = new Float64Array(elements)
-  for (let e = 0; e < elements; e++) forNeighbours(e, (_n, w) => { rowSum[e] += w })
+  for (let e = 0; e < elements; e++) for (let o = 0; o < count; o++) if (elementAt[place[e] + step[o]] >= 0) rowSum[e] += weight[o]
 
   return {
     radiusCells,
     apply(x, out) {
       for (let e = 0; e < elements; e++) {
+        const at = place[e]
         let s = 0
         for (let o = 0; o < count; o++) {
-          const i = ci[e] + table[4 * o]
-          const j = cj[e] + table[4 * o + 1]
-          const k = ck[e] + table[4 * o + 2]
-          if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue
-          const neighbour = cellElement[i + nx * (j + ny * k)]
-          if (neighbour >= 0) s += table[4 * o + 3] * x[neighbour]
+          const neighbour = elementAt[at + step[o]]
+          if (neighbour >= 0) s += weight[o] * x[neighbour]
         }
         out[e] = s / rowSum[e]
       }
@@ -181,14 +170,11 @@ export function createDensityFilter(grid, radiusCells) {
     backward(g, out) {
       // The weights are symmetric, so Hᵀ·g = Σ_e w_ej g_e / rowSum_e.
       for (let j = 0; j < elements; j++) {
+        const at = place[j]
         let s = 0
         for (let o = 0; o < count; o++) {
-          const i = ci[j] + table[4 * o]
-          const jj = cj[j] + table[4 * o + 1]
-          const k = ck[j] + table[4 * o + 2]
-          if (i < 0 || jj < 0 || k < 0 || i >= nx || jj >= ny || k >= nz) continue
-          const e = cellElement[i + nx * (jj + ny * k)]
-          if (e >= 0) s += (table[4 * o + 3] * g[e]) / rowSum[e]
+          const e = elementAt[at + step[o]]
+          if (e >= 0) s += (weight[o] * g[e]) / rowSum[e]
         }
         out[j] = s
       }

@@ -1472,7 +1472,7 @@ within a pair, so approximate):
 
 Verdicts and outlines are identical on all eleven cases. **Parts cut along two axes do not gain**, because their
 layout runs on multigrid: corner 133.6 → 131.8 s, post 41.4 → 41.8 s, the docs' bracket 75.1 → 72.9 s of layout. They
-are now the slowest layouts measured.
+were then the slowest layouts measured: `perf-017`, below.
 
 **In the built app**
 Chromium, WebKit and Firefox production builds, old and new back to back, one run each, on the same laptop (Apple M4
@@ -1504,6 +1504,81 @@ sorted and shuffled), 67 captured steps and the modal results.
 
 **Limits.** One Apple laptop shared with other work. No phone or tablet. Nothing above 4,608 cells was timed end to
 end.
+
+### The two-axis layout's solve
+
+2026-12-27 UTC, `perf-017`. A layout along two axes solves each step by multigrid-preconditioned conjugate gradients, so
+the faster factor above did nothing for it. A profile of a whole two-axis layout in Node: the matrix-free product of the
+fine level about **70 %**, the density filter 6 to 9 %, the coarse levels' sweeps 4 to 6 %, set-up 2 to 3 %, the
+coarsest solve 1 to 2 %.
+
+**Kept: the same additions, in the same order, with less waiting.** Every result is the same to the last bit, so no
+layout, outline or verdict changes. The layout turns on differences of 1e-9 (`core-182`), so a change that kept only
+close results was not wanted.
+
+- `fem/assemble.js`: the matrix-free product takes four cells by four rows at once.
+- `fem/multigrid.js`: the first downward sweep and the residual share one pass over the cells, and the transfers between
+  levels do the three axes at once.
+- `topopt/filters.js`: the density filter works on a padded lattice, with no bounds tests.
+
+The product and the filter also run in the one-axis search, the mesh optimisation and the stress solves, with the same
+results there too.
+
+Checked bit for bit: 18 captured layouts hash the same old and new (6 along two axes, 4 along one, 8 mesh stages);
+`apply`, `precondition`, the filter and its backward pass give the same bits on 2,044 random grids; whole pocket searches
+on four cases gave identical answers.
+
+**Captured solver steps**, the solve alone, old time over new, 7 steps, median of 5: Node 1.77, Chromium 1.76, WebKit
+2.26, Firefox 3.16. All four agree with each other to the last bit.
+
+**Whole layouts in Node**, CPU seconds, one run each, old and new not interleaved:
+
+| Case | Old → new |
+|---|---|
+| corner | 137 → 80 |
+| corner-55 | 238 → 130 |
+| docs' bracket | 48 → 27 |
+| gallows | 147 → 71 |
+| offset | 105 → 54 |
+| post | 41 → 23 |
+
+Node's peak memory, one run each, MB old → new: corner 146 → 173, corner-55 170 → 159, docs 169 → 165, gallows 171 → 167,
+offset 164 → 166, post 144 → 129. The mesh stage alone read 217 → 258 on offset and 124 → 163 on post; neither was run
+again, so noise is not ruled out.
+
+| Not adopted | Why |
+|---|---|
+| Gauss-Seidel on an assembled fine level | 1.20 times faster again, but other arithmetic, so every two-axis layout would be redrawn |
+| A direct factor each step | ms a step: docs 240, post 586, corner 2,822 (and 161 MB); the two multigrid solves it would replace take about 190, 180 and 480 |
+| Other shapes for the product's inner loops | Timed, and not faster |
+| Lifting the overhang filter's slope out of its loop | About 1 % of a layout, for more memory |
+
+The 24 × 24 product is still about 60 % of a two-axis layout. WebAssembly SIMD could shorten it; it has not been tried.
+
+#### In the built app
+
+Production builds, old and new back to back, headless at 1440x900 on one Apple M4 Pro shared with other work, from
+**Lighten** to the answer, s. One run each unless two are given:
+
+| Case | Chromium | WebKit | Firefox | Lands (same old and new) |
+|---|---|---|---|---|
+| docs' bracket, as it sits (two axes) | 75.3 → 44.9; 95.8 → 45.1 | 80.3 → 33.9 | 191.8 → 80.0; 178.4 → 68.9 | 2 pockets in two sketches |
+| docs' bracket, printed on -X (two axes tried) | 84.3 → 52.3 | 85.0 → 38.1 | new only, 78.1 | mesh, 32 % over |
+| `corner`, 150 N | 173 → 98 | new only, 70 | new only, 148 | 5 pockets in two sketches |
+| docs' block, held at +Y (one axis) | 20.7 → 14.8; 20.6 → 14.8 | 19.5 → 11.1 | 35.9 → 24.3 | 3 pockets |
+
+The one-minute load average was mostly 4 to 12. It was higher in the first Chromium bracket pair (18 for the old run, 10
+for the new), in the old run of the second (rising to 32), in the first Firefox bracket pair (new run 32 to 20, old 15
+to 12) and in Chromium's old `corner` run (30 to 7). Where both builds ran, the panel's figures and the records after
+**Apply** were the same, and each engine's new build gave those same records.
+
+**Stop** pressed eight seconds into the two-axis layout of the docs' bracket ended it in 12 ms (Chromium), 36 ms
+(WebKit) and 53 ms (Firefox), with no result afterwards and the part unchanged; the bar had kept rising until then.
+
+**Peak memory**, the largest browser process, sampled every 250 ms, MB old → new: Chromium 480 → 479 and 445 → 475 on
+the bracket, 496 → 564 and 503 → 493 on the block, 513 → 546 on `corner`; Firefox 593 → 588 and 622 → 630 on the
+bracket, 628 → 583 on the block. No steady rise. WebKit's was not measured: its page processes are not the browser's
+children. No phone or tablet was timed.
 
 ## Cuts along two axes
 
