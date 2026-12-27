@@ -449,7 +449,7 @@ Costs and limits:
   other wall left far more later cuts open at one resolution: a middle point in 61 of 120 random cuts at Normal (against
   3), the widening diagonal in 31 at Legacy (against 10). The cause is not known, and `retessellate.js` did not cure it.
 
-## Loft corner matching (`core-168`, `core-172`, `core-173`, `core-180`, 2026-12-26)
+## Loft corner matching (`core-168`, `core-172`, `core-173`, `core-180`, `core-181`, 2026-12-26)
 
 Neighbouring outlines with the same number of points are joined vertex by vertex when that gives clearly flatter walls
 than joining by distance round the outline (`core-168`). The full rules are in the comments of `src/sketch/resample.js`.
@@ -461,8 +461,9 @@ share along the matching side of every other ring, so no drawn point is lost.
 - A point is on a side when it lies within **1/1000 of the side's length** of the straight line between the side's ends,
   turns less than 25 degrees, and does not run backwards. All points between two corners are checked against the final
   side.
-- Curves are left whole: points are only looked past if what remains is a polygon by the existing rule (fewer than 8
-  corners, or every corner at least 25 degrees). Never fewer than 3 corners.
+- One outline alone: points are only looked past if what remains is a polygon by the existing rule (fewer than 8
+  corners, or every corner at least 25 degrees), so a curve is left whole. Never fewer than 3 corners. Rounded outlines
+  are decided against a neighbour (`core-181` below).
 - The new matching is used only if it joins some pair corner to corner that was not before and no pair loses that
   (`core-180` below says what counts as before). Otherwise the matching with every point counted runs unchanged.
 
@@ -474,7 +475,6 @@ share along the matching side of every other ring, so no drawn point is lost.
 
 Limits and measurements:
 
-- Rounded rectangles with a point in the middle of a side are not improved: they count as curves.
 - The tolerance is a step: on a 16 mm side, a point 0.0159 mm off gives 872.413 mm3 and 0.0161 mm off gives 870.007.
 - Matching 40 slices of 250 and 251 points, mostly in line, takes about 84 ms where it took 52 ms (laptop, Node). Outlines
   of 8 and 9 points stay near 1 ms.
@@ -601,6 +601,59 @@ Limits:
 Time, before and after (Node, median of 9): 40 circles by 200 points 37.5 and 37.9 ms; a 40-slice twisted wing 55 and
 65 ms; 40 random outlines of 250 points 71 and 71 ms; 40 irregular outlines of 250 points, mostly in line, 72 and
 130 ms.
+
+### Straight sides of rounded outlines (`core-181`)
+
+A rounded rectangle counts as a curve, so a point partway along one of its straight sides was not looked past and
+pinched the Loft: 20 x 10 r2 to 16 x 6 r2, 6 mm tall, 8 chords per corner, gave 847.766 mm3 with the point and 850.915
+without it.
+
+One outline cannot say whether such a point is on a side or is a sample of a curve: a slot looks like a flat-bottomed
+wing section. Two neighbours can. Points in line with a side of a curve are looked past only when what is left of it and
+of a neighbouring slice is the same number of steps running the same way all round (wall warp at most 1/1000, a turn of
+the whole outline taken out). The `core-180` check then decides as before. Beside an arc a point must also be within 0.3
+degrees of the side as seen from its nearer end, or the first chord of a fine arc is swallowed.
+
+| Rejected | Why |
+|---|---|
+| Dropping the curve check for one outline | Swallows arc ends: 6 of 600 rounded pairs without side points and 20 of 600 rounded-over-circle Lofts changed, by up to 26 % |
+| Looking past points wherever the "half the warp" rule passes | 344 of 1,000 D sections changed (median 1.5 %, most 30 %) |
+| A warp threshold of 5e-3 or 2e-2 | 2 and 92 of 1,000 D sections changed |
+| Judging flat walls from the planned start vertex | Missed 56 of 200 drawn turned (ignoring the start: 11 of 300) |
+
+Measured on random Lofts, 400 per cell. A miss is a volume that differs from the same Loft without the side points.
+Before and after:
+
+| Outlines | Two slices | Twist up to 90 degrees | Drawn turned | Three slices |
+|---|---|---|---|---|
+| Rounded rectangles | 313 to 0 | 319 to 7 | 325 to 13 | 327 to 0 |
+| Slots | 366 to 0 | 388 to 25 | 381 to 14 | 391 to 0 |
+| Some corners rounded | 360 to 0 | 367 to 3 | 353 to 12 | 373 to 0 |
+| Different chord counts per corner | 107 to 53 | 359 to 304 | 109 to 69 | 187 to 73 |
+
+No drawn point was lost, no Loft ended farther from the right volume than before, no walls newly crossed, mirrored Lofts
+that did not match fell from 642 to 1, and 400 solids built with no open edge. Bit-identical: aerofoils, flat-bottomed
+and D sections, circles and ellipses, regular polygons, Ls, rectangles, rectangle to rhombus, random polygons, and
+rounded rectangles without a side point, alone or over a circle, rectangle or aerofoil.
+
+**Saved Lofts with a point on a straight side of a rounded outline, next to a slice with matching rounding, change
+shape.** Change in volume, median, 95th percentile and largest of 1,000: rounded rectangles of any proportions 0.41, 6.6
+and 18 %; proportions within 10 % of each other 0.04, 0.3 and 0.9 %; slots 0.45, 3.1 and 9.5 %; two corners rounded 0.67,
+7.2 and 25 %; with a Twist 1.8, 10.5 and 37 %. In three slices, the joint from a mended slice to a foil or circle also
+moves, by up to 3 %, to what it is without the point.
+
+Limits:
+
+- Outlines whose sides and arcs run differently, such as rounded trapezoids with different slants, are not mended (132 of
+  400 still miss, median 1.9 %, most 10.8 %). Mending them also changed D sections.
+- Different chord counts per corner: 53 of 400 still miss (median 0.9 %).
+- Points typed to 0.1 mm are often too coarse for the warp limit (85 of 500 right with 8 chords per corner, 361 with 2);
+  0.01 mm or finer was right in 500 of 500.
+
+Time, before and after (Node, median of 9, noisy computer): 40 circles by 200 points 43 and 43 ms; a 40-slice twisted
+wing 85 and 98; 40 irregular outlines of 250 points, mostly in line, 164 and 132; 40 rounded outlines of 36 points 26 and
+26, plus one side point each 27 and 52; 40 rounded of 133 points 100 and 197; 40 flat-bottomed foils of 200 points 59 and
+67.
 
 ## Hinges (`core-095`, 2026-11-29)
 

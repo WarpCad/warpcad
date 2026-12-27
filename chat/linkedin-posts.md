@@ -1,5 +1,22 @@
 # LinkedIn Posts
 
+## [2026-12-27T05:58:00Z] — Is that point a corner, or part of a curve?
+
+**Post:** A WarpCad Loft could not tell. Put a point partway along a straight side of a rounded rectangle, and the whole outline counted as a curve, so the point was matched like any other and the walls were pinched: 60 x 20 to 20 x 20 mm came out at 4547 mm3 instead of 4753.
+
+It is a rare case. There is no rounded-rectangle or fillet tool in the sketcher, so it takes hand-placed or edited points, a list of points from the assistant, a spline or a trace.
+
+One outline cannot settle the question, because a slot looks like a flat-bottomed wing section. Two neighbouring outlines can: the point is looked past only when what is left of both has sides and arcs running the same way.
+
+Outlines whose sides are not parallel, such as rounded trapezoids, can still pinch. That is filed. Saved Lofts with such points can change shape.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #JavaScript
+**Disclosure:** Built with Claude Code.
+**Evidence:** old and new production builds driven in Chromium at 1440x900, the STL and 3MF exports read back closed; random shapes measured by script
+**Not checked:** nothing was sliced or printed; no phone or tablet drive; no live model
+
 ## [2026-12-27T04:58:00Z] — Five points over five, and two corners cut off
 
 **Post:** A Loft in WarpCad skins a solid between outlines drawn at different heights. If the two outlines had the same number of points, it joined them point by point. Put an extra point on the bottom side of one rectangle and the top side of another, and a corner met the middle of a wall: a 20 x 10 to 16 x 6 mm block came out at 869.576 mm3 instead of 872.

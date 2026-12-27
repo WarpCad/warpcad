@@ -1152,6 +1152,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-064` | Subtract with a Pi's `hole1` consumes the Pi along with the plate; the tool part should survive so one Pi can drill several holes. Decided 2026-10-17 | Finding | — | 5, 10, 15 |
 | ✅ `core-063` | Repeat Apply copies a foreign step on the first part; decided 2026-10-17 to copy it and list it under *Not part of the repeat* | Finding | `core-061` | 10, 15 |
 | ✅ `core-180` | A Loft between outlines with the same number of points looks past points on straight sides: 5 over 5 with the extra points on different sides is 872 mm³ (was 869.576). Saved Lofts with such points can change size | S |
+| ✅ `core-181` | A point on a straight side of a rounded rectangle or slot no longer pinches a Loft next to matching rounding: 20 x 10 to 16 x 6 mm, r2, is 850.915 mm³ (was 847.766). Saved Lofts with such points can change size | S |
 | `ui-073` | Save to library on a repeat body saves its source part too, so the saved part rebuilds on drop. Decided 2026-10-17 | Finding | `core-061` | 22 |
 | `data-014` | Merge tie-break prefers the local step when two clocks tie. Decided 2026-10-17 | Finding | — | 1 (merge scenarios) |
 | ✅ `io-012` | On focus, warn "this file may have changed" in browsers with no file handle. Decided 2026-10-17 | Feature | — | 13 |
@@ -2145,5 +2146,6 @@ convention going forward.
 | `ai-093` | 2026-12-27 04:31 | about 11m from the claim at about 04:20 UTC to this row. Sonnet re-measured, fixed, drove the new and old descriptions with `claude -p`; the landing run followed. |
 | `core-180` | 2026-12-27 04:58 | about 50m from the claim at about 04:18 UTC to this row, part of it queued behind other lanes for the shared slot and the landing turn; the landing run still going. Opus measured, tested and built it; Sonnet drove, documented and landed it. Filed `core-195` and `core-196`. |
 | `core-174` | 2026-12-27 05:55 | about 2h20m from the start at 03:34 UTC to this row, about 35m of it queued for the landing turn and a second landing run after a core-180 spec failed on webkit-tablet. Opus measured the four refusals and wrote the fix, Sonnet drove, documented and landed it. |
+| `core-181` | 2026-12-27 05:58 | from the claim at about 05:13 UTC to this row, part of it queued for the landing turn; the landing run still going. Opus measured, tested and built it; Sonnet drove, documented and landed it. Filed `core-199`. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

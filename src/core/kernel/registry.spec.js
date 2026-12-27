@@ -2033,6 +2033,17 @@ describe('primitive.sketch — a sketch is a primitive that always extrudes to a
     /** @type {Ring} */
     const rhombus = [[-10, 0], [-5, -2.5], [0, -5], [10, 0], [0, 5]]
 
+    /** Each corner cut by two chords of a 2 mm arc. @param {number} w @param {number} h @returns {Ring} */
+    const rounded = (w, h) => {
+      const half = 2 * Math.SQRT1_2
+      const [x, y] = [w / 2 - 2, h / 2 - 2]
+      return [[x + 2, y], [x + half, y + half], [x, y + 2], [-x, y + 2], [-x - half, y + half], [-x - 2, y], [-x - 2, -y], [-x - half, -y - half], [-x, -y - 2], [x, -y - 2], [x + half, -y - half], [x + 2, -y]]
+    }
+    /** @type {Ring} */
+    const roundedAndPoint = [...rounded(16, 6).slice(0, 3), [0, 3], ...rounded(16, 6).slice(3)]
+    // Each corner loses the square of the arc less its two triangles: 4 × (4 − 2√2) mm² per slice.
+    const roundedMm3 = 872 - 6 * 4 * (4 - 2 * Math.SQRT2)
+
     /** @type {[string, Ring[], number, number][]} */
     const rows = [
       ['a point on one side above', [base, five], 0, 872],
@@ -2043,6 +2054,8 @@ describe('primitive.sketch — a sketch is a primitive that always extrudes to a
       // TODO/core-180: as many points on each slice, on different sides.
       ['a point on each, on different sides', [fiveBelow, five], 0, 872],
       ['a point on each of three slices, on different sides', [fiveBelow, five, fiveTop], 0, 872 + 972],
+      // TODO/core-181: rounded corners, and a point in the middle of one side.
+      ['rounded corners, a point on one side above', [rounded(20, 10), roundedAndPoint], 0, roundedMm3],
     ]
     it.each(rows)('%s: the exact volume, closed, and still closed after a cut and a union', async (_label, rings, resolution, exactMm3) => {
       const { makeWatertight, openEdgesOf } = await import('./watertight.js')

@@ -6,8 +6,17 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-26 (found while building core-172)
 depends: [core-172]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-27.** A point in line with a straight side of a rounded outline is looked past when a neighbouring slice's
+sides and arcs run the same way. The reported case is 850.915 mm3. Rule, figures and limits are in
+`docs/decisions/geometry-kernel.md`, "Straight sides of rounded outlines". No e2e case was added: nothing but the volume
+changes, and `registry.spec.js` builds the solid through the evaluator.
+
+**Release note:** a saved Loft with a point on a straight side of a rounded rectangle or slot can change size when
+opened: 0.7 % or less at the median and 25 % at most without a Twist (1.8 % and 37 % with one), in 1,000 random shapes
+per case. No drawn point is lost.
 
 ## Problem
 

@@ -358,6 +358,11 @@ and with a rectangle whose fifth point is on another side. One limit: when one o
 corners than the other, such as a five-cornered house shape and a rectangle, a point on a side can
 still be joined to a corner.
 
+This also holds for rounded rectangles and slots, when the neighbouring slice has as many points round
+each corner or end and its sides run the same way. It does not when the sides run differently, as
+between two rounded trapezoids with different slants: there a point partway along a side still counts
+and can pinch the Loft.
+
 Where a side of one outline runs a different way from the side it joins, as between a rectangle
 and a rhombus or between two twisted slices, the wall between them is curved. WarpCad builds it
 from four flat triangles that meet at its middle and enclose the same volume as the smooth wall.

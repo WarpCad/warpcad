@@ -59,6 +59,18 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-181 — A rounded rectangle with a point mid-side still pinched a Loft (2026-12-27 05:58 UTC)
+
+Driven on production builds of the old and new code, Chromium 1440x900. The outlines were lists of points sent through
+the Assistant's `create` tool, with the model's reply mocked in the browser (no live model). Nothing was opened in a
+slicer or printed.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The mended Loft has the volume of the same Loft without the point, also twisted | OK | 60 x 20 to 20 x 20 mm, r3, 6 mm tall: 4547.308 before, 4752.558 after (the no-point figure). With Twist 30: 4105.177 to 4540.317. 20 x 10 to 16 x 6, r2: 847.767 to 850.915. The old walls show a raised fold and creases, the new ones do not. |
+| 2 | The exports are closed | OK | STL and 3MF of every case, both builds, read back with points rounded to 0.0001 mm: 0 open edges. |
+| 3 | Lofts that should not change | OK | The pair without the point (4752.558) and the airfoil wing (`sketch-008`, `sketch-010`; 150,822.097 mm3) give byte-identical STLs on both builds. No page errors. |
+
 ### core-174 — Lighten refuses a bed the part cannot be printed on, and names the ones that work (2026-12-27 04:40)
 
 The finding's `post` (a 14 × 18 × 32 mm post on a 60 × 30 × 12 mm base), built through the Library, Inspector and Union

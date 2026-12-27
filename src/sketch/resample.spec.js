@@ -844,6 +844,142 @@ describe('loftRings looks past side points on slices of equal point counts too (
   })
 })
 
+describe('loftRings looks past a point on a straight side of a rounded outline (TODO/core-181)', () => {
+  const roll = (ring, by) => [...ring.slice(by), ...ring.slice(0, by)]
+  const mirror = (ring) => ring.map(([x, y]) => [-x, y])
+  const turn = (ring, deg) => {
+    const r = (deg * Math.PI) / 180
+    return ring.map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)])
+  }
+  /** A rectangle whose corners have these radii, from the top right one on; 0 is a sharp corner. */
+  const rounded = (w, h, radii, steps) =>
+    [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sy], quarter) => {
+      const r = radii[quarter]
+      if (r === 0) return [[(sx * w) / 2, (sy * h) / 2]]
+      return Array.from({ length: steps + 1 }, (_, step) => {
+        const angle = ((quarter + step / steps) * Math.PI) / 2
+        return [sx * (w / 2 - r) + r * Math.cos(angle), sy * (h / 2 - r) + r * Math.sin(angle)]
+      })
+    })
+  /** Two straight sides and two half circles, `w` × `h` overall. */
+  const slot = (w, h, steps) =>
+    [1, -1].flatMap((end) =>
+      Array.from({ length: steps + 1 }, (_, step) => {
+        const angle = -Math.PI / 2 + (Math.PI * step) / steps
+        return [end * ((w - h) / 2 + (h / 2) * Math.cos(angle)), (end * h * Math.sin(angle)) / 2]
+      })
+    )
+  /** `ring` with a point `share` of the way along each of these sides, the longest side being 0. */
+  const withPoints = (ring, extras) => {
+    const length = (side) => {
+      const next = ring[(side + 1) % ring.length]
+      return Math.hypot(next[0] - ring[side][0], next[1] - ring[side][1])
+    }
+    const longest = ring.map((_, side) => side).sort((a, b) => length(b) - length(a) || a - b)
+    return ring.flatMap((point, side) => {
+      const next = ring[(side + 1) % ring.length]
+      const shares = extras.filter(([at]) => longest[at] === side).map(([, share]) => share)
+      return [point, ...shares.map((t) => [point[0] + (next[0] - point[0]) * t, point[1] + (next[1] - point[1]) * t])]
+    })
+  }
+  const loft = (outlines, resolution = 0) =>
+    loftRings(outlines.map((pointsMm, index) => ({ zMm: 6 * index, pointsMm })), resolution).map((ring) => ring.pointsMm)
+  const volume = (rings) => {
+    let total = 0
+    for (let index = 1; index < rings.length; index += 1) {
+      const [a, b] = [rings[index - 1], rings[index]]
+      const middle = a.map((point, i) => [(point[0] + b[i][0]) / 2, (point[1] + b[i][1]) / 2])
+      total += signedAreaMm2(a) + 4 * signedAreaMm2(middle) + signedAreaMm2(b)
+    }
+    return total
+  }
+  const expectKept = (rings, outlines, label = '') =>
+    outlines.forEach((outline, level) => {
+      for (const point of outline) expect(hasPoint(rings[level], point, 1e-12), `${label} ${level}: ${point}`).toBe(true)
+    })
+  const all = (r) => [r, r, r, r]
+
+  it('one point on one of two rounded rectangles: 850.915 mm³, as without it, nothing lost', () => {
+    const lower = rounded(20, 10, all(2), 8)
+    const upper = rounded(16, 6, all(2), 8)
+    expect(volume(loft([lower, upper]))).toBeCloseTo(850.915, 3)
+    const outlines = [lower, withPoints(upper, [[0, 0.5]])]
+    const rings = loft(outlines)
+    expect(volume(rings)).toBeCloseTo(850.915, 3)
+    expect(rings.map((ring) => ring.length)).toEqual([37, 37])
+    expectKept(rings, outlines)
+  })
+
+  it.each([
+    ['rounded rectangles', rounded(20, 10, all(2), 4), rounded(10, 20, all(1.5), 4)],
+    ['a chord either side of each corner', rounded(20, 10, all(3), 2), rounded(16, 6, all(1), 2)],
+    ['fine arcs', rounded(60, 20, all(3), 32), rounded(20, 20, all(3), 32)],
+    ['slots', slot(40, 10, 12), slot(18, 8, 12)],
+    ['one rounded corner', rounded(20, 10, [3, 0, 0, 0], 8), rounded(12, 14, [2, 0, 0, 0], 8)],
+    ['two rounded corners', rounded(20, 10, [3, 0, 3, 0], 8), rounded(12, 14, [2, 0, 4, 0], 8)],
+  ])('%s: on either or both, at any share, from any first point, either way round, mirrored', (_label, lower, upper) => {
+    const right = volume(loft([lower, upper]))
+    for (const [below, above] of [[[], [[0, 0.5]]], [[[1, 0.1]], []], [[[0, 0.5]], [[1, 0.5]]], [[[0, 0.2], [0, 0.6]], [[1, 0.9]]]]) {
+      const a = withPoints(lower, below)
+      const b = withPoints(upper, above)
+      for (const first of [0, 1, 5, 9]) {
+        for (const drawn of [roll(b, first), roll(b, first).reverse()]) {
+          for (const outlines of [[a, drawn], [drawn, a], [mirror(a), mirror(drawn)]]) {
+            const label = JSON.stringify([below, above, first])
+            const rings = loft(outlines)
+            expect(volume(rings), label).toBeCloseTo(right, 6)
+            expectKept(rings, outlines, label)
+          }
+        }
+      }
+    }
+  })
+
+  it('at any size, and typed to a hundredth of a millimetre', () => {
+    const lower = rounded(20, 10, all(2), 8)
+    const upper = rounded(10, 20, all(2), 8)
+    const right = volume(loft([lower, upper]))
+    for (const size of [1e-2, 1e3]) {
+      const scale = (ring) => ring.map(([x, y]) => [x * size, y * size])
+      const rings = loft([scale(lower), scale(withPoints(upper, [[0, 0.3]]))])
+      expect(volume(rings) / size ** 2, `${size}`).toBeCloseTo(right, 6)
+    }
+    const typed = (ring) => ring.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100])
+    expect(volume(loft([typed(lower), typed(withPoints(upper, [[0, 0.3]]))]))).toBeCloseTo(volume(loft([typed(lower), typed(upper)])), 6)
+  })
+
+  it('three slices, and a slice’s Twist', () => {
+    const outlines = [rounded(20, 10, all(2), 4), rounded(16, 6, all(2), 4), rounded(10, 20, all(2), 4)]
+    const drawn = outlines.map((outline, level) => withPoints(outline, [[level, 0.4]]))
+    expect(volume(loft(drawn))).toBeCloseTo(volume(loft(outlines)), 6)
+    const twisted = (lower, upper) =>
+      volume(loftRings([{ zMm: 0, pointsMm: lower }, { zMm: 6, pointsMm: turn(upper, 40), untwistedMm: upper }], 0).map((ring) => ring.pointsMm))
+    expect(twisted(outlines[0], drawn[1])).toBeCloseTo(twisted(outlines[0], outlines[1]), 6)
+  })
+
+  it('the first chord of a fine arc is not a point on the side beside it', () => {
+    // It stands 0.0024 mm off a 25 mm side: well within a thousandth of the side, but at 2.8° to it.
+    const lower = rounded(26, 10, all(0.5), 16)
+    const upper = rounded(8, 12, all(0.5), 16)
+    const right = volume(loft([lower, upper]))
+    expect(loft([lower, upper])[0]).toHaveLength(68)
+    expect(volume(loft([withPoints(lower, [[0, 0.5]]), upper]))).toBeCloseTo(right, 6)
+  })
+
+  it('the sampled flat underside of a section keeps its points, joined to its neighbour’s as they were', async () => {
+    // A half ellipse over a flat side: corner to corner the sides match, but they do not run the same
+    // way, so the points on the flat stay samples of the outline. The numbers are those before core-181.
+    const section = (a, b, flat) => [
+      ...Array.from({ length: 13 }, (_, i) => [a * Math.cos((Math.PI * i) / 12), b * Math.sin((Math.PI * i) / 12)]),
+      ...Array.from({ length: flat }, (_, i) => [-a + (2 * a * (i + 1)) / (flat + 1), 0]),
+    ]
+    expect(volume(loft([section(12, 3, 5), section(5, 11, 3)]))).toBeCloseTo(480.196472, 6)
+    const { naca4 } = await import('./curves.js')
+    const flat = (code, chordMm) => naca4(code, chordMm, { points: 40 }).map(([x, y]) => [x, Math.max(y, 0)])
+    expect(volume(loft([flat('4412', 120), flat('2415', 70)]))).toBeCloseTo(3693.341104, 6)
+  })
+})
+
 describe('loftRings matches corners before a slice’s Twist (TODO/core-173)', () => {
   const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
   const turn = (ring, deg) => {

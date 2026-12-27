@@ -637,6 +637,13 @@ function jointBetween(lower, upper) {
 // point after point, and there the points are samples of a curve, which distance matches better.
 // So the points are only looked past when what is left is a polygon by {@link isPolygon}'s rule:
 // fewer than {@link MIN_CURVE_POINTS} corners, or real ones all round.
+//
+// Rounded corners make an outline a curve by that rule, so a point in the middle of a rounded
+// rectangle's side still pinched the Loft: 4559 mm³ instead of 4754 from 60 × 20 to 20 × 20 mm, 6 mm
+// tall (TODO/core-181). No outline says by itself which it is, because a slot and a flat-bottomed
+// section look alike. Two of them do: what is left of both must be as many steps that run the same way
+// all round ({@link sidesRunAlike}). That holds for sides and arcs of any lengths and radii, and
+// for two sections only when they are one shape at two sizes, which distance matches as well.
 
 /**
  * Per vertex of a ring, whether it is a point on a straight side instead of a corner.
@@ -646,6 +653,17 @@ function jointBetween(lower, upper) {
 
 /** How far off its side's straight line a point may be, as a share of the side's length. */
 const STRAIGHT_SIDE_RATIO = 1e-3
+/**
+ * Beside an arc, also how far off it may be as a share of the way to the side's nearer end. The
+ * first chord of a fine arc stands within a thousandth of a long side, but at 0.7° or more to it
+ * ({@link MAX_LOFT_POINTS} points to the circle); this is 0.3°.
+ */
+const BESIDE_ARC_RATIO = 5e-3
+/**
+ * Two outlines' steps run the same way at up to this {@link wallWarp}. Exact arcs give 0, and ones
+ * 10 mm across or more typed to 0.01 mm less than this.
+ */
+const ALIKE_WARP = 1e-3
 
 /**
  * Which vertices only lie along a straight side. All `false` for an outline that is a curve, and
@@ -655,6 +673,20 @@ const STRAIGHT_SIDE_RATIO = 1e-3
  * @returns {boolean[]}
  */
 export function onStraightSide(ring) {
+  const flags = inLine(ring, Infinity)
+  return isPolygon(ring.filter((_, vertex) => !flags[vertex])) ? flags : ring.map(() => false)
+}
+
+/**
+ * Which vertices lie in line with their side, be the outline a polygon or a curve. All `false` when
+ * fewer than three corners would be left.
+ *
+ * @param {readonly Vec2Mm[]} ring Without zero-length edges, in either winding.
+ * @param {number} nearEndRatio How far off the line a point may be, as a share of the way to the
+ *   nearer end of the side; on top of {@link STRAIGHT_SIDE_RATIO}.
+ * @returns {boolean[]}
+ */
+function inLine(ring, nearEndRatio) {
   const count = ring.length
   const none = ring.map(() => false)
   const flags = [...none]
@@ -686,32 +718,48 @@ export function onStraightSide(ring) {
       const along = (x * dx + y * dy) / lengthSq
       if (!(along > reached && along < 1)) return Infinity
       reached = along
-      worst = Math.max(worst, Math.abs(x * dy - y * dx) / lengthSq)
+      const off = Math.abs(x * dy - y * dx) / lengthSq
+      if (off > nearEndRatio * Math.min(along, 1 - along)) return Infinity
+      worst = Math.max(worst, off)
     }
     return worst
   }
   // The straightest point first, so the answer does not depend on where the list starts.
   let corners = count
+  const offs = ring.map((_, index) => offSide(index))
   for (;;) {
     let straightest = -1
     let least = STRAIGHT_SIDE_RATIO
     for (let index = 0; index < count; index += 1) {
-      const off = flags[index] ? Infinity : offSide(index)
-      if (off < least) {
-        least = off
+      if (offs[index] < least) {
+        least = offs[index]
         straightest = index
       }
     }
-    if (straightest < 0) break
+    if (straightest < 0) return flags
     if (corners === 3) return none
     flags[straightest] = true
     corners -= 1
+    // Only the corners at the two ends of its side now have another side running through them.
+    offs[straightest] = Infinity
+    for (const step of /** @type {const} */ ([-1, 1])) {
+      const end = corner(straightest, step)
+      offs[end] = offSide(end)
+    }
   }
-  if (corners < MIN_CURVE_POINTS) return flags
-  const allCorners = ring.every(
-    (point, index) => flags[index] || turnRadAt(ring[corner(index, -1)], point, ring[corner(index, 1)]) >= CORNER_TURN_RAD
-  )
-  return allCorners ? flags : none
+}
+
+/**
+ * Whether two outlines are made of as many steps, each running the same way as the other's from some
+ * first vertex on, once a turn of the whole outline is taken out: rounded rectangles of any
+ * proportions and radii, with as many chords to a corner.
+ *
+ * @param {readonly Vec2Mm[]} lower
+ * @param {readonly Vec2Mm[]} upper
+ * @returns {boolean}
+ */
+function sidesRunAlike(lower, upper) {
+  return lower.length === upper.length && upper.some((_, shift) => wallWarp(lower, upper, shift).warp <= ALIKE_WARP)
 }
 
 /**
@@ -1044,6 +1092,30 @@ function cornersMeet(rings, plan, flagsByRing) {
 }
 
 /**
+ * The points to look past, with those on the straight sides of rounded outlines added wherever such
+ * an outline has a neighbour whose sides and arcs run the same way ({@link sidesRunAlike}).
+ *
+ * @param {readonly TwistedRing[]} rings Ascending Z.
+ * @param {readonly boolean[]} asTheyStand {@link planLoft}'s. A pair whose walls would cross keeps
+ *   its points.
+ * @param {readonly SideFlags[]} flagsByRing {@link onStraightSide} of each ring.
+ * @returns {readonly SideFlags[]} `flagsByRing` itself when there are none.
+ */
+function withRoundedSides(rings, asTheyStand, flagsByRing) {
+  const found = rings.map(({ untwisted }, level) =>
+    flagsByRing[level].includes(true) || isPolygon(untwisted) ? flagsByRing[level] : inLine(untwisted, BESIDE_ARC_RATIO)
+  )
+  const more = found.map((flags, level) => flags !== flagsByRing[level] && flags.includes(true))
+  if (!more.includes(true)) return flagsByRing
+  const corners = rings.map(({ untwisted }, level) => untwisted.filter((_, vertex) => !found[level][vertex]))
+  const alike = asTheyStand.map(
+    (stands, index) => !stands && (more[index] || more[index + 1]) && sidesRunAlike(corners[index], corners[index + 1])
+  )
+  if (!alike.includes(true)) return flagsByRing
+  return found.map((flags, level) => (alike[level - 1] || alike[level] ? flags : flagsByRing[level]))
+}
+
+/**
  * The plan to build: matched on corners alone when that joins a pair corner to corner which
  * counting every vertex does not, and otherwise exactly the plan with every vertex counted.
  *
@@ -1053,13 +1125,18 @@ function cornersMeet(rings, plan, flagsByRing) {
  */
 function chooseLoftPlan(rings, asTheyStand) {
   const plan = planLoft(rings, asTheyStand)
+  /** @param {readonly SideFlags[]} flagsByRing @returns {LoftPlan | null} */
+  const mended = (flagsByRing) => {
+    if (!flagsByRing.some((flags) => flags.includes(true))) return null
+    const onCorners = planLoft(rings, asTheyStand, flagsByRing)
+    const meet = cornersMeet(rings, plan, flagsByRing)
+    const mends = onCorners.joints.some(({ shift }, index) => shift !== null && !meet[index])
+    const loses = onCorners.joints.some(({ matched }, index) => !matched && meet[index])
+    return mends && !loses && onCorners.stations.length <= MAX_LOFT_POINTS ? onCorners : null
+  }
   const flagsByRing = rings.map(({ untwisted }) => onStraightSide(untwisted))
-  if (!flagsByRing.some((flags) => flags.includes(true))) return plan
-  const onCorners = planLoft(rings, asTheyStand, flagsByRing)
-  const meet = cornersMeet(rings, plan, flagsByRing)
-  const mends = onCorners.joints.some(({ shift }, index) => shift !== null && !meet[index])
-  const loses = onCorners.joints.some(({ matched }, index) => !matched && meet[index])
-  return mends && !loses && onCorners.stations.length <= MAX_LOFT_POINTS ? onCorners : plan
+  const rounded = withRoundedSides(rings, asTheyStand, flagsByRing)
+  return (rounded === flagsByRing ? null : mended(rounded)) ?? mended(flagsByRing) ?? plan
 }
 
 /**

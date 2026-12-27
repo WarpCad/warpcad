@@ -1,5 +1,16 @@
 # BlueSky Posts
 
+## [2026-12-27T05:58:00Z] — A rounded corner, a stray point
+
+**Post:** A rare WarpCad Loft bug: a point partway along a straight side of a rounded rectangle pinched the walls. 60x20 to 20x20 mm came out at 4547 mm3, now 4753. Some saved Lofts will change shape. #CAD #OpenSource
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** old and new production builds driven in Chromium at 1440x900, the STL and 3MF exports read back closed; random shapes measured by script
+**Not checked:** nothing was sliced or printed; no phone or tablet drive; no live model
+
 ## [2026-12-27T04:58:00Z] — A Loft that kept its corners
 
 **Post:** A WarpCad Loft between two 5-point outlines, the extra point on a different side of each, joined a corner to a side point: 869.576 mm3 where 872 is right. Side points are now looked past. Some saved Lofts will change shape. #CAD #OpenSource
