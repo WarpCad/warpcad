@@ -9600,3 +9600,17 @@ Built with Claude Code.
 **Evidence:** four refusals and old sentences: TODO/done/core-174 and Node runs this session; printable set in two pieces: docs/decisions/3d-print-analysis.md, 'The four refused beds'; new sentence driven in Chromium, WebKit and Firefox this session; 6 of 600 random parts: same section
 **Not checked:** nothing was printed; no real phone or tablet
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-27T06:52:45Z] — fix(ai): listen once for a kept-alive socket closing (ai-094)
+
+**Post:** WarpCad's local MCP host, the server that lets an AI client drive the open browser tab, added a socket close listener on every request. Over a kept-alive connection those listeners piled up, and Node printed MaxListenersExceededWarning with 11 listeners on one socket.
+
+The host now adds the listener only when the socket is not already in the session's set. A socket that carries several sessions still gets one per session. A new unit test sends twelve requests down one kept-alive socket and counts one listener, where the old code counted twelve.
+
+Against a preview server, 14 calls on one session gave one warning before the fix and none after. I also drove the change in Chromium with a real MCP client: access on and off, a cube and a sphere created, undo, and a client that was killed without a clean close. Firefox and WebKit were not driven. Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** listener per request and the new check: diff of mcp/liveHttp.js and mcp/liveHttp.spec.js in this commit; twelve requests counted one listener (was twelve): unit run this session, 15906 passed; 11 listeners and the warning, 14 calls one warning before and none after: preview-server runs this session; Chromium drive steps: the drive run this session; no Firefox or WebKit drive: same run
+**To Add:** none

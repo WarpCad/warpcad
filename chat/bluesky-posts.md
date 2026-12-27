@@ -6621,3 +6621,13 @@ Built with Claude Code.
 **Evidence:** four refusals and old sentences: TODO/done/core-174 and Node runs this session; printable set in two pieces: docs/decisions/3d-print-analysis.md, 'The four refused beds'; new sentence driven in Chromium, WebKit and Firefox this session; 6 of 600 random parts: same section
 **Not checked:** nothing was printed; no real phone or tablet
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-27T06:52:45Z] — fix(ai): listen once for a kept-alive socket closing (ai-094)
+
+**Post:** WarpCad's local MCP host added a close listener to a socket on every request. On a kept-alive connection they piled up, and Node warned after 11. Now it adds one per socket and session, and 14 calls on one connection give no warning. Built with Claude Code. #CAD #OpenSource
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** on every request the host added a socket close listener (diff of mcp/liveHttp.js, this commit); 11 listeners and the MaxListenersExceededWarning: preview-server run this session, old file; 14 calls on one session: one warning before, none after: same run
+**To Add:** none

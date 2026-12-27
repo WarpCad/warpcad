@@ -6,8 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 by ai-090
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-27).** As proposed: a session listens for a socket's close only when the socket is not yet in
+its `sockets` set. The listeners on `req` and `res` are on per-request objects and were left alone. A socket that
+carries several sessions still gets one listener for each of them, not for each request.
 
 ## Problem
 

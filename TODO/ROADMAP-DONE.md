@@ -1300,6 +1300,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-175` | A lightened mesh's peak, margin and movement are those of the stored mesh solved on about 60,000 cells, not the optimiser's coarse ones, which read low. [`done/core-175`](done/core-175-lightened-mesh-reads-its-stress-on-coarse-cells.md) | Finding | `core-156` ✅ | 24, 25 |
 | ✅ `perf-016` | Lighten no longer leaves gigabytes uncollected in WebKit: the surface decimation reuses its neighbour lists. On the docs' bracket the worst run of a session fell from 510-5,425 MB to 265-350 MB, with the same results; the docs' block is not lowered. [`done/perf-016`](done/perf-016-lighten-tab-memory-in-webkit.md) | Finding | `core-156` ✅ | none |
 | ✅ `ai-093` | The create tool's Twist description says a Loft's walls run straight and the middle narrows, to add a slice every 30 to 45°, and that past about 130° between two slices the twist may not be followed. [`done/ai-093`](done/ai-093-twist-description-does-not-mention-the-narrowing.md) | Finding | `core-173` ✅ | 17 |
+| ✅ `ai-094` | The local web MCP host listens once for a kept-alive socket closing, not once for each request. [`done/ai-094`](done/ai-094-live-host-adds-a-close-listener-per-request.md) | S |
 | ✅ `core-174` | Lighten says why when a part cannot be printed that way up, and names the beds that work. The four bracket cases refused before are refused rightly; the old advice could not work | Finding | `core-156` ✅ | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
@@ -2147,5 +2148,6 @@ convention going forward.
 | `core-180` | 2026-12-27 04:58 | about 50m from the claim at about 04:18 UTC to this row, part of it queued behind other lanes for the shared slot and the landing turn; the landing run still going. Opus measured, tested and built it; Sonnet drove, documented and landed it. Filed `core-195` and `core-196`. |
 | `core-174` | 2026-12-27 05:55 | about 2h20m from the start at 03:34 UTC to this row, about 35m of it queued for the landing turn and a second landing run after a core-180 spec failed on webkit-tablet. Opus measured the four refusals and wrote the fix, Sonnet drove, documented and landed it. |
 | `core-181` | 2026-12-27 05:58 | from the claim at about 05:13 UTC to this row, part of it queued for the landing turn; the landing run still going. Opus measured, tested and built it; Sonnet drove, documented and landed it. Filed `core-199`. |
+| `ai-094` | 2026-12-27 06:28 | about 1h30m from the preflight at about 04:59 UTC to this row, about 1h10m of it queued for the landing turn behind two other lanes. Sonnet wrote and drove it; Haiku ran the tests; the landing run still going. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

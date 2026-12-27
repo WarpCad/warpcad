@@ -424,7 +424,8 @@ export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Dat
     entry.lastSeen = now()
     const live = entry
     const socket = req.socket
-    if (!socket.destroyed) {
+    // A kept-alive socket carries many requests: listen for its close only once (`TODO/ai-094`).
+    if (!socket.destroyed && !live.sockets.has(socket)) {
       live.sockets.add(socket)
       socket.once('close', () => live.sockets.delete(socket))
     }

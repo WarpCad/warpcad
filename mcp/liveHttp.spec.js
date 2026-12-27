@@ -228,6 +228,36 @@ describe('live /mcp ended sessions stop counting (TODO/ai-038)', () => {
   })
 })
 
+describe('live /mcp on a kept-alive connection (TODO/ai-094)', () => {
+  it('listens once for the socket closing, however many requests of a session it carries', async () => {
+    /** The host's end of each connection, with the `close` listeners Node itself put there. @type {{ socket: import('node:net').Socket, own: number }[]} */
+    const connections = []
+    http.on('connection', (socket) => connections.push({ socket, own: socket.listenerCount('close') }))
+    const agent = new Agent({ keepAlive: true, maxSockets: 1 })
+    /** @param {Record<string, string>} headers @param {object} message @returns {Promise<import('node:http').IncomingMessage>} */
+    const post = (headers, message) =>
+      new Promise((resolve, reject) => {
+        const req = httpRequest({ host: '127.0.0.1', port, path: '/mcp', method: 'POST', headers, agent }, (res) => {
+          res.resume()
+          res.on('end', () => resolve(res))
+        })
+        req.on('error', reject)
+        req.end(JSON.stringify(message))
+      })
+    const first = await post(HEADERS, { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'raw', version: '0' } } })
+    const id = String(first.headers['mcp-session-id'])
+    for (let n = 2; n <= 12; n += 1) {
+      const res = await post(sessionHeaders(id), { jsonrpc: '2.0', id: n, method: 'tools/list' })
+      expect(res.statusCode).toBe(200)
+    }
+
+    expect(connections).toHaveLength(1)
+    const [{ socket, own }] = connections
+    expect(socket.listenerCount('close') - own).toBe(1)
+    agent.destroy()
+  })
+})
+
 /** @param {string} id A session's `Mcp-Session-Id`. */
 const sessionHeaders = (id) => ({ ...HEADERS, 'mcp-session-id': id, 'mcp-protocol-version': '2025-06-18' })
 
