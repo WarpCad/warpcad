@@ -249,98 +249,102 @@ const HEIGHTS = /** @type {const} */ ([
     </header>
 
     <template v-if="!peek">
-      <ConnectAgentCard v-if="connectCard.visible" class="chat__connect-card" :conversation="chat.items.length > 0" :open="cardOpen" @update:open="cardOpen = $event" @dismiss="connectCard.dismiss()" />
-      <div v-show="!linked" class="chat__meta">
-        <p class="chat__connection" data-testid="assistant-connection" :data-status="assistant.status">
-          <span data-testid="assistant-connection-text">{{ assistant.statusText }}</span>
-        </p>
-        <p class="chat__model">
-          <template v-if="!assistant.mcpOnly && !assistant.browserAgentOnly">Model: <strong data-testid="assistant-model-name">{{ assistant.modelName }}</strong></template>
-          <BaseButton v-if="!assistant.scripted" class="chat__link" narrow data-testid="assistant-keys" @click="assistant.openKeySheet()">Key and model…</BaseButton>
-          <ConnectButton testid="ai-connect-open" only-where-usable />
-          <!-- Help for the Assistant (`TODO/ui-061`): at the end of the Model line, not in the header,
-               which has no spare width at phone width (its extra row costs the log its height). -->
-          <HelpButton topic="assistant" class="chat__help" />
-        </p>
-        <p v-if="chat.webMcpMessage || chat.webMcpFailureText" class="chat__warn" role="status" data-testid="ai-webmcp-message">{{ [chat.webMcpFailureText, chat.webMcpMessage].filter(Boolean).join(' ') }}</p>
-        <BrowserAgentSetup v-if="chat.webMcp === 'on'" />
-        <p v-if="assistant.storageNote" class="chat__warn" role="status" data-testid="assistant-storage-note">
-          {{ assistant.storageNote }}
-        </p>
-      </div>
+      <!-- `TODO/ui-233`: everything between the header and the composer. It lays out as if it were not
+           there, except in a short phone window, where it scrolls so the composer stays at the foot. -->
+      <div class="chat__body">
+        <ConnectAgentCard v-if="connectCard.visible" class="chat__connect-card" :conversation="chat.items.length > 0" :open="cardOpen" @update:open="cardOpen = $event" @dismiss="connectCard.dismiss()" />
+        <div v-show="!linked" class="chat__meta">
+          <p class="chat__connection" data-testid="assistant-connection" :data-status="assistant.status">
+            <span data-testid="assistant-connection-text">{{ assistant.statusText }}</span>
+          </p>
+          <p class="chat__model">
+            <template v-if="!assistant.mcpOnly && !assistant.browserAgentOnly">Model: <strong data-testid="assistant-model-name">{{ assistant.modelName }}</strong></template>
+            <BaseButton v-if="!assistant.scripted" class="chat__link" narrow data-testid="assistant-keys" @click="assistant.openKeySheet()">Key and model…</BaseButton>
+            <ConnectButton testid="ai-connect-open" only-where-usable />
+            <!-- Help for the Assistant (`TODO/ui-061`): at the end of the Model line, not in the header,
+                 which has no spare width at phone width (its extra row costs the log its height). -->
+            <HelpButton topic="assistant" class="chat__help" />
+          </p>
+          <p v-if="chat.webMcpMessage || chat.webMcpFailureText" class="chat__warn" role="status" data-testid="ai-webmcp-message">{{ [chat.webMcpFailureText, chat.webMcpMessage].filter(Boolean).join(' ') }}</p>
+          <BrowserAgentSetup v-if="chat.webMcp === 'on'" />
+          <p v-if="assistant.storageNote" class="chat__warn" role="status" data-testid="assistant-storage-note">
+            {{ assistant.storageNote }}
+          </p>
+        </div>
 
-      <ol v-show="!linked" ref="log" class="chat__log" data-testid="ai-transcript" aria-live="polite">
-        <li v-if="chat.items.length === 0" class="chat__empty" data-testid="ai-empty">
-          Describe a part — “a 40 mm cube with a 10 mm hole through the middle” — and it appears in the viewport.
-        </li>
-        <template v-for="(item, index) in chat.items" :key="index">
-          <li v-if="item.kind === 'user'" class="chat__bubble chat__bubble--user" data-testid="ai-user-message">
-            {{ item.text }}<span v-if="item.images > 0" class="chat__images"> · {{ item.images }} image{{ item.images === 1 ? '' : 's' }}</span>
+        <ol v-show="!linked" ref="log" class="chat__log" data-testid="ai-transcript" aria-live="polite">
+          <li v-if="chat.items.length === 0" class="chat__empty" data-testid="ai-empty">
+            Describe a part — “a 40 mm cube with a 10 mm hole through the middle” — and it appears in the viewport.
           </li>
-          <li v-else-if="item.kind === 'assistant'" class="chat__bubble" data-testid="ai-assistant-message">{{ item.text }}</li>
-          <li v-else-if="item.kind === 'tool'">
-            <ActivityRow
-              :item="item"
-              :next="nextStepAfter(chat.items, index) ?? ''"
-              :selectable="selectable(item)"
-              @select="agent.selectBodies($event)"
-            />
-            <!-- TODO/ui-205: a strength check's numbers and its Show on part marker. -->
-            <AnalysisResultCard v-if="item.analysis" :item="item" />
-          </li>
-          <li v-else-if="item.kind === 'notice'" class="chat__notice" :data-level="item.level" data-testid="ai-notice">{{ item.message }}</li>
-        </template>
-      </ol>
+          <template v-for="(item, index) in chat.items" :key="index">
+            <li v-if="item.kind === 'user'" class="chat__bubble chat__bubble--user" data-testid="ai-user-message">
+              {{ item.text }}<span v-if="item.images > 0" class="chat__images"> · {{ item.images }} image{{ item.images === 1 ? '' : 's' }}</span>
+            </li>
+            <li v-else-if="item.kind === 'assistant'" class="chat__bubble" data-testid="ai-assistant-message">{{ item.text }}</li>
+            <li v-else-if="item.kind === 'tool'">
+              <ActivityRow
+                :item="item"
+                :next="nextStepAfter(chat.items, index) ?? ''"
+                :selectable="selectable(item)"
+                @select="agent.selectBodies($event)"
+              />
+              <!-- TODO/ui-205: a strength check's numbers and its Show on part marker. -->
+              <AnalysisResultCard v-if="item.analysis" :item="item" />
+            </li>
+            <li v-else-if="item.kind === 'notice'" class="chat__notice" :data-level="item.level" data-testid="ai-notice">{{ item.message }}</li>
+          </template>
+        </ol>
 
-      <!-- TODO/ai-008: a proposed Save is pinned outside the scrolling log, so it is readable at phone height. -->
-      <SaveProposal
-        v-if="pinnedSave"
-        v-show="!linked"
-        :item="pinnedSave.item"
-        :busy="chat.running"
-        @confirm="agent.confirmSave(pinnedSave.index)"
-        @cancel="agent.cancelSave(pinnedSave.index)"
-      />
-
-      <!-- TODO/ai-033: outside v-show="!linked", so a live or WebMCP agent's stop is seen too. -->
-      <p v-if="aiLimit.stoppedAt !== null" class="chat__notice chat__limit-stop" role="status" data-testid="ai-step-limit-notice">
-        This turn reached the project's limit of {{ formatSteps(aiLimit.stoppedAt) }} steps.
-        <BaseButton class="chat__chip" narrow data-testid="ai-step-limit-from-notice" @click="aiLimit.openFromNotice()">Change limit…</BaseButton>
-      </p>
-
-      <div class="chat__bar">
-        <BaseButton
-          class="chat__undo"
-          narrow
-          data-testid="ai-undo-turn"
-          :disabled="!chat.canUndoTurn"
-          title="Take back everything the assistant did in its last turn"
-          @click="agent.undoTurn()"
-        >
-          Undo AI turn
-        </BaseButton>
-        <!-- TODO/ai-033: in the bar, not .chat__meta, which hides while an agent is connected. -->
-        <BaseButton
-          class="chat__chip"
-          narrow
-          data-testid="ai-step-limit-open"
-          :data-untrusted="aiLimit.untrusted ? 'true' : 'false'"
-          title="How many steps one AI turn may build in this project"
-          @click="aiLimit.open()"
-        >
-          Limit: {{ aiLimit.label }}<span class="chat__limit-unit"> steps</span>
-        </BaseButton>
-        <BaseButton
-          v-if="selectedBody"
+        <!-- TODO/ai-008: a proposed Save is pinned outside the scrolling log, so it is readable at phone height. -->
+        <SaveProposal
+          v-if="pinnedSave"
           v-show="!linked"
-          class="chat__chip"
-          narrow
-          data-testid="ai-ask-selection"
-          @click="askAboutSelection()"
-        >
-          Ask about {{ selectedBody.name }}
-        </BaseButton>
-        <TokenReadout v-show="!linked" :usage="chat.usage" :cost="chat.turnCost" :session="chat.sessionCost" />
+          :item="pinnedSave.item"
+          :busy="chat.running"
+          @confirm="agent.confirmSave(pinnedSave.index)"
+          @cancel="agent.cancelSave(pinnedSave.index)"
+        />
+
+        <!-- TODO/ai-033: outside v-show="!linked", so a live or WebMCP agent's stop is seen too. -->
+        <p v-if="aiLimit.stoppedAt !== null" class="chat__notice chat__limit-stop" role="status" data-testid="ai-step-limit-notice">
+          This turn reached the project's limit of {{ formatSteps(aiLimit.stoppedAt) }} steps.
+          <BaseButton class="chat__chip" narrow data-testid="ai-step-limit-from-notice" @click="aiLimit.openFromNotice()">Change limit…</BaseButton>
+        </p>
+
+        <div class="chat__bar">
+          <BaseButton
+            class="chat__undo"
+            narrow
+            data-testid="ai-undo-turn"
+            :disabled="!chat.canUndoTurn"
+            title="Take back everything the assistant did in its last turn"
+            @click="agent.undoTurn()"
+          >
+            Undo AI turn
+          </BaseButton>
+          <!-- TODO/ai-033: in the bar, not .chat__meta, which hides while an agent is connected. -->
+          <BaseButton
+            class="chat__chip"
+            narrow
+            data-testid="ai-step-limit-open"
+            :data-untrusted="aiLimit.untrusted ? 'true' : 'false'"
+            title="How many steps one AI turn may build in this project"
+            @click="aiLimit.open()"
+          >
+            Limit: {{ aiLimit.label }}<span class="chat__limit-unit"> steps</span>
+          </BaseButton>
+          <BaseButton
+            v-if="selectedBody"
+            v-show="!linked"
+            class="chat__chip"
+            narrow
+            data-testid="ai-ask-selection"
+            @click="askAboutSelection()"
+          >
+            Ask about {{ selectedBody.name }}
+          </BaseButton>
+          <TokenReadout v-show="!linked" :usage="chat.usage" :cost="chat.turnCost" :session="chat.sessionCost" />
+        </div>
       </div>
 
       <Composer v-show="!linked" />
@@ -415,6 +419,11 @@ const HEIGHTS = /** @type {const} */ ([
   }
 }
 
+/* `TODO/ui-233`: no box of its own, so the parts are the sheet's own flex items (see below). */
+.chat__body {
+  display: contents;
+}
+
 /*
  * `TODO/ui-182`: with the **Connect an agent** card on offer and a turn in the transcript, a short
  * phone (360x640, 375x667) ran out of room: the card, already squeezed to nothing, still left Send
@@ -422,12 +431,61 @@ const HEIGHTS = /** @type {const} */ ([
  * a little taller there; opened again it takes the Tall height and scrolls inside what is left.
  */
 @media (max-width: 480px) and (max-height: 720px) {
+  /* `TODO/ui-233`: at 568 px high a half is less than the header, a row of conversation, the bar and
+     the composer need, so Half has a floor. `AppView` insets the viewport by the same. */
+  .chat[data-sheet='half'] {
+    --layout-chat-sheet-height: max(50dvh, 19rem);
+  }
+
+  /* A Save proposal waiting for its answer needs its own height, or its buttons sit on the edge. */
+  .chat--deciding[data-sheet='half'] {
+    --layout-chat-sheet-height: max(50dvh, 22.5rem);
+  }
+
   .chat[data-sheet='half'][data-card='folded'] {
     --layout-chat-sheet-height: 63dvh;
   }
 
   .chat[data-sheet='half'][data-card='open'] {
-    --layout-chat-sheet-height: 68dvh;
+    --layout-chat-sheet-height: max(68dvh, 27rem);
+  }
+
+  /* `TODO/ui-233`: the composer is held at the sheet's foot and what is above it scrolls, so the
+     message box and Send stay in view whatever else the sheet is showing, or with a keyboard up. */
+  .chat__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    gap: var(--space-3);
+  }
+
+  .chat__meta,
+  .chat__body > .save,
+  .chat__bar,
+  .chat__limit-stop {
+    flex-shrink: 0;
+  }
+
+  /* The conversation keeps a row's height to read and scroll, and takes whatever is left over. */
+  .chat .chat__body > .chat__log {
+    flex: 1 0 3.75rem;
+  }
+
+  /* Before the first turn the offered card keeps enough height to be read as a card. */
+  .chat[data-card='none'] .chat__connect-card {
+    flex-shrink: 0;
+    max-height: 6rem;
+  }
+
+  /* Half leaves to Tall what is only read or set once in a while: the Model line (kept when it is the
+     way out: no key, or a failure), the token readout, and, so that **Ask about** fits beside **Undo
+     AI turn**, the step limit (kept when it is warning that the project raised it). */
+  .chat[data-sheet='half'] .chat__connection:not([data-status='failed']) + .chat__model:has(strong),
+  .chat[data-sheet='half'] .chat__bar > .usage,
+  .chat[data-sheet='half'] .chat__bar:has([data-testid='ai-ask-selection']) > [data-untrusted='false'] {
+    display: none;
   }
 
   /* The folded row keeps its whole 44 px target: it is never the one that gives up height. */
@@ -440,6 +498,14 @@ const HEIGHTS = /** @type {const} */ ([
     flex: 1 1 6rem;
     min-height: 6rem;
     max-height: none;
+  }
+}
+
+/* `TODO/ui-233`: below this height Tall's share does not hold the Model line, the bar, the composer and more
+   conversation than Half, so Tall is all there is under the header. */
+@media (max-width: 480px) and (max-height: 600px) {
+  .chat[data-sheet='full'] {
+    --layout-chat-sheet-height: 100dvh; /* `max-height` stops it under the app's header */
   }
 }
 

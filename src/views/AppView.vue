@@ -942,6 +942,14 @@ function onInspectorClaim() {
   }
 }
 
+/* `TODO/ui-233`: in a short phone window Half has a floor (`ChatPanel.vue`). Tall's is not followed:
+   above it there is no room left to lift anything into. */
+@media (max-width: 480px) and (max-height: 720px) {
+  .app__body[data-chat-sheet='half'] {
+    --layout-viewport-bottom-inset: calc(max(50dvh, 19rem) + 12px);
+  }
+}
+
 /* Laptop: the chat is a persistent column, an explicit fourth grid cell. */
 @media (min-width: 1100px) {
   /* The fourth track stays on this media query so it always agrees with `ChatPanel.vue`'s own

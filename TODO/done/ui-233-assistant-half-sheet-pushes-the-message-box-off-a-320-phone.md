@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found while driving ui-226)
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-27.** In a window up to 480 x 720 px the composer is held at the sheet's foot and what is above it
+scrolls; Half has a floor of 19rem (304 px) and leaves the Model line, the token count and, once a body is selected,
+the step limit to Tall; Tall takes the whole window under the header when it is 600 px high or less. `AppView.vue`
+follows the Half floor, so it is one file more than listed below. The fault was wider than filed: on a production
+build with a key, Tall was also broken at 320 x 568 (Send 538 to 582 of 568), and Half at 375 x 667 (Send ended at
+678) and 360 x 640 (665).
 
 ## Problem
 

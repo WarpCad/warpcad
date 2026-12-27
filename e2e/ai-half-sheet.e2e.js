@@ -25,8 +25,11 @@ import { clickAssistant } from './support/assistantEntry.js'
 
 const script = JSON.parse(readFileSync(join(process.cwd(), 'e2e', 'fixtures', 'ai', 'half-sheet-activity.json'), 'utf8'))
 
-/** @param {import('@playwright/test').Page} page */
-async function turnWithActivityRow(page) {
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {() => Promise<void>} [beforeSend] checked once the sheet is open with its draft typed
+ */
+async function turnWithActivityRow(page, beforeSend) {
   await page.addInitScript((value) => {
     /** @type {any} */ (window).__WARPCAD_SCRIPTED__ = value
   }, script)
@@ -38,6 +41,7 @@ async function turnWithActivityRow(page) {
   await clickAssistant(page)
   await expect(page.getByTestId('assistant-panel')).toBeVisible()
   await page.getByTestId('ai-input').fill('add a cube')
+  await beforeSend?.()
   await page.getByTestId('ai-send').click()
   await expect(page.getByTestId('assistant-panel')).toHaveAttribute('data-running', 'false', { timeout: 30_000 })
 }
@@ -154,3 +158,77 @@ for (const size of [
     })
   })
 }
+
+/**
+ * `TODO/ui-233` — on a 320 x 568 phone the Half sheet (the height it opens at) left the message box
+ * and Send below the foot of the screen (Send started at y 602), with the sheet holding more than it
+ * could show. With a turn in the transcript and a body selected, both are now wholly inside the
+ * window, and nothing is drawn over them, with the **Connect an agent** card offered and without it.
+ * The conversation keeps room to be read and scrolled. Half leaves the Model line and, beside
+ * **Ask about**, the step limit to Tall, so **Undo AI turn** stays on screen too.
+ */
+test.describe('TODO/ui-233 Send stays on screen at 320x568', () => {
+  const size = { width: 320, height: 568 }
+  test.skip(process.env.E2E_PREVIEW === '1', 'the scripted provider exists only on the dev host: E2E_DEV=1 npx playwright test e2e/ai-half-sheet.e2e.js')
+  test.use({ viewport: size })
+
+  /**
+   * The control is wholly inside the window, keeps its tap size, and a tap at its centre reaches it.
+   *
+   * @param {import('@playwright/test').Page} page
+   * @param {string} testid
+   */
+  async function expectUsable(page, testid) {
+    const control = page.getByTestId(testid)
+    const box = await control.boundingBox()
+    expect(box, testid).not.toBeNull()
+    expect(box.x, `${testid} left`).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width, `${testid} right`).toBeLessThanOrEqual(size.width + 0.5)
+    expect(box.y, `${testid} top`).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height, `${testid} foot`).toBeLessThanOrEqual(size.height + 0.5)
+    expect(box.height, `${testid} height`).toBeGreaterThanOrEqual(44 - 1)
+    const hit = await control.evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect()
+      const top = document.elementFromPoint(x + width / 2, y + height / 2)
+      return top !== null && (element === top || element.contains(top))
+    })
+    expect(hit, `${testid} is not covered`).toBe(true)
+  }
+
+  for (const card of ['offered', 'dismissed']) {
+    test(`with a body selected, the box and Send are on screen in Half and Tall, the card ${card}`, async ({ page }) => {
+      // Before the first turn the sheet opens at Half, and the message can be sent from there.
+      await turnWithActivityRow(page, async () => {
+        await expect(page.getByTestId('assistant-panel')).toHaveAttribute('data-sheet', 'half')
+        await expectUsable(page, 'ai-send')
+      })
+      await expect(page.getByTestId('ai-connect-card')).toBeVisible()
+      if (card === 'dismissed') {
+        // With a conversation on screen the card is folded here; **Not now** is inside it.
+        await page.getByTestId('ai-card-fold').click()
+        await page.getByTestId('ai-card-dismiss').click()
+      }
+      await page.getByTestId('ai-sheet-half').click()
+      await page.getByTestId('ai-transcript').locator('button.row').last().click()
+      await expect(page.getByTestId('ai-ask-selection')).toBeAttached()
+
+      for (const sheet of ['half', 'full']) {
+        await page.getByTestId(`ai-sheet-${sheet}`).click()
+        await expectUsable(page, 'ai-send')
+        await expectUsable(page, 'ai-input')
+        // The conversation keeps a row's height, and scrolls to the activity row.
+        expect((await page.getByTestId('ai-transcript').boundingBox()).height).toBeGreaterThanOrEqual(44)
+        await page.getByTestId('ai-transcript').locator('button.row').last().scrollIntoViewIfNeeded()
+        await expectRowVisibleInTranscript(page)
+      }
+
+      // Tall shows everything; Half leaves out what is only read or set once in a while.
+      await expect(page.getByTestId('assistant-model-name')).toBeVisible()
+      await expect(page.getByTestId('ai-step-limit-open')).toBeVisible()
+      await page.getByTestId('ai-sheet-half').click()
+      await expect(page.getByTestId('assistant-model-name')).toBeHidden()
+      await expect(page.getByTestId('ai-step-limit-open')).toBeHidden()
+      await expectUsable(page, 'ai-undo-turn')
+    })
+  }
+})

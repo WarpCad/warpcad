@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 226 (numbers between Q16 and Q329, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 227 (numbers between Q16 and Q330, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 20 + 15 | ~65 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 21 + 15 | ~65 + 51 + 53 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 20 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -3289,6 +3289,22 @@ before). **Use the mesh now** still ends the search. Blocks and slabs wait no lo
 
 **Answer:** question
 
+#### Q330 · Keep the short phone's Half sheet without the model line, token count and step limit?
+
+**Question:** On a phone up to 480 x 720 px (an iPhone SE, or 320 x 568) the Assistant's **Half** sheet no longer shows **Model / Key and model…**, the token count, or (once a body is selected) **Limit**. **Tall** shows all three. Keep it that way?
+
+**Background:** `ui-233` assumed yes. With them in, Send was below the foot of the screen; with them out, **Undo AI turn** and **Ask about** share one row and Half keeps its old height at 375 x 667 and 360 x 640. **Key and model…** stays at Half when there is no key or the connection failed, and **Limit** stays when the project has raised it.
+
+**Options:**
+- **Keep it (Recommended):** they are read or set once in a while, and the model keeps more of the screen.
+- **Show them at Half:** they scroll above the composer, and the conversation gets less room. An S-size task.
+
+**If deferred:** Half stays as shipped.
+
+**Answer:** question
+
+---
+
 ### Q-group: Hardware and Pi recipes
 
 8 of 10 decisions from `testing-033` still open, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
@@ -4394,7 +4410,7 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Answer:** validation
 
-### 5b. iPhone session (20 checks, ~48 min)
+### 5b. iPhone session (21 checks, ~51 min)
 
 **Setup (action):** iPhone in hand, Safari on https://app.warpcad.com (or the home-screen app where a check
 says so). Unless a check says otherwise, start each from a fresh project (File ▾ → New).
@@ -4578,6 +4594,16 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 **Steps:** 1. In Safari, Settings → Safari → Advanced → Website Data, remove `app.warpcad.com` (this removes projects saved there, so save any you want first). 2. Open https://app.warpcad.com and wait for **WarpCad is ready to work offline**; do not tap **OK**. 3. Drag in a Cube, open the Inspector and tap **Will it tip?**. 4. Tap the Inspector's tab, then fold it again.
 
 **Pass if:** the panel sits on the two tabs, the tabs sit on the strip, step 4 opens the Inspector, and **OK** is above the home indicator. **Fail** also if the empty space under the Library tab looks wrong.
+
+**Answer:** validation
+
+#### H19 · The Assistant's message box on a small iPhone with the keyboard up
+
+`ui-233` #2 · iPhone (SE or mini size best) · 3 min · filed 2026-12-27 · **waits on:** `ui-233` being in the deployed app
+
+**Steps:** 1. Open https://app.warpcad.com with your API key saved and tap **Assistant**. 2. Tap the message box so the keyboard comes up, type a few words. 3. With the keyboard still up, drag the conversation above the box. 4. Put the keyboard away and tap **Tall**, then **Half**.
+
+**Pass if:** the message box and **Send** stay above the keyboard the whole time, the middle of the sheet scrolls, and after step 4 nothing is cut off.
 
 **Answer:** validation
 

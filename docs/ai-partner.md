@@ -127,6 +127,11 @@ of the screen, so the model stays visible above it; on a laptop it is a column b
 The sheet has three heights, **Fold**, **Half** and **Tall**. **Fold** shrinks it to one line of
 status (*Working… step 4*), so a long request stays in view while you look at the model.
 
+On a short phone (up to 480 px wide and 720 px high, such as 320 x 568) the message box and **Send**
+stay at the foot of the sheet, and what is above them scrolls. **Half** there leaves out the model's
+name with **Key and model…**, the count of tokens used and, once a body is selected, the step limit;
+tap **Tall** to see them.
+
 1. Type what you want in the box. Enter sends; Shift+Enter starts a new line; **Send** does the
    same on a touch screen.
 2. Watch the chat. The Assistant's words stream in, and every change it makes to the model is one

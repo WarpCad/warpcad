@@ -6673,3 +6673,12 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** extension 1.0.6 and progress passed on as it arrives → staged diff of mcp/desktop-extension/server/forwarder.js and manifest.json; 204 s lighten at each 30 s step, then the answer → real MCP client over stdio against the real web endpoint, headless Chromium, this Mac, this session (204.13 s answer); whether Claude desktop asks for progress → not known, the Claude desktop app was not run (TODO/OWNER.md M51)
 **To Add:** none
+
+## [2026-12-27T14:03:20Z] — fix(ui): keep the Assistant's composer on screen in a short phone window (ui-233)
+
+**Post:** WarpCad's Assistant sheet on a 320 px phone pushed its message box and Send button below the screen. Send's foot sat at y 634 of a 568 px window. The composer now stays at the sheet's foot and what sits above it scrolls. #CAD #OpenSource Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** Send's foot at y 634 of 568 before the fix, failing on Chromium, WebKit and Firefox → new case in e2e/ai-half-sheet.e2e.js, run this session before the fix; composer held at the foot in windows up to 480 x 720 → src/components/ai/ChatPanel.vue diff, this commit; Send now spans y 514 to 558 at 320 x 568 → measured this session after the fix
+**To Add:** none needed

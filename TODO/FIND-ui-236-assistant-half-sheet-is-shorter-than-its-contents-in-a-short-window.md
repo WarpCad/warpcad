@@ -27,6 +27,10 @@ held sideways) the sheet is 140 px and **Send** is off the screen in Half, with 
 Give Half a floor that holds its header, model line, bar and composer, or fold the model line away in a short window,
 as `ui-182` does for a short phone. Look at `ui-233` (the same fault at 320 x 568) at the same time.
 
+2026-12-27 (`ui-233`): measured 820 x 600 and 844 x 390 before and after (WebKit, production build), identical. `ui-233`
+wrapped the sheet's middle in `.chat__body`, which scrolls above a composer held at the foot inside
+`@media (max-width: 480px) and (max-height: 720px)`; the same rules may serve these windows.
+
 ## Interaction model
 
 - **Precondition:** a window 641 to 1099 px wide and under about 690 px tall. **Trigger:** the header's **Assistant**

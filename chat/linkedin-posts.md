@@ -9669,3 +9669,17 @@ We have not run the Claude desktop app itself, so we do not know whether it asks
 **Disclosure:** Built with Claude Code.
 **Evidence:** 1.0.6 passes notices as they arrive → staged diff of mcp/desktop-extension/server/forwarder.js and manifest.json; 30 to 180 s notices, answer at 204.13 s → real MCP client over stdio, this session; old extension, all seven notices with the answer at 223.84 s → same session run; Claude desktop asks for progress → not known, app not run (TODO/OWNER.md M51)
 **To Add:** none
+
+## [2026-12-27T14:03:20Z] — The Assistant's composer stays on screen in a short phone window (ui-233)
+
+**Post:** WarpCad's Assistant panel is a bottom sheet on phones. With the Assistant connected and the sheet at its default height, a 320 by 568 pixel window pushed the message box and its Send button below the bottom of the screen. Send's foot sat at y 634 in a 568 pixel window. A new browser test reproduced it on Chromium, WebKit and Firefox before the fix.
+
+The fix applies only at phone sizes, up to 480 by 720 pixels. The composer stays pinned to the foot of the sheet and the conversation above it scrolls. The half-height state has a minimum height, and it leaves the less-used lines (the model name, the token count and, once a body is selected, the step limit) to the taller state. At 320 by 568 the Send button now sits between y 514 and 558. The 390 by 844, 820 by 1180 and 1440 by 900 layouts measure as before.
+
+This was checked in an emulated WebKit browser, not on a real phone, and an on-screen keyboard could not be raised in emulation. Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** Send's foot at y 634 of 568 before the fix, on three engines → new case in e2e/ai-half-sheet.e2e.js, run this session before the fix; composer pinned and scrolling above it → src/components/ai/ChatPanel.vue diff, this commit; Send at y 514 to 558 at 320 x 568, other sizes unchanged → measured this session after the fix; not run on a real phone, keyboard not raised → this session's emulation limits
+**To Add:** none

@@ -59,6 +59,18 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-233 — The message box stays on a short phone's screen (2026-12-27 13:45 UTC)
+
+Driven on production builds (a made-up key, the API stubbed), WebKit at 320 x 568, 375 x 667, 360 x 640, 390 x 844,
+820 x 1180 and 1440 x 900, Chromium and Firefox at 320 x 568, light and dark. An on-screen keyboard cannot be raised in
+an emulated browser; a 320 x 330 window stood in for it.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The box and Send are in view at Half and Tall, with a body selected, a Save proposal, an attachment, a failed request and the offline strip | OK | 320 x 568: Send 514 to 558 (461 to 505 on the strip). 390 x 844, tablet and laptop measure as before. |
+| 2 | On a real small iPhone the box stays above the keyboard and the conversation scrolls | Owner | → `TODO/OWNER.md` H19. |
+| 3 | Leaving the model line, token count and step limit to Tall reads right | Owner | → `TODO/OWNER.md` Q330. |
+
 ### ai-095 — The Claude desktop extension passes progress on as it arrives (2026-12-27 13:21)
 
 Driven with a real MCP client over stdio: a fake streaming app, then the real web endpoint with a 204 s lighten, old
