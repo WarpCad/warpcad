@@ -38,6 +38,7 @@ defineProps({
     <p v-if="card.note" class="card-body__note" :data-testid="`${prefix}-note`">{{ card.note }}</p>
     <p v-if="card.warning" class="card-body__warning" role="alert" :data-testid="`${prefix}-warning`">{{ card.warning }}</p>
     <p v-if="card.loadTest" class="card-body__warning" :data-testid="`${prefix}-load-test`">{{ card.loadTest }}</p>
+    <p v-if="card.footnote" class="card-body__note" :data-testid="`${prefix}-footnote`">{{ card.footnote }}</p>
   </div>
 </template>
 

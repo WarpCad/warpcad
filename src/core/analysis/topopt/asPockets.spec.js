@@ -455,8 +455,9 @@ describe('lightenAsPockets: cuts along two axes (TODO/FIND-core-156)', () => {
   it('solves the mesh once when the pockets are judged on the cells it was checked on', () => {
     const said = heard.map(([, detail]) => detail.mesh).filter((mesh) => mesh !== undefined)
     expect(said).toHaveLength(1)
-    const { peakMpa, peakAtMm, where, movesMm, volumeError } = made.meshStress
-    expect(said[0].stress).toEqual({ peakMpa, peakAtMm, where, movesMm, volumeError })
+    // The peak clear of the held and loaded faces comes with it, from that solve (`TODO/core-186`).
+    expect(said[0].stress).toEqual(made.meshStress)
+    expect(said[0].stress.clearMpa).toBeGreaterThan(0)
     expect(said[0].lattice.cellSizeMm).toBe(made.lattice.cellSizeMm)
   })
 

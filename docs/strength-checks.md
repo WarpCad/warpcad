@@ -400,6 +400,19 @@ drawn from, and the panel says so: *The peak stress was worked out on coarse cel
 the margin too high: on ten parts checked both ways, finer cells gave 1.5 to 3 times as much.* The size in brackets is
 that part's. It never says a part is safe: print a prototype and load-test it before you rely on it.
 
+**Two peak figures for a mesh.** **Peak stress** is the highest anywhere on the part, and the margin is worked out from
+it. Where a part is held or loaded, stress piles up, and that figure grows as the cubes get smaller. So when the peak is
+within 5 mm of a held or loaded face, the panel, the summary and `lighten_part` also give the highest stress farther
+away than that, from the same cubes: *The 21.8 MPa peak is within 5 mm of where the part is held or loaded; farther
+away the highest is 13.8 MPa. The margin uses 21.8, as a part can break there.* The second figure shows how much of the
+peak sits at those faces. It is not a margin and does not show that the part holds: a part can break where it is held.
+It moves with the size of the cubes too, by up to about a fifth on the parts we tried. You see one figure when the
+peak is already farther away, or when no part of the body is.
+
+**Example.** **Cube** 60 × 20 × 30 mm. In **Analyse → Lighten**, choose **Held face** **−X**, **Load face** **+X**,
+**Force** `2000` N, **Keep solid** **−X**, **Keep** `40` %, **Prints on** **−Y**, then tap **Lighten** and, when it
+appears, **Use the mesh now**. Both figures are given, and the line that the part would break.
+
 ### Lightening without the Assistant
 
 The Inspector's **Analyse** section has a **Lighten** button, last in the list because it is the only one that can

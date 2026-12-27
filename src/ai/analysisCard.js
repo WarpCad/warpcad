@@ -11,6 +11,8 @@
  * @module ai/analysisCard
  */
 
+import { CLEAR_MM } from '../core/analysis/topopt/pocketsGate.js'
+
 /** @typedef {[number, number, number]} Vec3 */
 
 /**
@@ -41,6 +43,7 @@
  *   `analyse_hull` waterline); empty for every other result.
  * @property {string} caption What the marker's ring names, for a screen reader: `Most stressed point`, or `Waterline`.
  * @property {string} note A fixed line under the numbers (an FDM hull must be sealed), or `''`.
+ * @property {string} [footnote] A line under everything else, so it pushes no warning down (`TODO/core-186`).
  * @property {string[]} assumptions What the tool assumed, word for word (`TODO/ui-208`: the Analyse panel folds them).
  * @property {string[]} notChecked What the tool did not check, word for word.
  */
@@ -79,6 +82,23 @@ export function marginLine(material, margin, originalMargin) {
   return belowOne(originalMargin)
     ? `${breaks}, and so would the part as it is, so keeping more of the volume is not enough. Lower the load or make the part bigger.`
     : `${breaks}. Keep more of the volume, or keep the part as it is and check it with Stress analysis.`
+}
+
+/**
+ * The sentence that tells a lightened mesh's peak from the highest stress clear of where it is held and loaded
+ * (`TODO/core-186`), when the two differ: a clamp has a peak of its own. It does not say the lower figure is
+ * steadier or safe, and the margin stays on the peak.
+ *
+ * @param {number | null | undefined} peakMPa Anywhere on the part.
+ * @param {number | null | undefined} clearMPa The highest `CLEAR_MM` or more from every held and loaded face, on
+ *   the same solve. None when no part of the body is that far.
+ * @param {boolean} judged Whether a margin is shown with them.
+ * @returns {string | null} `null` when there is only one figure to say.
+ */
+export function clearLine(peakMPa, clearMPa, judged) {
+  if (!finite(peakMPa) || !finite(clearMPa) || !(clearMPa > 0) || clearMPa >= peakMPa || three(clearMPa) === three(peakMPa)) return null
+  const line = `The ${three(peakMPa)} MPa peak is within ${CLEAR_MM} mm of where the part is held or loaded; farther away the highest is ${three(clearMPa)} MPa.`
+  return judged ? `${line} The margin uses ${three(peakMPa)}, as a part can break there.` : line
 }
 
 /** @param {unknown} list @returns {string[]} The strings of a list, and nothing else. */
@@ -246,6 +266,8 @@ export function lightenPanelCardOf(result, margin) {
     caption: '',
     // Pockets that move more than the mesh would, or a mesh whose peak is from coarse cells (`TODO/FIND-core-175`).
     note: [result.lands?.moves, result.stress.caution].find((line) => typeof line === 'string') ?? '',
+    // Which peak is which, when the highest is not clear of the held and loaded faces (`TODO/core-186`).
+    footnote: typeof result.stress.clearNote === 'string' ? result.stress.clearNote : '',
     assumptions: stringsOf(result.assumptions),
     notChecked: stringsOf(result.notChecked),
   }

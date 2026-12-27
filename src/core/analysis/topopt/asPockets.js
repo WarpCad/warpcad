@@ -118,7 +118,7 @@ const AXES = /** @type {const} */ (['x', 'y', 'z'])
 
 /**
  * @typedef {object} MeshFigures The mesh on the check's cells, at the loads asked for.
- * @property {PeakStress} stress
+ * @property {PeakStress & Partial<ClearStress>} stress No `clearMpa` when no part of it is `CLEAR_MM` clear (`TODO/core-186`).
  * @property {{ cellSizeMm: number, cells: number }} lattice
  */
 
@@ -290,7 +290,7 @@ async function search(problem, options, signal, endsAt, scaleN) {
   if (over()) return { ...refuse('time', 'The time ran out while the mesh was checked.'), seconds }
   own.checked = ownCheck
   const { peak, cells = 0 } = ownCheck
-  options.onProgress?.(MESH_SHARE, { phase: 'mesh', mesh: peak === undefined ? null : { stress: atLoad(peak, scaleN), lattice: { cellSizeMm: ownLattice.cellSizeMm, cells } } })
+  options.onProgress?.(MESH_SHARE, { phase: 'mesh', mesh: peak === undefined ? null : { stress: atLoad(ownCheck.ok ? ownCheck.stress : peak, scaleN), lattice: { cellSizeMm: ownLattice.cellSizeMm, cells } } })
 
   // The axes that can be cut along, the likeliest first.
   const printAxis = AXES[problem.buildDirection.findIndex((value) => value !== 0)]

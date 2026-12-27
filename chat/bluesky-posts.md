@@ -6719,3 +6719,12 @@ Built with Claude Code. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** on a 320 px phone the File button ran under the Assistant button, overlapping by 20 px with the local version label and reaching 362 px wide with a release-length label → TODO/done/ui-235-file-button-overlaps-the-assistant-button-at-320.md "Shipped as" and Problem sections; five buttons and the save dot need about 296 px, so gaps alone could not fix it → same file, "Shipped as"; below 375 px the title block leaves the row and Help shows the version label → src/views/AppView.vue and src/components/layout/HelpSheet.vue diffs, this commit; no header buttons overlap from 320 to 390 px, buttons keep tap size → driven on a production build this session (TODO/VERIFY.md ui-235 row)
 **To Add:** none
+
+## [2026-12-27T17:22:24Z] — fix(ai): say which lightened-mesh peak is at the held and loaded faces (core-186)
+
+**Post:** Lightened parts with a peak near a held or loaded face now also show the highest stress farther away, from the same solve. The margin stays on the peak. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** peak within 5 mm of a held or loaded face → the new sentence in the panel and lighten_part, same solve, no extra solve → src/ai/analysisCard.js clearLine and src/core/analysis/topopt/asPockets.js diffs, this commit; margin stays on the peak → src/ai/tools/lighten.js diff, this commit; 390 x 844, 820 x 1180, 1440 x 900 light and dark drive, real phone not tried → TODO/VERIFY.md core-186 row
+**To Add:** none

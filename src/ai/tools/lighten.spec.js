@@ -1077,6 +1077,59 @@ describe('lighten_part — a mesh’s stress is the finer cells’ (TODO/FIND-co
   })
 })
 
+describe('lighten_part — the peak at the faces is told from the rest (TODO/core-186)', () => {
+  /** A mesh whose peak is at a held face: 41.25 there, 23.5 clear of them. */
+  const atClamp = { ...FINE, stress: { ...FINE.stress, clearMpa: 23.456, clearAtMm: [1, 2, 3] } }
+  const LINE = /The 41\.3 MPa peak is within 5 mm of where the part is held or loaded; farther away the highest is 23\.5 MPa\. The margin uses 41\.3/
+
+  async function run(/** @type {any} */ mesh) {
+    useWorker({ mesh })
+    const { document, id } = block()
+    return /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET })).pending
+  }
+
+  it('gives both figures in the answer, the summary and the panel, in the same words', async () => {
+    const { result, margin } = await run(atClamp)
+    expect(result.stress.clearMPa).toBe(23.456)
+    expect(result.stress.clearNote).toMatch(LINE)
+    expect(result.summary).toContain(result.stress.clearNote)
+    expect(lightenPanelCardOf(result, margin)?.footnote).toBe(result.stress.clearNote)
+  })
+
+  it('keeps the margin on the whole-part peak, and the warning with it', async () => {
+    // 20 MPa clear of the faces would hold; the 200 MPa at them would not.
+    const { result, margin } = await run({ ...FINE, stress: { ...FINE.stress, peakMpa: 200, clearMpa: 20 } })
+    const strength = /** @type {any} */ (printedAllowables({ material: 'pla', buildDirection: [1, 0, 0], stressDirection: [1, 0, 0] })).allowableStressMpa
+    expect(margin.value).toBeCloseTo(strength.value / 200, 9)
+    expect(result.warning).toMatch(/would break/)
+    expect(result.stress.clearNote).toContain('The margin uses 200')
+    expect(result.summary.endsWith(`\n${result.warning}`)).toBe(true)
+  })
+
+  for (const [what, mesh] of /** @type {[string, any][]} */ ([
+    ['nothing is clear of the faces', FINE],
+    ['the peak is already clear of them', { ...FINE, stress: { ...FINE.stress, clearMpa: 41.25 } }],
+    ['the mesh could not be checked', null],
+  ])) {
+    it(`${what}: no second figure, and no sentence`, async () => {
+      const { result, margin } = await run(mesh)
+      expect(result.stress.clearNote).toBeUndefined()
+      expect(result.summary).not.toMatch(/farther away/)
+      expect(lightenPanelCardOf(result, margin)?.footnote ?? '').toBe('')
+    })
+  }
+
+  it('from the real search: the figure comes from the same solve as the peak', async () => {
+    useWorker({ pockets: 'run' })
+    const { document, id } = deepBlock()
+    // The kept side is across every cut, so no axis is tried.
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...ARM, keep: [{ side: 'minusX' }, { side: 'plusY' }] })).pending
+    const { stress } = outcome.result
+    expect(stress.clearMPa).toBeGreaterThan(0)
+    expect(stress.clearMPa).toBeLessThanOrEqual(stress.peakMPa)
+  })
+})
+
 describe('optimiseLighten — the mesh now, without waiting for pockets (TODO/FIND-ui-216)', () => {
   const CHOSEN = 'A mesh, not editable: you chose not to wait for pockets.'
 

@@ -2405,3 +2405,50 @@ test.describe('TODO/core-184 — Lighten says when the margin is below 1', () =>
     ])
   })
 })
+
+test.describe('TODO/core-186 — Lighten tells the peak at the faces from the rest', () => {
+  test('the block at 2000 N: which peak is which, beside the margin and its warning, and Apply stays on', async ({ page }, info) => {
+    const RUN_MS = 300_000
+    test.setTimeout(2 * RUN_MS)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    // Coarse cells for the shape. Its stress is checked on the cells a person's run has.
+    await page.evaluate(async () => {
+      const load = /** @type {any} */ (window).__e2eImport
+      Object.assign(window, { __e2eLightenCells: 1200 })
+      const { useDocumentStore } = await load('/src/stores/document.js')
+      const { useSelectionStore } = await load('/src/stores/selection.js')
+      useDocumentStore().append({ id: 'block-1', op: 'primitive.cuboid', name: 'Block', params: { size: [60, 20, 30], center: [0, 0, 15] } }, { origin: 'local' })
+      useSelectionStore().select('block-1')
+    })
+    await tapLighten(page)
+    await fillLighten(page)
+    const force = page.getByTestId('analysis-panel-lighten-force')
+    await force.fill('2000')
+    await force.blur()
+    await page.getByTestId('analysis-panel-lighten-bed-minus-y').click()
+    await page.getByTestId('analysis-panel-lighten-run').click()
+    await page.getByTestId('analysis-panel-use-mesh').click({ timeout: RUN_MS })
+    const apply = page.getByTestId('analysis-panel-apply')
+    await expect(apply).toBeVisible({ timeout: RUN_MS })
+    // The sentence names the peak the card shows, and a lower figure farther off.
+    const note = page.getByTestId('analysis-panel-footnote')
+    const peak = /** @type {string} */ (await number(page, 'Peak stress').innerText()).replace(' MPa', '')
+    await expect(note).toContainText(`The ${peak} MPa peak is within 5 mm of where the part is held or loaded`)
+    await expect(note).toContainText(`The margin uses ${peak}`)
+    const away = Number(/farther away the highest is ([\d.]+) MPa/.exec(await note.innerText())?.[1])
+    expect(away).toBeGreaterThan(0)
+    expect(away).toBeLessThan(Number(peak))
+    const warning = page.getByTestId('analysis-panel-warning')
+    await expect(warning).toContainText('At this load the part would break')
+    // The sentence is under the warning, so it has pushed none of it down (`TODO/core-184`).
+    await expect(warning).toBeInViewport({ ratio: 1 })
+    await note.scrollIntoViewIfNeeded()
+    await expect(note).toBeInViewport({ ratio: 1 })
+    await noHorizontalScroll(page)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-clear-peak.png`) })
+    await expect(apply).toBeEnabled()
+    await apply.scrollIntoViewIfNeeded()
+    await expect(apply).toBeInViewport({ ratio: 1 })
+  })
+})

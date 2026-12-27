@@ -31,7 +31,8 @@
  * The optimiser's cells are too coarse for a peak: on ten parts finer ones gave 1.5 to 3.1 times as much. So the search
  * for pockets checks the stored mesh first, on the cells it would hold pockets to, and those are the peak, the margin and
  * the movement given, whether or not the search is waited for. The coarse figure stands only when that check could not
- * be made, and then says that it reads low ({@link coarseCaution}).
+ * be made, and then says that it reads low ({@link coarseCaution}). When the highest stress clear of the held and
+ * loaded faces is lower, from that same check, it is said beside the peak (`TODO/core-186`); the margin stays on the peak.
  *
  * ## The kept faces
  *
@@ -86,7 +87,7 @@ import { LIMITS, assertWriteOrigin } from './limits.js'
 import { findBody } from './read.js'
 import { objectSchema, vectorSchema, withRationale } from './schema.js'
 import { LOAD_TEST_LINE } from './strength.js'
-import { belowOne, marginLine } from '../analysisCard.js'
+import { belowOne, clearLine, marginLine } from '../analysisCard.js'
 import { LOAD_UNITS, MASS_UNITS, REGION, byHandReason, forcesOf, offBody, rounded } from './stress.js'
 
 /** @typedef {import('./index.js').Tool} Tool */
@@ -780,6 +781,11 @@ async function optimise(document, ctx, input, body, plan) {
     return { peakMPa: vonMises.valueMpa, atMm: vonMises.atMm, where: where(vonMises.atMm), largestMovementMm: displacement.valueMm, cellSizeMm: cut.cellSizeMm, cells: /** @type {VoxelGrid} */ (printed).elementCount }
   })
 
+  // The figures as they are rounded, so the sentence says the numbers the answer and the card do.
+  const margin = marginOf(plan, stress.figures.peakMPa)
+  const clearNote = clearLine(stress.figures.peakMPa, stress.figures.clearMPa, margin !== null)
+  if (clearNote !== null) stress.figures.clearNote = clearNote
+
   const savedG = plan.massBeforeG - massAfterG
   const savedPercent = (savedG / plan.massBeforeG) * 100
   const overhang = solution.overhang
@@ -808,7 +814,7 @@ async function optimise(document, ctx, input, body, plan) {
     accuracy: { statement: `${stress.from} ${READ_AS}` },
     summary:
       `${because} ${body.name} lightened from ${text(plan.massBeforeG)} g to ${text(massAfterG)} g (${text(savedPercent)} % lighter) in ${plan.material.name}; ` +
-      `peak von Mises ${text(stress.figures.peakMPa)} MPa, ${stress.figures.where}.${stress.figures.caution === undefined ? '' : ` ${stress.figures.caution}`} The original is hidden, not deleted.`,
+      `peak von Mises ${text(stress.figures.peakMPa)} MPa, ${stress.figures.where}.${clearNote === null ? '' : ` ${clearNote}`}${stress.figures.caution === undefined ? '' : ` ${stress.figures.caution}`} The original is hidden, not deleted.`,
     method: `${solution.method}. Mass after: the stored mesh’s enclosed volume times the material’s density.`,
     assumptions: [
       ...solution.assumptions,
@@ -832,7 +838,7 @@ async function optimise(document, ctx, input, body, plan) {
       decimation: { ...shaped.decimation, trianglesBefore: decimation.trianglesBefore, trianglesAfter: decimation.trianglesAfter },
       asset: { kind: 'mesh asset', triangles: indices.length / 3, bytes, capBytes: plan.maxAssetBytes },
     },
-    margin: marginOf(plan, stress.figures.peakMPa),
+    margin,
     landing: {
       bodyId: id,
       name: `${body.name} lightened`,
@@ -871,7 +877,7 @@ function meshStressOf(fine, coarse) {
   const cells = `${lattice.cells.toLocaleString('en-US')} cells of ${text(lattice.cellSizeMm)} mm`
   return {
     // Rounded once, here: a sentence and the panel's card then round the same number.
-    figures: rounded({ ...named, peakMPa: stress.peakMpa, atMm: stress.peakAtMm, where: stress.where, largestMovementMm: stress.movesMm, ...lattice }),
+    figures: rounded({ ...named, peakMPa: stress.peakMpa, ...(stress.clearMpa === undefined ? {} : { clearMPa: stress.clearMpa }), atMm: stress.peakAtMm, where: stress.where, largestMovementMm: stress.movesMm, ...lattice }),
     from:
       `The peak stress, the margin and the movement are those of the stored mesh itself, cut afresh into ${cells} and solved, as pockets are.` +
       // Under half a percent it is lost in the rest.

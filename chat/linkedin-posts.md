@@ -9739,3 +9739,17 @@ The production build was driven at 320 x 568 in Chromium, WebKit and Firefox by 
 **Disclosure:** Built with Claude Code.
 **Evidence:** File under Assistant by 20 px with the local version label, 362 px wide with a release-length label → TODO/done/ui-235-file-button-overlaps-the-assistant-button-at-320.md "Shipped as" and Problem; five buttons and save dot need about 296 px → same file, "Shipped as"; title leaves the row below 375 px, version wraps below 390 px, title steps out up to 429 px while the working chip is in the row → src/views/AppView.vue diff, this commit; Help shows the version label below 375 px → src/components/layout/HelpSheet.vue diff, this commit; every button keeps tap size → driven on a production build this session (TODO/VERIFY.md ui-235 row); driven by hand in Chromium, WebKit and Firefox at 320 x 568, real phone not tried → TODO/VERIFY.md ui-235 row
 **To Add:** none
+
+## [2026-12-27T17:22:24Z] — fix(ai): say which lightened-mesh peak is at the held and loaded faces (core-186)
+
+**Post:** When a lightened part is held or loaded at a face, the highest stress can sit right beside that face, where stress piles up. WarpCad's Lighten now also gives the highest stress 5 mm or more away from those faces, from the same solve, when it is lower. It is one sentence under the warnings in the panel, in the summary and in the tool's answer.
+
+The margin still uses the whole-part peak, because a part can break there. The farther figure is not steadier with cell size. On ten test cases it moved by up to 21 percent, so the sentence does not call it safer, and a follow-up is open for that.
+
+The production build was driven at 390, 820 and 1440 pixels wide, in light and dark. A real phone has not been tried yet. Built with Claude Code.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** peak at a held or loaded face gives the highest stress 5 mm or more away, same solve → src/ai/analysisCard.js clearLine and src/core/analysis/topopt/asPockets.js diffs, this commit; margin on the whole-part peak → src/ai/tools/lighten.js diff, this commit; not steadier with cell size, moved up to 21 % on ten cases solved in Node → TODO/FIND-core-203 text; 390, 820, 1440 wide, light and dark, real phone not tried → TODO/VERIFY.md core-186 row
+**To Add:** none

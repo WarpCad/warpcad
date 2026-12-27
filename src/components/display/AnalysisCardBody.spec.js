@@ -40,6 +40,16 @@ describe('AnalysisCardBody', () => {
     expect(wrapper.find('[data-testid="analysis-panel-warning"]').exists()).toBe(false)
   })
 
+  it('puts a footnote after the warnings, so it never pushes one down (TODO/core-186)', () => {
+    const card = { ...analysisCardOf(result), warning: 'It would break.', footnote: 'Which peak is which.' }
+    const wrapper = mount(AnalysisCardBody, { props: { card, prefix: 'analysis-panel' } })
+    const at = (id) => wrapper.get(`[data-testid="analysis-panel-${id}"]`).element
+    for (const id of ['warning', 'load-test']) {
+      expect(at(id).compareDocumentPosition(at('footnote')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(at('footnote').textContent).toBe('Which peak is which.')
+  })
+
   it('carries the pressure warning word for word, with no margins', () => {
     const card = analysisCardOf({ body: { id: 'c1' }, pressure: { megapascals: 0.5 }, peak: { stressMPa: 2.1, atMm: [0, 0, 3], where: 'in the wall' }, warning: PRESSURE_WARNING })
     const wrapper = mount(AnalysisCardBody, { props: { card } })

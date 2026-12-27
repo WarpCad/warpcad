@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 229 (numbers between Q16 and Q332, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 230 (numbers between Q16 and Q333, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 21 + 15 | ~65 + 51 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -97,6 +97,23 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Options:**
 - **Keep it (Recommended):** no work.
 - **Show something there:** for example the version alone at 360 to 374 px, which fits. Say what in Other. An S-size task.
+- **Explain more**
+
+**If deferred:** it stays as shipped.
+
+**Answer:** question
+
+---
+
+#### Q333 · Keep Lighten's sentence about the two peaks, on meshes only (core-186)?
+
+**Question:** Assumed these words are right under a lightened mesh's card, when its peak is at a held or loaded face: "The 44.7 MPa peak is within 5 mm of where the part is held or loaded; farther away the highest is 29.1 MPa. The margin uses 44.7, as a part can break there." Editable pockets' cards were left as they were. Keep that?
+
+**Background:** The margin and the warning stay on the higher figure. The lower one is not much steadier with the cell size, so nothing says it is. It stands below the red warning so the warning stays whole on a phone.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Also say it for pockets, or change the words:** say what in Other. An S-size task.
 - **Explain more**
 
 **If deferred:** it stays as shipped.

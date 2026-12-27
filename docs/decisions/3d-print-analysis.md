@@ -1233,6 +1233,24 @@ problems. Nothing was timed on a phone.
 to 14.6, block-x 12.3 to 15.1. On long-x, long-y, long-z and slab-edge the peak is about 0.3 mm from the held face, so
 partly the clamp's own.
 
+**Both peaks are said (`core-186`, 2026-12-27).** A landed mesh also gives the highest stress 5 mm or more from every
+held and loaded face, from the same solve, when it is lower than the peak (`clearLine` in `src/ai/analysisCard.js`). The
+margin and its warning stay on the peak. The lower figure is **not** reliably steadier, so nothing says it is. The same
+stored meshes solved in Node on every cell size the check allows, after `core-185`, lowest to highest, MPa:
+
+| Case | Peak, whole part | 5 mm clear |
+|---|---|---|
+| long-x | 16.3 to 21.2 | 10.9 to 13.2 |
+| long-y | 17.5 to 20.6 | 12.3 to 13.6 |
+| long-z | 12.5 to 15.0 | 10.7 to 12.7 |
+| slab-edge | 79.3 to 81.3 | 37.1 to 38.8 |
+| block-y | 8.0 to 9.1 | 6.3 to 6.6 |
+| block | 6.7 to 7.3 | 6.6 to 7.1 |
+| block-x, pull, slab, `gallows` | the same figure both ways | |
+
+Where the peak is already clear of the faces the two are one figure. Editable pockets still show only the whole-part peak
+on the card (their accuracy statement has both).
+
 ### The load keeps its line of action (`core-185`, 2026-12-27)
 
 **Fault.** The `pull` case's mesh moved 0.26 mm on the optimiser's 2.0 mm cells and 0.75 mm on the check's 0.5 mm cells.

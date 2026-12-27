@@ -59,6 +59,19 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-186 — A lightened mesh says which peak is at the held and loaded faces (2026-12-27 17:15 UTC)
+
+Driven on a production build, Chromium at 390 x 844, 820 x 1180 and 1440 x 900, light and dark: a 60 x 20 x 30 mm block
+made by hand, held -X, loaded +X, printed -Y, lightened to 40 % at 2000 N, **Use the mesh now**; and at 500 N at 390 and
+1440 in light, where the margin is 0.819 on the peak (44.7 MPa) and would be over 1 on the farther figure (29.1). The
+build before showed the peak and margin with no such line. The e2e spec covers chromium-phone, firefox-tablet and
+webkit-laptop.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The sentence is readable, the warning is whole on arrival, **Apply** is on and reachable | OK | All 8 drives. With the sentence above the warning, its last line was hidden at 390 and 1440, so it is below. |
+| 2 | The words, and leaving pockets' cards as they were | Owner | → `TODO/OWNER.md` Q333. |
+
 ### ui-235 — Header buttons on a narrow phone (2026-12-27 16:25)
 
 Driven by hand on a production build at 320 x 568 in Chromium, WebKit and Firefox: no point of any header button is

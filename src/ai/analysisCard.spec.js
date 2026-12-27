@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { analysisCardOf, belowOne, hullPanelCardOf, lightenPanelCardOf, marginLine, tippingCardOf, wingCardOf } from './analysisCard.js'
+import { analysisCardOf, belowOne, clearLine, hullPanelCardOf, lightenPanelCardOf, marginLine, tippingCardOf, wingCardOf } from './analysisCard.js'
 import { PRESSURE_WARNING } from './tools/strength.js'
 
 const stress = {
@@ -388,5 +388,19 @@ describe('the Lighten margin below 1 (TODO/core-184)', () => {
 
   it('uses the same figure in the line as in the card', () => {
     expect(marginLine('PLA', 0.9996, null)).toContain('PLA margin 0.999, below 1')
+  })
+})
+
+describe('the peak away from where it is held and loaded (TODO/core-186)', () => {
+  const LINE = 'The 21.8 MPa peak is within 5 mm of where the part is held or loaded; farther away the highest is 13.8 MPa.'
+
+  it('says which figure is which, and with a margin which one it is judged on', () => {
+    expect(clearLine(21.82, 13.77, false)).toBe(LINE)
+    expect(clearLine(21.82, 13.77, true)).toBe(`${LINE} The margin uses 21.8, as a part can break there.`)
+  })
+
+  it('says one figure once: the same to three figures, or nothing to compare', () => {
+    for (const clear of [14.96, 14.959, 15.2, undefined, null, 0, -1, Number.NaN, Infinity]) expect(clearLine(14.96, clear, true)).toBeNull()
+    for (const peak of [undefined, Number.NaN, Infinity]) expect(clearLine(peak, 13.8, true)).toBeNull()
   })
 })
