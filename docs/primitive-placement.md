@@ -285,8 +285,10 @@ raised 3D label out of a string — handy for naming a part or marking a face.
 3. In the **Inspector**'s *Parameters* section, click the **Text** field, type your own
    wording — say `Hello` — and press Enter. The label rebuilds in place at the new
    width. (On a phone, close the Library sheet first so the Inspector is showing.)
-4. Adjust **Size** (the height of a capital letter), **Stroke width** (how thick each
-   line of a letter is) or **Height** (how far the label stands up), all in mm.
+4. Adjust **Size** (the height of a capital letter), **Stroke width** or **Height** (how far
+   the label stands up), all in mm. **Stroke width** is how far each line of a letter reaches to
+   **either side** of its path, so the line is **twice that across**: at the default `1.5` the
+   upright of an `l` is 3 mm wide. For strokes 1 mm wide, type `0.5`.
 
 ![A Text label placed on the grid, with its Text field showing in the Inspector](./screenshots/text-label-placed.png)
 
@@ -296,9 +298,14 @@ placing **Label**, click empty grid to deselect, then click the space between th
 the **e**: the label is selected and the Inspector shows it again.
 
 Good to know: the lettering is a single-line stroke font, so letters are drawn with a
-constant-width stroke rather than outlined shapes. Only plain keyboard characters are
+constant-width stroke rather than outlined shapes. A dot (in `i`, `j`, `!`, `?`, `.`, `:` and
+`;`) comes out as a diamond with a hole in the middle. Only plain keyboard characters are
 supported — anything else shows as `?`. The Text field cannot be empty; an empty value
 is refused with a message and the label keeps its previous wording.
+
+Every label is a closed solid, so it exports, prints in pieces and can be cut into another
+shape. To engrave one, lower a label until it dips into the top of a plate, select the plate
+and then the label, and press **Subtract**.
 
 ## Lining a shape up with one you already placed
 

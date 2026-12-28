@@ -591,6 +591,12 @@ function registryEnumsOf(op, entry, defaults) {
   return { enums, numbers }
 }
 
+/** Number params whose name alone would mislead, by `op.param`. */
+const PARAM_DESCRIPTIONS = /** @type {Record<string, string>} */ ({
+  // `kernel/text.js` thickens each pen line by this much on both sides (`TODO/core-213`).
+  'text.label.strokeWidth': 'Stroke width, in millimetres. It reaches this far to each side of a letter’s line, so a stroke is twice this across.',
+})
+
 /**
  * One derived property, from a default's JSON type.
  *
@@ -606,7 +612,7 @@ function propertyFromDefault(op, key, value, enumValues, declared) {
     const type = typeof value === 'number' ? 'number' : typeof value === 'boolean' ? 'boolean' : 'string'
     return { type, description: `${labelForParam(key)}. One of the listed values.`, enum: enumValues }
   }
-  if (typeof value === 'number') return { type: 'number', description: unitSentence(key, declared) }
+  if (typeof value === 'number') return { type: 'number', description: PARAM_DESCRIPTIONS[`${op}.${key}`] ?? unitSentence(key, declared) }
   if (typeof value === 'string') return { type: 'string', description: `${labelForParam(key)}.` }
   if (typeof value === 'boolean') return { type: 'boolean', description: `${labelForParam(key)}.` }
   if (Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'number')) {

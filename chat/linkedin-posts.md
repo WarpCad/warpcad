@@ -10002,3 +10002,24 @@ Built with Claude Code.
 26 runs, 12 speak, 10 of those need support as they are -> docs/decisions/3d-print-analysis.md, "Support under the faces that stay"
 pockets not checked, nothing printed -> the same section and diff
 **To Add:** a photo of a printed bracket is not available
+
+## [2026-12-28T03:15:00Z] — Text labels that exported as open solids (core-213)
+
+**Post:** A fix in WarpCad, not released yet: many Text labels, the default "Label" among them, exported an STL with open sides, and the export said nothing about it.
+
+There were two causes. A stroke that crosses itself, as in "8" or "@", was thickened into an outline that also crosses itself, and then capped as if it did not. And joining the separate strokes in 3D left bad edges at some bends. Each label is now worked out flat first: find the area all the strokes cover together, then extrude it once.
+
+The "8" has its two holes again, and across 4,860 test labels none came out open. Saved projects redraw their labels, and some report less volume than before.
+
+Built with Claude Code.
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+default Label exported open with no message -> TODO/done/core-213 file, Problem section
+two causes, flat area then one extrusion -> diff (text.js, region.js) and TODO/done/core-213 file
+"8" holes -> old-against-new outline comparison rendered this session
+4,860 labels, 0 open -> sweep by the Opus half of this run, recorded in docs/decisions/geometry-kernel.md, "Text labels"
+less volume, saved labels redraw -> TODO/done/core-213 file
+not released -> not pushed, lane landing
+**To Add:** before and after screenshot of an "8" engraved in a plate

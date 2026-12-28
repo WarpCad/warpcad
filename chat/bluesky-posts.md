@@ -6903,3 +6903,15 @@ said nothing before -> TODO/done/core-197 file, Problem section; the old code gi
 area and beds in the new sentence -> diff and docs/strength-checks.md
 not released -> not pushed, lane landing
 **To Add:** docs/screenshots/lighten-panel.png shows the note
+
+## [2026-12-28T03:15:00Z] — Text labels that exported as open solids (core-213)
+
+**Post:** WarpCad fix, not released yet: many Text labels, even the default "Label", exported an STL with open sides and no warning. Strokes are now merged flat and extruded once, and "8" has its holes back. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+default Label open, no warning -> TODO/done/core-213 file, Problem section
+merged flat, extruded once, "8" holes -> diff and this session's outline comparison
+not released -> not pushed, lane landing
+**To Add:** screenshot of an engraved "8"

@@ -199,6 +199,11 @@ describe('paramsSchemaFor — op params as JSON Schema, derived from the registr
     }
   })
 
+  it('says a Text label’s stroke is twice the Stroke width across (TODO/core-213)', () => {
+    const property = paramsSchemaFor('text.label').schema.properties?.strokeWidth
+    expect(property?.description).toMatch(/each side.*twice this across/)
+  })
+
   it('calls a count a whole number, never millimetres (TODO/ai-053)', () => {
     /** @type {string[]} */
     const counts = []

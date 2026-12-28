@@ -2089,7 +2089,7 @@ Text.
 |---|---|---|---|---|
 | `text` | string | — | `"Label"` | Text. |
 | `size` | number | mm | `10` | Size, in millimetres. |
-| `strokeWidth` | number | mm | `1.5` | Stroke width, in millimetres. |
+| `strokeWidth` | number | mm | `1.5` | Stroke width, in millimetres. It reaches this far to each side of a letter’s line, so a stroke is twice this across. |
 | `height` | number | mm | `2` | Height, in millimetres. |
 
 ### `thread.hole`

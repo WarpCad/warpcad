@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 236 (numbers between Q16 and Q338, with gaps; 95 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 238 (numbers between Q16 and Q340, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 43 | about 200 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 22 + 15 | ~65 + 54 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,36 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q339 · Keep Text's Stroke width drawing strokes twice as wide as the number (core-213)?
+
+**Question:** In a Text label the **Stroke width** field is how far a line reaches to each side, so the default `1.5` draws letters with strokes 3 mm wide (the upright of an `l` measures 3 mm). Keep that and say so in the docs?
+
+**Background:** It has worked this way since Text was added. The docs page, the assistant's field description and the parameter reference now say it. Changing the meaning would thin every saved label when opened, unless saved projects are migrated to half the number.
+
+**Options:**
+- **Keep it and say so (Recommended):** no work; no saved label changes.
+- **Make the number the true width:** a task that halves what is drawn and migrates saved labels (or lets them thin).
+- **Explain more**
+
+**If deferred:** it stays, documented.
+
+**Answer:** question
+
+#### Q340 · Fill in the dots of i, j, ! ? . : ; in Text labels (core-213)?
+
+**Question:** The dots in Text labels are drawn as hollow diamonds, not dots. At the default size 10 a `.` is a diamond 5.2 mm corner to corner with a 3.3 mm hole in it, wider than the 3 mm stroke of an `l`. Fill them in?
+
+**Background:** The stroke is far wider than the dot's little loop, so its inner edge turns inside out and leaves a hole. It looks the same in older builds and was not changed by `core-213`. Looked at on screen at laptop and phone size: the hole is plain to see, and `i . j : ;` read as diamonds. A slicer would print the holes (no slicer was run). Filled, each dot would be a solid diamond of the same outer size.
+
+**Options:**
+- **Fill them in (Recommended):** a small task in the label builder; saved labels with a dot gain a little volume.
+- **Keep them hollow:** no work; the docs page says they are.
+- **Explain more**
+
+**If deferred:** they stay hollow.
+
+**Answer:** question
 
 #### Q334 · Keep the cursor in a load field that is out of sight when its form opens (ui-234)?
 

@@ -11,6 +11,15 @@ status: deferred
 
 **Deferred 2026-10-17** with its umbrella, `core-066`.
 
+## Changed by `core-213`, 2026-12-28
+
+The text half below describes `text.js` before [`core-213`](done/core-213-text-labels-export-an-open-stl.md). It no
+longer calls `extrudeRectangular` or unions strokes: each stroke is thickened with `expansions.expand`
+(`delta: strokeWidth`, `corners: 'edge'`), `kernel/region.js` finds the area they cover, and that is extruded once. So
+under V3 the change is the `vectorText` output shape and `expand`'s new name (`offset`, check its `segments` default);
+the `extrudeRectangular` recipe for text is out of date, and the default label is closed already, so it no longer needs
+V3 for that. The Outline wall half is unchanged.
+
 ## Findings 2026-12-22 (3.0.8-alpha.0 and PR #1512 run against 2.13.0)
 
 - **The text recipe below is right.** Volumes match 2.13.0 for `O`, `8`, `0`, `o`, `.`, `i`, `B`, `A`,

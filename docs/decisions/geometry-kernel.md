@@ -390,6 +390,35 @@ booleans still use JSCAD's. **On an upgrade, check whether both are fixed upstre
 go.** Patching `node_modules` (or `patch-package`) was the other way, not taken because it would add a
 dependency and change every boolean at once.
 
+## Text labels: cover the strokes flat, extrude once (`core-213`, 2026-12-28)
+
+A label was one extrusion per pen stroke, then a 3D union, and many came out open ("Label" itself: 32 bad sides in the
+STL). Two causes. A stroke that crosses itself (`8`, `&`, `@`, `^`, `{`) is thickened into an outline that crosses
+itself, and `extrudeLinear` caps it as if it did not: "8" alone had 38 open edges. And the union of sound strokes
+leaves bad sides at some bends ("a" at size 12: 6). JSCAD has no step that gives a clean 2D area, so
+`kernel/region.js` does: each stroke is thickened flat with `expand`, the area the outlines cover together is found on a
+whole-number grid at the STL writer's snap, and that is extruded once, capped by `flatFaces.js`'s triangulator
+(`extrudeLinear` only as the fallback, used by 1 of 13,440 labels tried).
+
+| Route | Why not |
+|---|---|
+| JSCAD's 2D union, then one extrusion | It works through a 3D one: 12 of 98 labels still open at size 10, and 2 throw |
+| The `core-177` repaired union (`retessellate.js`) | The same labels stayed open |
+| Split strokes where they cross, then the repaired union | "a", "e" and "@" still had 6 bad sides at size 12 |
+| `extrudeLinear` for the caps | It passes over a corner in line with its neighbours, which opens the cap |
+
+Measured: 4,860 labels (sizes 4 to 50, strokes 0.6 to 3, heights 0.4 to 10) all closed, worst volume error 0.31 %
+against the area the strokes cover (of a 972 sample built the old way, 155 were open); about 70,800 random labels, all
+closed. "Label" builds in 0.6 ms (was 2.8).
+
+- Volumes are smaller than before where strokes overlap or crossed themselves: "8" at size 10 is 189.4 mm3 (was 238.2,
+  faulty caps included), and `,` `6` `9` `;` `e` report up to 17 % less.
+- The outline a person sees changed only for "8" and "^", both wrong before. Saved labels rebuild with the new shape.
+- The dots (`i`, `j`, `!`, `?`, `.`, `:`, `;`) are hollow diamonds, as before: the stroke is far wider than the dot's loop
+  and `expand` turns its inner edge inside out.
+- `strokeWidth` is how far a stroke reaches to **each side** of its line, so a stroke is twice that across.
+- Not solved: `boolean.union` of sound, overlapping stroke prisms can still come out open (`core-190`).
+
 ## Warped Loft walls (`core-171`, 2026-12-25)
 
 A wall between a lower and an upper edge that run different ways is not flat. The smooth wall is the ruled surface of
