@@ -4,7 +4,8 @@
  * The body is cut into cubes (`core-140`), and `core-143`'s topology optimisation
  * (`core/analysis/topopt/simp.js`) removes the material the loads do not need, down to a target
  * share of its volume or a target mass, with no overhang past the printer's limit and no member
- * thinner than a printable wall.
+ * thinner than a printable wall. The faces that must stay are outside that limit: when a mesh's need support, the answer
+ * says how much (`TODO/FIND-core-197`).
  *
  * ## What lands: pockets when they hold, else the mesh (`TODO/FIND-ai-086`)
  *
@@ -145,7 +146,7 @@ export function createLightenTool(options = {}) {
     name: 'lighten_part',
     description:
       'Make ONE body lighter while it still carries its loads (TODO/ai-081): a topology optimisation removes the material the loads do not need, down to a target, ' +
-      'with no overhang past the printer’s limit and no member thinner than a printable wall. It takes from a few seconds to five minutes. ' +
+      'with no overhang past the printer’s limit in what it shapes and no member thinner than a printable wall. The faces that must stay can still need support: for a mesh support.line says when, so pass it on; for pockets it is not checked. It takes from a few seconds to five minutes. ' +
       'Where pockets cut straight through hold as well as the best shape, it lands them in the body’s place: a sketch and a Subtract the user can edit, or two of each for a bracket. ' +
       'Otherwise it lands a mesh beside the hidden original, which is not editable. lands.line in the result says which and why: tell the user that first. Undo AI turn restores everything. ' +
       'Give fixed (where it is held), loads (forces in N, kg or lb), keep (faces that must stay: screw faces, a shelf face), and target: a share of its volume or a mass. ' +
@@ -808,6 +809,8 @@ async function optimise(document, ctx, input, body, plan) {
     ...askedFor(plan, input),
     mass: { unit: 'g', beforeG: plan.massBeforeG, afterG: massAfterG, savedG, savedPercent },
     stress: stress.figures,
+    // Under the faces that must stay, which the overhang limit does not hold (`TODO/FIND-core-197`).
+    ...(solution.support === null ? {} : { support: { line: solution.support.line, areaMm2: solution.support.areaMm2 } }),
     optimisation: {
       method: solution.method,
       iterations: solution.iterations,
@@ -815,7 +818,7 @@ async function optimise(document, ctx, input, body, plan) {
       converged: solution.converged,
       solidFraction: solution.solidFraction,
       stiffnessKeptPercent: (solution.solidCompliance / solution.printedCompliance) * 100,
-      overhang: overhang === null ? null : { buildDirection: overhang.buildDirection, maxOverhangDeg: overhang.maxOverhangDeg, unsupportedCells: overhang.violations },
+      overhang: overhang === null ? null : { buildDirection: overhang.buildDirection, maxOverhangDeg: overhang.maxOverhangDeg, unsupportedCells: overhang.violations, unsupportedFaceCells: solution.support?.cells ?? 0 },
       minMemberMm: solution.minMemberMm,
       ...(solution.notes.length > 0 ? { notes: solution.notes } : {}),
     },
@@ -825,7 +828,7 @@ async function optimise(document, ctx, input, body, plan) {
     accuracy: { statement: `${stress.from} ${READ_AS}` },
     summary:
       `${because} ${body.name} lightened from ${text(plan.massBeforeG)} g to ${text(massAfterG)} g (${text(savedPercent)} % lighter) in ${plan.material.name}; ` +
-      `peak von Mises ${text(stress.figures.peakMPa)} MPa, ${stress.figures.where}.${clearNote === null ? '' : ` ${clearNote}`}${stress.figures.caution === undefined ? '' : ` ${stress.figures.caution}`} The original is hidden, not deleted.`,
+      `peak von Mises ${text(stress.figures.peakMPa)} MPa, ${stress.figures.where}.${clearNote === null ? '' : ` ${clearNote}`}${stress.figures.caution === undefined ? '' : ` ${stress.figures.caution}`}${solution.support === null ? '' : ` ${solution.support.line}`} The original is hidden, not deleted.`,
     method: `${solution.method}. Mass after: the stored mesh’s enclosed volume times the material’s density.`,
     assumptions: [
       ...solution.assumptions,
@@ -1032,7 +1035,7 @@ function pocketOutcome(plan, input, body, pockets, { stale, byHand }) {
       printedOn(plan.buildDirection),
       `The pockets go straight through along ${cutAlong(pockets)}. Editing ${two ? 'either' : 'their'} sketch changes the part and not these figures: check it again after an edit. ${byHand ? 'Undo' : 'Undo AI turn'} takes ${two ? 'both sketches and both Subtracts' : 'the sketch and the Subtract'} back together.`,
     ],
-    notChecked: [...pockets.notChecked, 'Whether a pocket’s roof needs support where it is wider than your printer bridges.', 'Whether the new part fits what it mounts to beyond the kept faces.'],
+    notChecked: [...pockets.notChecked, 'Whether a held, loaded or kept face hangs over nothing on this bed, and needs support.', 'Whether a pocket’s roof needs support where it is wider than your printer bridges.', 'Whether the new part fits what it mounts to beyond the kept faces.'],
     safetyFactorApplied: false,
   }
   if (input.holdsPerson === true || input.overhead === true) out.loadTest = LOAD_TEST_LINE

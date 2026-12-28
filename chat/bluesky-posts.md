@@ -6891,3 +6891,15 @@ leftover corners threw the inset off; now dropped -> diff (dropStraightCorners) 
 writer dropped a face; count runs the writer's snap -> diff (leftOutOfFile) and TODO/done/core-207 file
 not released -> not pushed, lane landing
 **To Add:** slicer screenshot of the open wing piece before the fix
+
+## [2026-12-28T03:12:00Z] — Lighten says when a kept face needs support (core-197)
+
+**Post:** WarpCad fix, not released yet: Lighten could keep a face that hangs over nothing on your print bed and say nothing. For a mesh result it now says about how much area needs support, and which way up avoids it when that is certain. Built with Claude Code. #CAD #3DPrinting
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+said nothing before -> TODO/done/core-197 file, Problem section; the old code gives an empty note for the docs bracket on +X, run this session
+area and beds in the new sentence -> diff and docs/strength-checks.md
+not released -> not pushed, lane landing
+**To Add:** docs/screenshots/lighten-panel.png shows the note

@@ -16,6 +16,7 @@ closed task's file, a decision record, a spec). No task file, no roadmap row, no
 
 | Date | Seen by | What | Detail |
 |---|---|---|---|
+| 2026-12-28 | `core-197` | A Fillet or a Subtract on a turned body makes the Inspector's Rotation read 0, 0, 0 (in Node: a box turned 17° about Z, then `modify.filletRim` or `boolean.subtract`). Chamfer not measured. No doc or decision record says it is intended | `rotationOf`, `src/core/inspector.js` |
 | 2026-12-28 | `core-202` | The panel's **Strength check** reads a lightened mesh's ends off the middle (`sidePointOf`: the +X end of the `pull` mesh at (40, 2.11, 6), the bar's at y 0, z 5). A straight 200 lbf pull as a cantilever reads 48.9 MPa at an inside corner, where the plain bar is refused as not bending (built app, Chromium and WebKit, 1440 x 900) | [`done/core-202`](done/core-202-stress-analysis-bends-a-pulled-lightened-mesh.md), `docs/strength-checks.md` |
 | 2026-12-28 | `core-202` | **Vibration**'s point masses on a side of a lightened mesh sit on what is left of the face. The effect was not measured | [`done/core-202`](done/core-202-stress-analysis-bends-a-pulled-lightened-mesh.md) |
 | 2026-12-28 | `core-202` | The lightened `corner-55` mesh moves 2.43 mm in Stress analysis against 1.94 mm on Lighten's coarse cells (Node). Not from where the load acts; cause not looked into | [`done/core-202`](done/core-202-stress-analysis-bends-a-pulled-lightened-mesh.md) |
@@ -34,6 +35,7 @@ One row per test and project. Add the date and task to **Seen** each time. On th
 
 | Test | Project | Seen | What it read |
 |---|---|---|---|
+| `e2e/analysis-panel.e2e.js`, "with room to lift it, the toggle stays at the view’s left above the panel" (`ui-237`) | `chromium-phone` | 2026-12-28 `core-197` | the toggle’s foot at 740 with the panel’s top at 417: read once, before the toggle had lifted (no poll). The panel is **Will it tip?**; passed alone |
 | `e2e/help.e2e.js`, "File ▾ → Help opens Getting started; an in-page link stays in the sheet and Back returns" | `webkit-laptop` | 2026-12-28 `ui-237` | `help-sheet` kept `data-page` `getting-started` for 5 s after the in-page link (`run-it-yourself` expected), on an idle Mac (5.9 of 14 CPUs); passed alone |
 | `e2e/share-link-heavy.e2e.js`, "Make my own copy → Replace loads the heavy project without freezing the tab" | `firefox-phone` | 2026-12-27 `ui-235` | `shared-view` stayed `incomplete` to the 80 s limit. Parked as [`testing-083`](FIND-testing-083-heavy-share-link-copy-stays-incomplete-on-firefox-phone.md) |
 | `e2e/analysis-panel.e2e.js`, "the bracket as it sits: in two sketches" | `firefox-laptop` | 2026-12-27 `ui-234` | Lighten's 5 minutes read as spent after 141 s. Parked as [`testing-084`](FIND-testing-084-two-axis-lighten-test-runs-out-of-time-under-load.md) |

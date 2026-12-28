@@ -12,6 +12,7 @@ import {
   overhangStencil,
   overhangViolations,
   printableCells,
+  unsupportedCells,
 } from './filters.js'
 
 /** @typedef {[number, number, number]} Dims */
@@ -334,6 +335,65 @@ describe('overhangViolations', () => {
     const exempt = Uint8Array.from([0, 0, 0, 0, 0, 1])
     expect(overhangViolations({ occupancy, dims }, { buildDirection: [0, 0, 1], maxOverhangDeg: 45 }).count).toBe(1)
     expect(overhangViolations({ occupancy, dims }, { buildDirection: [0, 0, 1], maxOverhangDeg: 45, exempt }).count).toBe(0)
+  })
+})
+
+describe('unsupportedCells (TODO/FIND-core-197)', () => {
+  /** What needs support of a picture's cells, the bed at the foot: `#` for one that does. @param {string[]} rows Top layer first. @param {number} [bridgeCells] */
+  const drawn = (rows, bridgeCells = 4) => {
+    const dims = /** @type {Dims} */ ([rows[0].length, 1, rows.length])
+    const occupancy = Uint8Array.from([...rows].reverse().join(''), (cell) => (cell === 'o' ? 1 : 0))
+    const mask = unsupportedCells({ occupancy, dims }, { buildDirection: [0, 0, 1], maxOverhangDeg: 45, bridgeCells })
+    return rows.map((row, r) => Array.from(row, (cell, i) => (mask[i + dims[0] * (rows.length - 1 - r)] === 1 ? '#' : cell)).join(''))
+  }
+
+  it('is a ledge over nothing, past the one cell a layer that 45° allows', () => {
+    expect(drawn(['oooooo', 'oo....', 'oo....'])).toEqual(['ooo###', 'oo....', 'oo....'])
+  })
+
+  it('is not a gap the printer bridges, held at both ends, and is all of a wider one', () => {
+    expect(drawn(['oooooooo', 'o......o'])).toEqual(['oooooooo', 'o......o'])
+    expect(drawn(['ooooooooo', 'o.......o'])).toEqual(['oo#####oo', 'o.......o'])
+  })
+
+  it('is not what lies on the bed, and is what floats free of it or runs off the edge of the cells', () => {
+    expect(drawn(['oooo'])).toEqual(['oooo'])
+    expect(drawn(['oo..', '....'])).toEqual(['##..', '....'])
+    expect(drawn(['ooooo', '..o..'])).toEqual(['#ooo#', '..o..'])
+  })
+
+  it('takes a step across a cell’s corner for the cells’ own rounding, and one of two cells for a ledge', () => {
+    /** @param {number} at The upper cell, along both axes. */
+    const steps = (at) => {
+      const occupancy = new Uint8Array(18)
+      occupancy[0] = 1
+      occupancy[9 + at * 4] = 1
+      return unsupportedCells({ occupancy, dims: [3, 3, 2] }, { buildDirection: [0, 0, 1], maxOverhangDeg: 45, bridgeCells: 4 }).reduce((sum, flag) => sum + flag, 0)
+    }
+    expect([0, 1, 2].map(steps)).toEqual([0, 0, 1])
+  })
+
+  it('judges each of the six ways up alike', () => {
+    // The first picture's ledge, laid along each pair of axes.
+    for (const axis of [0, 1, 2]) {
+      for (const sign of [1, -1]) {
+        const dims = /** @type {Dims} */ ([6, 6, 6])
+        dims[axis] = 3
+        const strides = [1, dims[0], dims[0] * dims[1]]
+        const across = strides[(axis + 1) % 3]
+        const occupancy = new Uint8Array(108)
+        for (let layer = 0; layer < 3; layer++) for (let i = 0; i < (layer === 2 ? 6 : 2); i++) occupancy[(sign > 0 ? layer : 2 - layer) * strides[axis] + i * across] = 1
+        const up = [0, 0, 0]
+        up[axis] = sign
+        const mask = unsupportedCells({ occupancy, dims }, { buildDirection: up, maxOverhangDeg: 45, bridgeCells: 4 })
+        expect(mask.reduce((sum, flag) => sum + flag, 0)).toBe(3)
+        for (const i of [3, 4, 5]) expect(mask[(sign > 0 ? 2 : 0) * strides[axis] + i * across]).toBe(1)
+      }
+    }
+  })
+
+  it('refuses a tilted build direction', () => {
+    expect(() => unsupportedCells({ occupancy: new Uint8Array(1), dims: [1, 1, 1] }, { buildDirection: [0, 1, 1], maxOverhangDeg: 45, bridgeCells: 4 })).toThrow(RangeError)
   })
 })
 

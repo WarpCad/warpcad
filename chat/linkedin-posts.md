@@ -9987,3 +9987,18 @@ crossing needle and corners along a side -> TODO/done/core-207 file
 runs snapPolygons, cuts into triangles -> diff
 1,232 solids, 2 to 0 -> measurement by the Opus half of this run, TODO/done/core-207 file
 **To Add:** slicer screenshot before and after
+
+## [2026-12-28T03:12:00Z] — Lighten says when a kept face needs support (core-197)
+
+**Post:** A fix in WarpCad, not released yet. Lighten removes the material a part's loads do not need and keeps the faces you hold, load or tell it to keep. Those faces stay solid wherever they are, so on some print beds one of them hung over nothing, and the app said nothing.
+
+For a mesh result it now says about how much area needs support, whether the part needed it before, and which way up avoids it when that is certain. It does not refuse: of 26 runs it accepted, 12 now carry the note, and for 10 of those the original part needs support that way up too. Pockets are not checked yet, and nothing was printed.
+
+Built with Claude Code.
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+26 runs, 12 speak, 10 of those need support as they are -> docs/decisions/3d-print-analysis.md, "Support under the faces that stay"
+pockets not checked, nothing printed -> the same section and diff
+**To Add:** a photo of a printed bracket is not available

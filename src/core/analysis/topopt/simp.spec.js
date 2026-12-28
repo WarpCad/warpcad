@@ -194,42 +194,42 @@ describe('optimiseTopology: printability', () => {
   })
 })
 
-describe('optimiseTopology: a part that cannot be printed that way up (TODO/FIND-core-174)', () => {
-  /**
-   * A body of 2 mm cells drawn as boxes of cells, each `[from, to)`, held and loaded on whole faces; the held one is kept.
-   *
-   * @param {[Vec3, Vec3][]} boxes
-   * @param {(at: Vec3) => boolean} heldAt In cells, of a node.
-   * @param {((at: Vec3) => boolean)[]} loadedAt
-   * @param {Vec3} buildDirection
-   * @returns {TopologyProblem}
-   */
-  function body(boxes, heldAt, loadedAt, buildDirection) {
-    const dims = /** @type {Vec3} */ ([0, 1, 2].map((axis) => Math.max(...boxes.map(([, to]) => to[axis]))))
-    const occupancy = new Uint8Array(dims[0] * dims[1] * dims[2])
-    for (const [from, to] of boxes) for (let k = from[2]; k < to[2]; k++) for (let j = from[1]; j < to[1]; j++) for (let i = from[0]; i < to[0]; i++) occupancy[i + dims[0] * (j + dims[1] * k)] = 1
-    const grid = createVoxelGrid({ originMm: [0, 0, 0], cellSizeMm: 2, dims, occupancy })
-    /** @param {(at: Vec3) => boolean} at */
-    const nodes = (at) => {
-      /** @type {number[]} */
-      const found = []
-      for (let k = 0; k <= dims[2]; k++) {
-        for (let j = 0; j <= dims[1]; j++) {
-          for (let i = 0; i <= dims[0]; i++) {
-            const node = grid.nodeOfLattice[i + (dims[0] + 1) * (j + (dims[1] + 1) * k)]
-            if (node >= 0 && at([i, j, k])) found.push(node)
-          }
+/**
+ * A body of 2 mm cells drawn as boxes of cells, each `[from, to)`, held and loaded on whole faces; the held one is kept.
+ *
+ * @param {[Vec3, Vec3][]} boxes
+ * @param {(at: Vec3) => boolean} heldAt In cells, of a node.
+ * @param {((at: Vec3) => boolean)[]} loadedAt
+ * @param {Vec3} buildDirection
+ * @returns {TopologyProblem}
+ */
+function body(boxes, heldAt, loadedAt, buildDirection) {
+  const dims = /** @type {Vec3} */ ([0, 1, 2].map((axis) => Math.max(...boxes.map(([, to]) => to[axis]))))
+  const occupancy = new Uint8Array(dims[0] * dims[1] * dims[2])
+  for (const [from, to] of boxes) for (let k = from[2]; k < to[2]; k++) for (let j = from[1]; j < to[1]; j++) for (let i = from[0]; i < to[0]; i++) occupancy[i + dims[0] * (j + dims[1] * k)] = 1
+  const grid = createVoxelGrid({ originMm: [0, 0, 0], cellSizeMm: 2, dims, occupancy })
+  /** @param {(at: Vec3) => boolean} at */
+  const nodes = (at) => {
+    /** @type {number[]} */
+    const found = []
+    for (let k = 0; k <= dims[2]; k++) {
+      for (let j = 0; j <= dims[1]; j++) {
+        for (let i = 0; i <= dims[0]; i++) {
+          const node = grid.nodeOfLattice[i + (dims[0] + 1) * (j + (dims[1] + 1) * k)]
+          if (node >= 0 && at([i, j, k])) found.push(node)
         }
       }
-      return Int32Array.from(found)
     }
-    const held = new Set(nodes(heldAt))
-    const kept = Uint8Array.from({ length: grid.elementCount }, (_, e) => (grid.elementNodes.subarray(8 * e, 8 * e + 8).some((node) => held.has(node)) ? 1 : 0))
-    return { grid, kept, material: { id: 'pla' }, volumeFraction: 0.5, buildDirection, supports: [{ nodes: nodes(heldAt) }], loads: loadedAt.map((at) => ({ nodes: nodes(at), forceN: [0, 0, -10] })) }
+    return Int32Array.from(found)
   }
-  /** A plate with an arm out from its top, as the finding's `gallows`: held at the plate's back, loaded at the arm's end. @param {Vec3} up */
-  const gallows = (up) => body([[[0, 0, 0], [3, 8, 14]], [[3, 0, 11], [16, 8, 14]]], ([i]) => i === 0, [([i]) => i === 16], up)
+  const held = new Set(nodes(heldAt))
+  const kept = Uint8Array.from({ length: grid.elementCount }, (_, e) => (grid.elementNodes.subarray(8 * e, 8 * e + 8).some((node) => held.has(node)) ? 1 : 0))
+  return { grid, kept, material: { id: 'pla' }, volumeFraction: 0.5, buildDirection, supports: [{ nodes: nodes(heldAt) }], loads: loadedAt.map((at) => ({ nodes: nodes(at), forceN: [0, 0, -10] })) }
+}
+/** A plate with an arm out from its top, as the finding's `gallows`: held at the plate's back, loaded at the arm's end. @param {Vec3} up */
+const gallows = (up) => body([[[0, 0, 0], [3, 8, 14]], [[3, 0, 11], [16, 8, 14]]], ([i]) => i === 0, [([i]) => i === 16], up)
 
+describe('optimiseTopology: a part that cannot be printed that way up (TODO/FIND-core-174)', () => {
   it('refuses an arm that hangs over nothing, says why, and names the faces it does print on', async () => {
     const outcome = await optimiseTopology(gallows([0, 0, 1]), { maxIterations: 10 })
     expect(outcome.ok).toBe(false)
@@ -268,6 +268,53 @@ describe('optimiseTopology: a part that cannot be printed that way up (TODO/FIND
     const outcome = await optimiseTopology(body(cross, ([, , k]) => k === 0, ends, [0, 0, 1]), { maxIterations: 4 })
     expect(outcome.ok ? '' : outcome.reason).toMatch(/from upright\. No other face on the bed avoids that: hold or load it on a different face\.$/)
     await solved(optimiseTopology(body(cross, ends[0], [ends[1]], [1, 0, 0]), { maxIterations: 40 }))
+  })
+})
+
+describe('optimiseTopology: support under the held, loaded and kept faces (TODO/FIND-core-197)', () => {
+  it('a kept face over nothing on one bed: how much, that the part as it is needs it too, and the beds it stands on', async () => {
+    // On its +X face the arm's end is on the bed, and the plate held at its back lies across the top.
+    const result = await solved(optimiseTopology(gallows([-1, 0, 0]), { maxIterations: 40 }))
+    // The plate's back is 14 rows of 8 cells, two layers over the arm: the arm is under 3 rows, and a 45° fan reaches 2 or 3 more.
+    expect(result.support?.cells).toBeGreaterThanOrEqual(8 * 8)
+    expect(result.support?.cells).toBeLessThanOrEqual(9 * 8)
+    expect(result.support?.areaMm2).toBe(/** @type {any} */ (result.support).cells * 4)
+    expect(result.support?.line).toMatch(
+      /^Printed on its \+X face, the part needs support: about 2[5-9]0 mm² under its held, loaded and kept faces has nothing to print on\. The part as it is would need support that way up too\. Those faces need none with its \u2212Y, \+Y or \+Z face on the bed\.$/,
+    )
+    expect(result.overhang?.violations).toBe(0)
+  })
+
+  for (const [face, up] of /** @type {[string, Vec3][]} */ ([['\u2212Y', [0, 1, 0]], ['+Y', [0, -1, 0]], ['+Z', [0, 0, -1]]])) {
+    it(`and on its ${face} face, which it names, there is nothing to say`, async () => {
+      const result = await solved(optimiseTopology(gallows(up), { maxIterations: 40 }))
+      expect(result.support).toBeNull()
+    })
+  }
+
+  it('a face the lightening hollowed out from under: says that, not that the part needed support before', async () => {
+    // A solid tower of 24 mm, held at its foot and loaded on its whole top: what is left is thinner than the top is wide.
+    const tower = body([[[0, 0, 0], [12, 12, 14]]], ([, , k]) => k === 0, [([, , k]) => k === 14], [0, 0, 1])
+    const result = await solved(optimiseTopology({ ...tower, volumeFraction: 0.35 }, { maxIterations: 40 }))
+    expect(result.support?.line).toMatch(/^Printed on its \u2212Z face, the part needs support: about [\d,]+ mm² .* The lightening took away what was under them\./)
+    expect(result.support?.line).not.toMatch(/as it is/)
+  })
+
+  it('counts them when every cell is kept too, and nothing is taken away', async () => {
+    const whole = gallows([-1, 0, 0])
+    const result = await solved(optimiseTopology({ ...whole, kept: new Uint8Array(whole.grid.elementCount).fill(1) }))
+    expect(result.support?.line).toMatch(/would need support that way up too/)
+  })
+
+  it('says nothing with the overhang filter off', async () => {
+    const result = await solved(optimiseTopology({ ...gallows([-1, 0, 0]), maxOverhangDeg: null }, { maxIterations: 10 }))
+    expect(result.support).toBeNull()
+  })
+
+  it('assumes, in words, how wide a gap the printer bridges, and only when overhangs are looked at', async () => {
+    const said = /10 mm or less, held at both ends, is taken as one the printer bridges/
+    expect((await solved(optimiseTopology(gallows([0, 0, -1]), { maxIterations: 10 }))).assumptions.join(' ')).toMatch(said)
+    expect((await solved(optimiseTopology({ ...gallows([0, 0, -1]), maxOverhangDeg: null }, { maxIterations: 10 }))).assumptions.join(' ')).not.toMatch(said)
   })
 })
 

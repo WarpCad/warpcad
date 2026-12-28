@@ -1373,6 +1373,44 @@ test.describe('TODO/FIND-ui-216 — Use the mesh now, while Lighten looks for po
   })
 })
 
+test.describe('TODO/FIND-core-197 — Lighten says when the faces that stay need support', () => {
+  test('the bracket printed on +X has the sentence in the note with Apply ready; on −Z there is no note', async ({ page }, info) => {
+    const RUN_MS = 300_000
+    test.setTimeout(3 * RUN_MS)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await addBracket(page)
+    // Coarse cells, and the mesh taken without waiting for pockets: the note is the mesh's.
+    await page.evaluate(() => void (/** @type {any} */ (window).__e2eLightenCells = 1200))
+    const note = page.getByTestId('analysis-panel-note')
+    const apply = page.getByTestId('analysis-panel-apply')
+    const takeTheMesh = async (/** @type {string} */ bed) => {
+      await page.getByTestId(`analysis-panel-lighten-bed-${bed}`).click()
+      await page.getByTestId('analysis-panel-lighten-run').click()
+      await page.getByTestId('analysis-panel-use-mesh').click({ timeout: RUN_MS })
+      await expect(apply).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByTestId('analysis-panel-lands')).toHaveAttribute('data-as', 'mesh')
+    }
+
+    await tapLighten(page)
+    await fillLighten(page)
+    await takeTheMesh('plus-x')
+    await expect(note).toHaveText(
+      /^Printed on its \+X face, the part needs support: about [\d,]+ mm² under its held, loaded and kept faces has nothing to print on\. The part as it is would need support that way up too\./,
+    )
+    await expect(apply).toBeEnabled()
+    await note.scrollIntoViewIfNeeded()
+    await expect(note).toBeInViewport({ ratio: 1 })
+    await expect(apply).toBeInViewport({ ratio: 1 })
+    await noHorizontalScroll(page)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-support.png`) })
+
+    await page.getByTestId('analysis-panel-discard').click()
+    await takeTheMesh('minus-z')
+    await expect(note).toHaveCount(0)
+  })
+})
+
 /** @param {import('@playwright/test').Page} page */
 async function tapWingLoads(page) {
   await showInspector(page)

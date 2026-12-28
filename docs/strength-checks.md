@@ -321,14 +321,15 @@ prints. The Assistant asks for any you leave out, because it will not guess wher
 2. When it finishes, the activity row reads *Lightened* and the part's name, and starts its summary with
    *Editable: …* or *A mesh, not editable: …*.
 3. The reply gives the mass before and after in grams, the new peak stress in MPa with its stated accuracy,
-   and what it assumed and did not check.
+   and what it assumed and did not check. For a mesh, it also says when the faces that must stay need support that
+   way up: see [When it cannot be printed that way up](#when-it-cannot-be-printed-that-way-up).
 4. Not what you wanted? Tap **Undo AI turn**. The part is back as it was.
 
 **What it keeps.** The material under every load and every kept face, and for a mesh no overhang steeper than
 the printer's limit (45 degrees from the build direction unless you say otherwise) and no member thinner than a
 printable wall. Say which way the part prints: a part printed on its back face has the build direction out of that
-face. The overhang limit does not cover every case: see
-[When it cannot be printed that way up](#when-it-cannot-be-printed-that-way-up).
+face. The overhang limit is for the material Lighten shapes. The faces that must stay are not held to it, and can need
+support: see [When it cannot be printed that way up](#when-it-cannot-be-printed-that-way-up).
 
 **Where the faces end up.** A flat held, loaded or kept face that is square to the X, Y or Z axis stays in the
 original's own plane. A mesh has a small chamfer, half a cube wide, along the edges of such a face, and steps a
@@ -439,7 +440,8 @@ scroll the Inspector to **Analyse** and tap **Lighten**.
    one; **Lighten** stays off until you do.
 4. This bracket prints on its back, so tap **−X** under **Prints on**. The side you pick is the one on the print
    bed, and the new shape is made to lean no more than 45° from upright that way up. A held, loaded or kept face
-   with nothing under it that way up still needs support. It starts on **−Z**, the part as it sits.
+   with nothing under it that way up still needs support, and for a mesh the result says so. It starts on **−Z**, the
+   part as it sits.
 5. Set **Keep** to `40` % with the slider or the number (20 to 80 % of the volume), leave **PLA** chosen, and tap
    **Lighten**. A bar fills while it works, with **Stop** beside it and a line under it saying what it is doing, and
    the view stays live. See [How long it takes](#how-long-it-takes). Only want the mesh? See **Use the mesh now**
@@ -448,7 +450,10 @@ scroll the Inspector to **Analyse** and tap **Lighten**.
    editable:* and the reason. The panel gives the **New mass**, 2.76 g, against the **Old mass**, 6.94 g (40 % kept), a **Peak stress** of
    about 17.1 MPa, 4.17 mm from where it is held, and a PLA **margin** of about 2.14 (1.46 to 2.84). The new shape
    is drawn see-through over the bracket. **Assumptions** and **Not checked** are folded below; the assumptions name
-   the face it was taken to print on. On a phone, tap **See the shape** to put the figures away and **See the
+   the face it was taken to print on. A note under the figures says *Printed on its −X face, the part needs support:
+   about 56 mm² under its held, loaded and kept faces has nothing to print on. The lightening took away what was under
+   them. Those faces need none with its −Y, +Y or −Z face on the bed.* It is a small area, and you can print it with
+   support. **Apply** works as before. On a phone, tap **See the shape** to put the figures away and **See the
    figures** to bring them back.
 7. Tap **Apply**. *Bracket (lightened)* stands where the bracket was, selected, and the original is hidden, not
    deleted (its eye is off in the object list). A message says *Lightened: 6.94 g to 2.76 g. Undo to put it back.*
@@ -523,10 +528,27 @@ at X `-15`, Y `4`, Z `26`. Select both and press **Union**. Then, in **Analyse �
 
 When no face of the bed works, the sentence says to hold or load the part on a different face.
 
-Two cases are not caught, so look at the shape before you print it:
+**Support under the faces that stay.** The faces where the part is held and loaded, and those you asked to keep, stay
+whatever is under them. On some beds one of them ends up over nothing. Lighten still gives you the result, because
+printing with support is ordinary, and for a mesh it says how much needs it, in a note under the figures. The
+Assistant's answer has the same sentence.
 
-- A held, loaded or kept face with nothing under it on the chosen bed is accepted, and needs support.
-- If you keep more of the part than can be printed that way up, the result can lean past 45° in places.
+**Example.** Fill in the bracket as in [Lightening without the Assistant](#lightening-without-the-assistant), but tap
+**+X** under **Prints on**, which puts the end of the arm on the bed, then **Lighten**. The note reads *Printed on its
++X face, the part needs support: about 560 mm² under its held, loaded and kept faces has nothing to print on. The part
+as it is would need support that way up too. Those faces need none with its −Y, +Y or −Z face on the bed.*
+
+- The area is measured on the small cubes and given to two figures, so treat it as a rough size.
+- *The part as it is would need support that way up too* means the faces that stay were over a gap, or some other part
+  of your own shape was. *The lightening took away what was under them* means your part needed no support that way up.
+- The beds named are ones where those faces need no support. It does not promise that the whole part prints without
+  any there. When no bed is certain, the sentence names none.
+- A gap of 10 mm or less with material at both ends is not counted. A filament printer can usually bridge that much,
+  as a common rule of thumb; yours may do better or worse.
+- Pockets are not checked for this. An **Editable** result says so under **Not checked**.
+
+One more case is not caught, so look at the shape before you print it: if you keep more of the part than can be printed
+that way up, the result can lean past 45° in places.
 
 **Discard** drops the result and brings the form back as you filled it in. Editing the bracket, closing the panel
 or opening another analysis drops it too. Nothing is written to the project until **Apply**. The panel does not ask

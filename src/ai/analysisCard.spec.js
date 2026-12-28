@@ -391,6 +391,18 @@ describe('the Lighten margin below 1 (TODO/core-184)', () => {
   })
 })
 
+describe('the note of a lightened part', () => {
+  /** @param {any} more */
+  const noteOf = (more) => lightenPanelCardOf({ mass: { beforeG: 10, afterG: 4 }, stress: { peakMPa: 3, ...more.stress }, lands: more.lands, support: more.support }, null)?.note
+
+  it('says the support its faces need and a peak from coarse cells, both, the support first (TODO/FIND-core-197)', () => {
+    expect(noteOf({})).toBe('')
+    expect(noteOf({ support: { line: 'Needs support.' } })).toBe('Needs support.')
+    expect(noteOf({ support: { line: 'Needs support.' }, stress: { caution: 'Reads low.' } })).toBe('Needs support. Reads low.')
+    expect(noteOf({ lands: { moves: 'It moves more.' } })).toBe('It moves more.')
+  })
+})
+
 describe('the peak away from where it is held and loaded (TODO/core-186)', () => {
   const LINE = 'The 21.8 MPa peak is within 5 mm of where the part is held or loaded; farther away the highest is 13.8 MPa.'
 

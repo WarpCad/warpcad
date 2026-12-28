@@ -32,7 +32,8 @@
  * ## Checks
  *
  * {@link overhangViolations} counts solid cells with nothing solid in the fan below them (with a
- * tolerance in cells); {@link printableCells} gives the most that can be printed at all; {@link openSolid} is a morphological opening, which removes every member
+ * tolerance in cells); {@link unsupportedCells} is those a printer needs support for, bridges left out;
+ * {@link printableCells} gives the most that can be printed at all; {@link openSolid} is a morphological opening, which removes every member
  * thinner than a structuring element and is how the minimum member size is enforced on the final design.
  *
  * Framework-free, DOM-free, worker-safe; typed arrays only (`CLAUDE.md`, Performance).
@@ -52,6 +53,12 @@ import { lengthOf, logOf, powOf } from './sameMaths.js'
  * `ai/`).
  */
 export const MIN_MEMBER_MM = 1.2
+
+/**
+ * The widest gap taken as one a printer spans without support, held at both ends, mm: the usual design guide for
+ * filament printers. Wider ones sag, by how much depends on the plastic and the cooling.
+ */
+export const BRIDGE_MM = 10
 
 /** The widest overhang angle the filter takes, degrees from the build direction. */
 export const MAX_OVERHANG_DEG = 75
@@ -413,6 +420,53 @@ export function createOverhangFilter(grid, input) {
  * @throws {RangeError} For a build direction not along an axis, or an angle out of range.
  */
 export function overhangViolations(field, check) {
+  const hanging = hangingCells(field, check).mask
+  let count = 0
+  let firstCell = -1
+  for (let cell = 0; cell < hanging.length; cell++) {
+    if (hanging[cell] === 0 || check.exempt?.[cell] === 1) continue
+    if (firstCell < 0) firstCell = cell
+    count += 1
+  }
+  return { count, firstCell }
+}
+
+/**
+ * Solid cells a printer needs support for (`TODO/FIND-core-197`): over nothing, and in no gap it bridges. Half a cell more
+ * reach than the angle has is allowed, since a cell stands for a surface up to half a cell from it: a step across a
+ * cell's corner is the cells' rounding, a ledge of two cells is not.
+ *
+ * @param {CellField} field
+ * @param {{ buildDirection: ArrayLike<number>, maxOverhangDeg: number, bridgeCells: number }} check `bridgeCells`: the
+ *   longest straight run of cells over nothing, held at both ends, that a printer spans.
+ * @returns {Uint8Array} One a cell.
+ * @throws {RangeError} For a build direction not along an axis, or an angle out of range.
+ */
+export function unsupportedCells(field, check) {
+  const { mask, frame } = hangingCells(field, { ...check, toleranceCells: 0.5 })
+  const { occupancy, dims } = field
+  const needs = Uint8Array.from(mask)
+  for (const axis of frame.lateral) {
+    const stride = frame.strides[axis]
+    for (let cell = 0; cell < mask.length; cell++) {
+      const at = Math.floor(cell / stride) % dims[axis]
+      // A run starts just after a solid cell that is held, and must end just before one.
+      if (mask[cell] === 0 || at === 0 || mask[cell - stride] === 1 || occupancy[cell - stride] === 0) continue
+      let length = 1
+      while (at + length < dims[axis] && mask[cell + length * stride] === 1) length += 1
+      if (length > check.bridgeCells || at + length >= dims[axis] || occupancy[cell + length * stride] === 0) continue
+      for (let i = 0; i < length; i++) needs[cell + i * stride] = 0
+    }
+  }
+  return needs
+}
+
+/**
+ * @param {CellField} field
+ * @param {{ buildDirection: ArrayLike<number>, maxOverhangDeg: number, toleranceCells?: number }} check
+ * @returns {{ mask: Uint8Array, frame: ReturnType<typeof layerFrame> }} One a cell: 1 for a solid one not on the plate, with nothing solid in its fan.
+ */
+function hangingCells(field, check) {
   const build = buildAxisOf(check.buildDirection)
   if (build === null) throw new RangeError('overhang check: the build direction must lie along an axis of the grid')
   overhangStencil(check.maxOverhangDeg)
@@ -420,10 +474,9 @@ export function overhangViolations(field, check) {
   const { occupancy, dims } = field
   const frame = layerFrame(dims, build)
   const [ua, va] = frame.lateral
-  let count = 0
-  let firstCell = -1
+  const mask = new Uint8Array(occupancy.length)
   for (let cell = 0; cell < occupancy.length; cell++) {
-    if (occupancy[cell] === 0 || check.exempt?.[cell] === 1) continue
+    if (occupancy[cell] === 0) continue
     const index = [cell % dims[0], Math.floor(cell / dims[0]) % dims[1], Math.floor(cell / (dims[0] * dims[1]))]
     if (frame.layerOf(index[build.axis]) === 0) continue
     const below = cell + frame.downStride
@@ -434,12 +487,9 @@ export function overhangViolations(field, check) {
       if (u < 0 || v < 0 || u >= dims[ua] || v >= dims[va]) continue
       held = occupancy[below + stencil[s] * frame.strides[ua] + stencil[s + 1] * frame.strides[va]] !== 0
     }
-    if (!held) {
-      if (firstCell < 0) firstCell = cell
-      count += 1
-    }
+    if (!held) mask[cell] = 1
   }
-  return { count, firstCell }
+  return { mask, frame }
 }
 
 /**

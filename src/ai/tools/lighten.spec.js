@@ -425,6 +425,63 @@ describe('lighten_part — a bed the part cannot be printed on (TODO/FIND-core-1
   })
 })
 
+describe('lighten_part — support under a face that must stay (TODO/FIND-core-197)', () => {
+  /** An arm out from the top of a plate, held at the plate's back. @param {number[]} buildDirection */
+  function gallows(buildDirection) {
+    const document = createDocument()
+    document.append({ id: 'plate', op: 'primitive.cuboid', name: 'Plate', params: { size: [6, 16, 28], center: [3, 8, 14] } }, { origin: 'local' })
+    document.append({ id: 'arm', op: 'primitive.cuboid', name: 'Arm', params: { size: [26, 16, 6], center: [19, 8, 25] } }, { origin: 'local' })
+    document.append({ id: 'whole', op: 'boolean.union', name: 'Whole', target: 'plate', operands: ['arm'], consumes: ['plate', 'arm'] }, { origin: 'local' })
+    return { document, input: { ...BRACKET, ids: [document.bodies()[0].id], buildDirection, cellCount: 600, maxIterations: 40 } }
+  }
+
+  it('on the bed where it hangs, the answer, the summary and the panel all say so, and the part still lands', async () => {
+    const { document, input } = gallows([-1, 0, 0])
+    const outcome = await /** @type {any} */ (optimiseLighten(document, input, { byHand: true })).pending
+    const { support, summary, optimisation } = outcome.result
+    expect(support.line).toMatch(/^Printed on its \+X face, the part needs support: about \d+ mm² under its held, loaded and kept faces has nothing to print on\. The part as it is would need support that way up too\./)
+    expect(summary).toContain(support.line)
+    expect(lightenPanelCardOf(outcome.result, outcome.margin)?.note).toBe(support.line)
+    expect(optimisation.overhang).toMatchObject({ unsupportedCells: 0, unsupportedFaceCells: expect.any(Number) })
+    expect(optimisation.overhang.unsupportedFaceCells).toBeGreaterThan(0)
+    // Not a warning, which is for a part that would break; and nothing is refused.
+    expect(outcome.result.warning ?? '').not.toMatch(/support/)
+    expect((await call(makeContext({ document }), 'lighten_part', input)).body.id).toBeTruthy()
+  })
+
+  it('with a peak from coarse cells as well, the panel says both', async () => {
+    useWorker({ mesh: null })
+    const { document, input } = gallows([-1, 0, 0])
+    const outcome = await /** @type {any} */ (optimiseLighten(document, input, { byHand: true })).pending
+    const { support, stress } = outcome.result
+    expect(lightenPanelCardOf(outcome.result, outcome.margin)?.note).toBe(`${support.line} ${stress.caution}`)
+  })
+
+  it('on a bed where every such face stands, nothing is said', async () => {
+    const { document, input } = gallows([0, 0, -1])
+    const outcome = await /** @type {any} */ (optimiseLighten(document, input, { byHand: true })).pending
+    expect(outcome.result.support).toBeUndefined()
+    expect(outcome.result.summary).not.toMatch(/support/)
+    expect(outcome.result.optimisation.overhang.unsupportedFaceCells).toBe(0)
+    expect(lightenPanelCardOf(outcome.result, outcome.margin)?.note).toBe('')
+  })
+
+  it('pockets say that it is not checked for them', async () => {
+    useWorker({ pockets: 'run' })
+    const { document, id } = deepBlock()
+    const { result } = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...ARM })).pending
+    expect(result.lands.as).toBe('features')
+    expect(result.support).toBeUndefined()
+    expect(result.notChecked).toContain('Whether a held, loaded or kept face hangs over nothing on this bed, and needs support.')
+  })
+
+  it('does not promise the Assistant a part that never needs support', () => {
+    const description = /** @type {any} */ (createLightenTool()).description
+    expect(description).toMatch(/faces that must stay can still need support/)
+    expect(description).toMatch(/for a mesh support\.line says when/)
+  })
+})
+
 describe('lighten_part — in the worker, with progress, Stop and a stale body', () => {
   it('posts the optimisation to the analysis worker, asks it to decimate, and reports progress that never goes backwards, ending at 1', async () => {
     const { document, id } = block()
@@ -1030,7 +1087,8 @@ describe('lighten_part — a mesh’s stress is the finer cells’ (TODO/FIND-co
     expect(summary).toContain('peak von Mises 41.3 MPa, 31.5 mm from where it is held')
     expect(accuracy.statement).toMatch(/the stored mesh itself, cut afresh into 60,123 cells of 0\.25 mm/)
     expect([summary, accuracy.statement, ...assumptions].join(' ')).not.toMatch(/coarse cells/)
-    expect(lightenPanelCardOf(outcome.result, outcome.margin)).toMatchObject({ where: '31.5 mm from where it is held', note: '' })
+    // The block's end hangs a little on this bed (`TODO/FIND-core-197`); that is the only note.
+    expect(lightenPanelCardOf(outcome.result, outcome.margin)).toMatchObject({ where: '31.5 mm from where it is held', note: outcome.result.support.line })
   })
 
   it('says one peak: the summary and the panel round the same number', async () => {
@@ -1065,7 +1123,7 @@ describe('lighten_part — a mesh’s stress is the finer cells’ (TODO/FIND-co
       expect(stress.caution).toMatch(CAUTION)
       expect(summary).toContain(stress.caution)
       expect(accuracy.statement).toContain(stress.caution)
-      expect(/** @type {any} */ (lightenPanelCardOf(outcome.result, outcome.margin)).note).toBe(stress.caution)
+      expect(/** @type {any} */ (lightenPanelCardOf(outcome.result, outcome.margin)).note).toBe(`${outcome.result.support.line} ${stress.caution}`)
     })
   }
 

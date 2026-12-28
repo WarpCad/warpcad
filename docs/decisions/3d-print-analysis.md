@@ -1709,8 +1709,65 @@ The check runs only after the mesh run has failed. Run first, it would refuse 6 
 accepted are unchanged: 28 of 28 cases are bit-identical, and on 800 random parts 288 landed identically, 182 were
 refused as before and 330 got the new sentence.
 
-Two gaps were found and filed as findings, not fixed: a held, loaded or kept cell over air counts as printed, and a
-target larger than what can be printed can land a shape over the limit.
+Two gaps were found and filed as findings: a held, loaded or kept cell over air counted as printed (`core-197`, now
+said in the result, see below), and a target larger than what can be printed can land a shape over the limit (open,
+`core-198`).
+
+### Support under the faces that stay (`core-197`)
+
+2026-12-27 UTC, Node, the mesh stage. A held, loaded or kept cell is solid wherever it is and is left out of the
+overhang filter and of `overhang.violations`, so a bed where such a face hangs over nothing was accepted with nothing
+said.
+
+**Rule.** Such a cell needs support when nothing solid is below it within the overhang angle plus half a cell (a cell
+stands for a surface up to half a cell away) and it is not in a bridge: a straight run of 10 mm or less with solid at
+both ends. The 10 mm is a common rule of thumb for filament printers. No source was looked up.
+
+**Said, not refused.** Support is an ordinary thing to print with. 12 of the 26 accepted runs now say something, some
+over 28 mm², and refusing them would take away parts that worked. For 10 of the 12 the part as it is needs support on
+that bed anyway. The sentence is in the panel's note, the summary and `support.line`, not in `warning`, which means the
+part would break. It names a bed only when those faces stand on it or on each other, so nothing removed can leave one
+hanging. A bed where support might be avoided is not named: the shape found there can need more (`lip`, 105 mm² would
+have become 1,284).
+
+All 26 runs are still accepted. Area in mm²: counted before (the overhang count), then every such cell with nothing
+exempt, then what is counted now.
+
+| Case, bed | Before | Every such cell | Now (area) | Why |
+|---|---|---|---|---|
+| docs +x | 0 | 568 cells | 560 | as the part is |
+| docs -x | 0 | 56 cells | 56 | lightening |
+| offset +x | 0 | 677 cells | 2,312 (673 cells) | as the part is |
+| offset -x | 0 | 12 cells | none | |
+| sideload +x | 0 | 678 cells | 2,305 (671 cells) | as the part is |
+| sideload -x | 0 | 14 cells | none | |
+| corner +x | 0 | 789 cells | 2,164 (779 cells) | as the part is |
+| corner -x | 1 | 80 cells | 175 (63 cells) | lightening |
+| corner +y, +z | 0 | 26 cells | 72 (26 cells) | |
+| post +y, -y | 0 | 7 cells | 28 (7 cells) | |
+| post +z | 0 | 344 cells | 1,228 (307 cells) | |
+| post -z | 0 | 13 cells | none | |
+| gallows +x | 0 | 416 cells | 1,956 (396 cells) | as the part is |
+| gallows -x | 0 | 26 cells | none | |
+| the other runs | 0 | 0 | none | |
+
+The small counts on good beds are mostly short bridges.
+
+**Bodies chosen before any result**, to check the rule away from the ones it was written on: a tee, a block, a plate
+with a 2 mm lip, a round bar, a C of two arms and a Z. Of 31 accepted beds it speaks on 19, from 25 mm² (the bar on its
+side) to 1,284 mm² (the lip on +z). Over all 72 cases, every bed a sentence names is itself accepted with nothing to
+say.
+
+**Unchanged.** The 57 accepted results of the 72 are bit-identical (density, solid, passive, stored surface,
+compliance, old overhang report) and the 15 refusals read the same. The check costs 0.4 to 5 ms at 2,300 to 7,300
+cells.
+
+**Rejected.** Refusing the bed. A threshold in cells, which would be fitted to these runs. A whole extra cell of
+tolerance, which would hide a 14 mm ledge where a cell is 7 mm. Naming beds where printing without support is only
+possible.
+
+**Limits.** Pockets have the same gap and only say so under "Not checked" (`gallows` +x and `offset` +x land as pockets
+with nothing counted). The area is measured on the cells. Nothing was printed.
 
 ### Wait and memory
 
