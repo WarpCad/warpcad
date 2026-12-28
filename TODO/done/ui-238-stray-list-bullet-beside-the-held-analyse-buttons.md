@@ -6,8 +6,18 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-27 (found doing ui-229)
 depends: []
-status: open
+status: done
 ---
+
+Shipped as the first of the two proposed: the held row now reaches both sides of the panel, at every width, not only on a
+phone. It was reproduced at 320 x 568, 390 x 844, 820 x 1180 and 1440 x 900. The panel's side padding is one variable,
+`--layout-analysis-pad-x`, which the row's negative margin reads, so the folded states match too. The buttons keep their
+boxes. The spec checks the row's box on both sides and what is on top at the left only: in Playwright WebKit a hit within
+about 16 px of the right edge returns the panel itself, before and after. A screenshot of the foot is written to
+`test-results/`, as the file's other specs do; no stored baseline, since none of them has one and the faint corner
+antialiasing differs by engine.
+
+**Release note.** List bullets no longer show beside the buttons at the foot of the Analyse panel while you scroll.
 
 ## Problem
 

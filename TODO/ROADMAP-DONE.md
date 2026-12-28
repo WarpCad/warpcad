@@ -1339,6 +1339,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-195` | In a Loft of three or more slices, one slice with another number of corners no longer stops the other pairs joining corner to corner. Some saved Lofts change shape. No task filed. [`done/core-195`](done/core-195-one-loft-plan-for-every-slice.md) | M |
 | ✅ `ai-096` | An AI write that makes a Loft which could not follow a Twist says so: `twistNotes` on `create`, `copy` and `apply_records`, in the Slices card's words. [`done/ai-096`](done/ai-096-assistant-is-not-told-a-loft-twist-was-not-followed.md) | S |
 | ✅ `ai-097` | The Claude desktop extension (1.0.7) says a call that broke partway may have completed, so it is checked before it is repeated. It could say only that WarpCad was not reachable. [`done/ai-097`](done/ai-097-extension-retry-that-breaks-says-not-reachable.md) | S |
+| ✅ `ui-238` | No list bullet shows beside the buttons held at the Analyse panel's foot: the held row reaches both sides of the panel, at every width. [`done/ui-238`](done/ui-238-stray-list-bullet-beside-the-held-analyse-buttons.md) | S |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2223,5 +2224,6 @@ convention going forward.
 | `core-211` | 2026-12-28 17:20 | about 67m from preflight at 16:13 UTC to this row, the landing run still to come; some of it queued behind other lanes for the slot |
 | `ai-097` | 2026-12-28 17:41 | about 3m from the preflight at 17:38 UTC to this row, the landing run still going. Sonnet wrote, drove and landed it. |
 | `core-195` | 2026-12-28 18:00 | 1h00m from the start of the Opus half at 17:00 UTC to this row, the landing run still going; some of it waiting for the shared test slot. |
+| `ui-238` | 2026-12-28 18:45 | about 40m from the start at 18:07 UTC to this row, the landing run still going; much of it queued for the shared test slot behind other lanes. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

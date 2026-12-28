@@ -244,7 +244,9 @@ body :global(.sheet.analysis-panel) {
   scroll-padding-bottom: calc(var(--tap) + var(--space-3));
   border-radius: var(--radius-lg);
   background: var(--surface-1);
-  padding: var(--space-3) var(--space-4);
+  /* The side padding, which the held buttons' row covers too: change it here, not in `padding`. */
+  --layout-analysis-pad-x: var(--space-4);
+  padding: var(--space-3) var(--layout-analysis-pad-x);
   gap: var(--space-2);
 }
 
@@ -273,7 +275,7 @@ body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head, .ana
 @media (min-width: 641px) {
   body :global(.sheet.analysis-panel[data-folded='true'][data-kind]) {
     width: 200px;
-    padding: var(--space-3);
+    --layout-analysis-pad-x: var(--space-3);
   }
 
   body :global(.sheet.analysis-panel[data-folded='true'] > .analysis-panel__actions) {
@@ -361,8 +363,8 @@ body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head, .ana
   line-height: 1.4;
 }
 
-/* Held at the panel's foot while the rest scrolls (`TODO/ui-225`), at every width; the margin and padding cover
-   the sheet's own. */
+/* Held at the panel's foot while the rest scrolls (`TODO/ui-225`), at every width; the margins and padding cover
+   the sheet's own, at the foot and at both sides, or a list's bullets show beside it (`TODO/ui-238`). */
 .analysis-panel__actions {
   position: sticky;
   bottom: calc(-1 * var(--space-3));
@@ -370,8 +372,8 @@ body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head, .ana
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
-  margin-bottom: calc(-1 * var(--space-3));
-  padding-bottom: var(--space-3);
+  margin: 0 calc(-1 * var(--layout-analysis-pad-x)) calc(-1 * var(--space-3));
+  padding: 0 var(--layout-analysis-pad-x) var(--space-3);
   background: var(--surface-1);
 }
 
@@ -422,7 +424,7 @@ body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head, .ana
   body :global(.sheet.analysis-panel[data-folded='true']) {
     left: auto;
     width: min(230px, calc(100vw - var(--layout-beside-toolbar-left)));
-    padding: var(--space-3);
+    --layout-analysis-pad-x: var(--space-3);
   }
 
   body :global(.sheet.analysis-panel[data-folded='true'] > .analysis-panel__actions) {

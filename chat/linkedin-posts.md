@@ -10231,3 +10231,20 @@ never-received requests keep the sentence -> forwarder.spec.js (ai-097 table)
 reinstall from a newly built Mac app -> docs/mcp.md; warpcad-native scripts/build-web.mjs packs the extension
 not seen with Claude desktop -> the app was not run
 **To Add:** nothing
+
+## [2026-12-28T18:57:00Z] — No more list bullets beside the Analyse panel's buttons (ui-238)
+
+**Post:** In WarpCad's Analyse panel the buttons stay at the foot while the results scroll behind them. The row holding them stopped short of the panel's side padding, and the results have a bulleted list whose bullets hang into exactly that strip. They showed beside the buttons on phone, tablet and laptop sizes.
+
+The row now takes the side padding too, read from the same variable the panel uses, so the two stay equal when the panel folds. On a production build the bullets are gone in Chromium, Firefox and WebKit.
+
+Built with Claude Code.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+bullets showed at phone, tablet and laptop sizes -> probe screenshots before the change, this session
+the row and the panel read one variable, folded too -> AnalysisPanel.vue diff
+gone on a production build in three engines -> foot screenshots of the built app at 320x568 and 1440x900, light and dark, this session
+**To Add:** a before and after of the panel's foot

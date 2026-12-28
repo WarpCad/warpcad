@@ -7068,3 +7068,15 @@ not reachable for a received call -> old index.js driven over stdio against a fa
 Claude might make it again -> the task file's Problem section (a risk, not observed)
 1.0.7 says it may or may not have happened -> the same drive with the new code; mcp/desktop-extension/server/forwarder.spec.js
 **To Add:** nothing
+
+## [2026-12-28T18:57:00Z] — No more list bullets beside the Analyse panel's buttons (ui-238)
+
+**Post:** WarpCad's Analyse panel holds its buttons at the foot while the results scroll. A list bullet from behind could show beside them. The held row now reaches both sides of the panel. Built with Claude Code. #CAD #OpenSource
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+a list bullet showed beside the buttons -> probe screenshots before the change, Chromium, at 320x568, 390x844, 820x1180 and 1440x900, this session
+the held row now reaches both sides -> row box equals the panel's inner width, same probe after; e2e/analysis-panel.e2e.js (ui-238)
+**To Add:** a before and after of the panel's foot

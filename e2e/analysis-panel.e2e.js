@@ -2143,6 +2143,46 @@ test.describe('TODO/core-200 — a margin below 1 is said on the Strength check 
   })
 })
 
+test.describe('TODO/ui-238 — nothing scrolling behind shows beside the held buttons', () => {
+  test('after a Strength check, the held row covers the panel’s whole inner width', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await openBarStrength(page)
+    await page.getByTestId('analysis-panel-strength-load').fill('10')
+    await page.keyboard.press('Enter')
+    await expect(number(page, 'Load')).toHaveText('98.1 N')
+    const panel = page.getByTestId('analysis-panel')
+    for (const fold of ['analysis-panel-assumptions', 'analysis-panel-not-checked']) await page.getByTestId(fold).locator('summary').click()
+
+    // A list item scrolled behind the held row: its bullet hangs left of the list, in the panel's own padding.
+    const beside = await panel.evaluate((element) => {
+      const row = /** @type {Element} */ (element.querySelector('.analysis-panel__actions'))
+      element.scrollTop = 0
+      const top = row.getBoundingClientRect().top
+      const item = [...element.querySelectorAll('li')].find((line) => line.getBoundingClientRect().top > top)
+      if (item === undefined) return null
+      element.scrollTop += item.getBoundingClientRect().top - top - 8
+      const box = row.getBoundingClientRect()
+      const inner = element.getBoundingClientRect().left + element.clientLeft
+      const y = item.getBoundingClientRect().top + 4
+      return {
+        behind: y > box.top && y < box.bottom,
+        uncovered: { left: box.left - inner, right: inner + element.clientWidth - box.right },
+        // Left only: at the right WebKit's overlay scrollbar takes the hit, over the row and **Done** alike.
+        onTop: row.contains(document.elementFromPoint(inner + 2, y)),
+      }
+    })
+    expect(beside, 'no list item below the held row').not.toBeNull()
+    expect(beside?.behind, 'no list item is behind the held row').toBe(true)
+    expect(Math.abs(beside?.uncovered.left ?? NaN), 'uncovered at the row’s left, px').toBeLessThan(0.5)
+    expect(Math.abs(beside?.uncovered.right ?? NaN), 'uncovered at the row’s right, px').toBeLessThan(0.5)
+    expect(beside?.onTop, 'the row is not what is on top in the panel’s left padding').toBe(true)
+    await noHorizontalScroll(page)
+    expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+    await panel.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-held-foot.png`) })
+  })
+})
+
 test.describe('TODO/ui-232 — a new answer comes into view in the Analyse panel', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
