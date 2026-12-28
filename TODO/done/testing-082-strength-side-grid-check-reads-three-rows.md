@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-27 (seen landing ui-231)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped 2026-12-28.** The grid never wrapped. Focusing **Load** as the form appeared scrolled the phone's
+panel 18 px, and `useAnswerInView` put it back two animation frames later; the spec's six `boundingBox()` reads could
+straddle that. `ui-234` had already removed the jump (all three sightings predate it), so no app code changed. The spec
+now reads all six buttons in one `evaluateAll`. Measured on `chromium-phone` with 24 workers: with the old `focus()`
+put back, the old check failed 13 of 200 and the new one passed 200 of 200; on today's code both passed 200 of 200.
 
 ## Problem
 

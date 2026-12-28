@@ -1176,3 +1176,24 @@ corner is dropped. Position noise was not the cause, and a looser match would ha
 
 **Steps taken to resolve:** compared each inset ring's corners with the mitred corners worked out by hand, contour by
 contour. Every real corner agreed to 3e-14 mm; only the leftovers missed.
+
+---
+
+### 2026-12-28 — A 3 × 2 grid read box by box "had three rows": the panel scrolled between the reads
+
+**What happened:** `ui-208`'s spec sometimes read three or four distinct button tops on `chromium-phone` where the
+strength chooser's grid has two (`testing-082`). It passed alone every time.
+
+**Why it happened:** the grid never wrapped. Focusing **Load** as the form appeared scrolled the panel 18 px, and
+`useAnswerInView` put it back two animation frames later. Six `boundingBox()` calls in a row could straddle that jump.
+`ui-234` (`focus({ preventScroll: true })`) removed the jump after the last sighting.
+
+**Fix / Prevention:** when a check compares the positions of several elements, read them all in one `evaluate`
+(`locator.evaluateAll`), never one `boundingBox()` each. To find what moved, record the rectangle and `scrollTop`
+every `requestAnimationFrame` from before the click, and print only the frames that changed.
+
+**Steps taken to resolve:**
+
+1. 300 repeats with 28 workers and 100 at 8× CPU throttle showed no movement on the current code.
+2. Matched the three sightings' dates against the log: all were before `ui-234` landed.
+3. Put the old `focus()` call back for one run: 38 of 100 probe reads saw the jump, and the spec failed 13 of 200.

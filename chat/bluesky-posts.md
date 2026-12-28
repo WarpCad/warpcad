@@ -6959,3 +6959,18 @@ held because of early cancel in 1.65 -> TODO/done/testing-059 file, Problem and 
 26 picture failures, nothing else -> full matrix log this session
 only about 1 px old vs new; dropdown and tick box were earlier app changes -> same tests run under 1.64.1 this session
 **To Add:** nothing
+
+## [2026-12-28T15:29:18Z] — The grid that had three rows (testing-082)
+
+**Post:** A WarpCad test sometimes saw three rows in a 3 x 2 button grid. The grid never wrapped. The panel scrolled between two of the test's six reads. An earlier fix had already stopped the scroll; the test now reads all six buttons at once. #Playwright #OpenSource
+
+Built with Claude Code.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Playwright #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+three or four button tops on chromium-phone -> TODO/done/testing-082 file, Problem section
+18 px scroll, put back two frames later -> per-frame probe in Chromium with the old focus() call, this session
+13 of 200 old check, 200 of 200 new check -> runs this session, 24 workers, old focus() put back
+removed by ui-234 before this task -> git log 75b699d7, and 200 of 200 on current code
+**To Add:** nothing

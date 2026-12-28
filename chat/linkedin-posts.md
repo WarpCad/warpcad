@@ -10081,3 +10081,22 @@ held because of early cancel in 1.65 -> TODO/done/testing-059 file, Problem and 
 26 picture failures, nothing else -> full matrix log this session
 only about 1 px old vs new; dropdown and tick box were earlier app changes -> same tests run under 1.64.1 this session
 **To Add:** nothing
+
+## [2026-12-28T15:29:18Z] — A 3 x 2 grid with three rows (testing-082)
+
+**Post:** One of WarpCad's browser tests kept a small puzzle going. It checks that six side buttons form a 3 x 2 grid, and now and then it counted three or four rows. It always passed when run again on its own.
+
+The layout was fine. The panel used to scroll 18 px to the field it focused and jump back two frames later. The test asked for one button's position at a time, so on a busy machine some answers came from before the jump and some from after. An earlier fix had already removed the scroll. Putting it back for one run made the old test fail 13 times in 200, and the new one, which reads all six in a single call, passed all 200.
+
+If a test compares where several things are, take one reading of all of them.
+
+Built with Claude Code.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Playwright #OpenSource #CAD
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+three or four button tops on chromium-phone -> TODO/done/testing-082 file, Problem section
+18 px scroll, put back two frames later -> per-frame probe in Chromium with the old focus() call, this session
+13 of 200 old check, 200 of 200 new check -> runs this session, 24 workers, old focus() put back
+removed by ui-234 before this task -> git log 75b699d7, and 200 of 200 on current code
+**To Add:** nothing

@@ -462,14 +462,17 @@ test.describe('TODO/ui-208 — Analyse → Strength check, without the Assistant
     await expect(page.getByTestId('analysis-panel-strength-check')).toBeDisabled()
     await expect(number(page, 'Peak stress')).toHaveCount(0)
 
-    // The side chooser is six tap-sized buttons in a 3 × 2 grid.
-    const sides = ['minus-x', 'plus-x', 'minus-y', 'plus-y', 'minus-z', 'plus-z']
-    const boxes = []
-    for (const side of sides) {
-      const box = /** @type {any} */ (await page.getByTestId(`analysis-panel-strength-side-${side}`).boundingBox())
+    // The side chooser is six tap-sized buttons in a 3 × 2 grid. All six are read in one go: read one
+    // at a time, a panel that scrolled between two reads looked like a third row (`TODO/testing-082`).
+    const boxes = await page.locator('[data-testid^="analysis-panel-strength-side-"]').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect()
+        return { x, y, width, height }
+      }))
+    expect(boxes).toHaveLength(6)
+    for (const box of boxes) {
       expect(box.height).toBeGreaterThanOrEqual(43.5)
       expect(box.width).toBeGreaterThanOrEqual(43.5)
-      boxes.push(box)
     }
     expect(new Set(boxes.map((box) => Math.round(box.x))).size).toBe(3)
     expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(2)
