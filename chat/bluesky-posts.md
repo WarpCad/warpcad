@@ -6828,3 +6828,17 @@ identical results -> old/new comparison: 400 random grids, 150 random layouts, 9
 saved worms change size -> same section
 nothing printed -> TODO/OWNER.md Q327
 **To Add:** screenshot of a right and a left worm
+
+## [2026-12-28T00:43:46Z] — Open loads a project with a step it can't build, not released (core-204)
+
+**Post:** WarpCad opens a project even when one step can't be built. A new Fillet/Chamfer check refuses some walls, and one such step used to block the whole file. That step and what depends on it are left out with a banner, and saving writes back the same bytes. Not released yet. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+Fillet/Chamfer check refuses some walls -> TODO/done/core-204-open-keeps-the-good-steps.md, Problem section (core-187)
+one step blocks Open and restore, restore starts empty -> same file, Problem section, driven 2026-12-27
+step and dependents left out, banner -> same file, What shipped
+saving writes back the same bytes -> same file, What shipped (derived flag, file byte for byte)
+not released yet -> git tag --contains 018c2e4c (core-187) lists no tag; latest tag v1.36.0 (2026-12-23)
+**To Add:** screenshot of the banner with the project open

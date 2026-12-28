@@ -29,6 +29,7 @@ import MergeToast from '../components/display/MergeToast.vue'
 import NativeRestoreToast from '../components/display/NativeRestoreToast.vue'
 import RepeatToast from '../components/display/RepeatToast.vue'
 import SaveStatus from '../components/display/SaveStatus.vue'
+import UnbuiltBanner from '../components/display/UnbuiltBanner.vue'
 import FileMenu from '../components/storage/FileMenu.vue'
 import { bootStorage } from '../composables/useStorageBoot.js'
 import { useDeleteShortcut } from '../composables/useDeleteShortcut.js'
@@ -397,6 +398,8 @@ function onInspectorClaim() {
     <!-- Once, when the iOS app restored from its own backup copy (TODO/io-015): the same in-flow slot. -->
     <NativeRestoreToast />
     <MergeBanner />
+    <!-- The open project has steps this build can't build (TODO/core-204): the same in-flow slot. -->
+    <UnbuiltBanner />
     <TimelineStrips />
     <main
       ref="appBody"

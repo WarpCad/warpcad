@@ -90,6 +90,7 @@ const store = useSharedExportStore()
 
       <div class="shared-export__foot">
         <p v-if="store.summary" class="shared-export__line" data-testid="shared-export-summary">{{ store.summary }}</p>
+        <p v-if="store.unbuiltNote" class="shared-export__line shared-export__line--warn" data-testid="shared-export-unbuilt">{{ store.unbuiltNote }}</p>
         <p v-if="store.blockedText" class="shared-export__line" role="status" data-testid="shared-export-blocked">{{ store.blockedText }}</p>
         <BaseBanner v-if="store.error" class="shared-export__error" role="alert" data-testid="shared-export-error" layout="box" tone="danger">{{ store.error }}</BaseBanner>
         <p v-if="store.pending" class="shared-export__line" role="status" data-testid="shared-export-pending">Writing {{ store.pendingFile }}…</p>
@@ -227,6 +228,13 @@ const store = useSharedExportStore()
   line-height: 1.4;
   color: var(--text-2);
   overflow-wrap: anywhere;
+}
+
+.shared-export__line--warn {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface-1));
+  color: var(--text-1);
 }
 
 .shared-export__error.base-banner {

@@ -3,6 +3,10 @@ import { test, expect } from '@playwright/test'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { unbuildableProjectText } from '../src/core/__fixtures__/unbuildable.js'
+import { parseNdjson } from '../src/core/ndjson.js'
+import { encodeShareLink } from '../src/core/shareLink.js'
+
 /**
  * The File ▾ menu (`TODO/ui-033`), driven against `/` — the control surface for the local
  * (`io-001`) and hosted (`io-002`) persistence mechanisms: Save / Save As… / Download copy,
@@ -847,6 +851,168 @@ async function addCube(page, id) {
     })
   }, id)
 }
+
+// ---------------------------------------------------------------------------------------
+// A project with a step this build can no longer build (`TODO/core-204`).
+// ---------------------------------------------------------------------------------------
+
+test.describe('a project with a step this build can no longer build (TODO/core-204)', () => {
+  /** A Loft with leaning walls, a 3 mm Chamfer on it (built by an earlier version), a Move and a Cube. */
+  const TEXT = unbuildableProjectText()
+  const STEP = 'step 2 (Chamfer Top (+Z) 3 mm on Loft 1)'
+  const BANNER = `1 step can't be built, so the model is shown without it: ${STEP}. Nothing was removed from your project.`
+  const EXPORT_NOTE = `1 step can't be built, so the exported file won't include it: ${STEP}.`
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(FORCE_FALLBACK)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  })
+
+  /** File ▾ → Open…, over the current project. @param {import('@playwright/test').Page} page */
+  async function openText(page, name, text) {
+    await openFileMenu(page)
+    // An empty project goes straight to the chooser; one with content asks first.
+    const replacing = (await page.getByTestId('viewport').getAttribute('data-body-count')) !== '0'
+    const chooserEvent = page.waitForEvent('filechooser')
+    await page.getByTestId('file-open').click()
+    if (replacing) await page.getByTestId('file-open-confirm-replace').click()
+    const chooser = await chooserEvent
+    await chooser.setFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(text) })
+  }
+
+  /** @param {import('@playwright/test').Page} page */
+  async function downloadedText(page) {
+    await openFileMenu(page)
+    const downloading = page.waitForEvent('download')
+    await page.getByTestId('file-save').click()
+    return readFileSync(await (await downloading).path(), 'utf8')
+  }
+
+  /** The stored autosave's file text. @param {import('@playwright/test').Page} page */
+  const autosaveText = (page) =>
+    page.evaluate(
+      () =>
+        new Promise((resolve, reject) => {
+          const request = indexedDB.open('warpcad')
+          request.onerror = () => reject(request.error)
+          request.onsuccess = () => {
+            const get = request.result.transaction('projects', 'readonly').objectStore('projects').get('autosave')
+            get.onsuccess = () => {
+              request.result.close()
+              resolve(get.result?.text ?? null)
+            }
+            get.onerror = () => reject(get.error)
+          }
+        }),
+    )
+
+  /** Select History row `step`, opening the panel if needed. @param {import('@playwright/test').Page} page */
+  async function selectStep(page, step) {
+    if (!(await page.getByTestId('timeline-panel').isVisible())) await page.getByTestId('timeline-toggle').click()
+    await page.getByTestId(`timeline-row-${step}`).click()
+    await expect(page.getByTestId('timeline-actions')).toBeVisible()
+  }
+
+  test('Open shows the rest of the project, names the step, and keeps every byte through a reload', async ({ page }, info) => {
+    await seedCubes(page, 1)
+    await openText(page, 'old.warpcad', TEXT)
+
+    await expect(page.getByTestId('save-status')).toContainText('Opened old.warpcad · 4 steps')
+    await expect(page.getByTestId('unbuilt-banner-text')).toHaveText(BANNER)
+    await expectBodyCount(page, 2)
+
+    // The banner is in the flow, inside the screen, above the viewport, with tap-size buttons.
+    const banner = await page.getByTestId('unbuilt-banner').boundingBox()
+    const view = await page.getByTestId('viewport').boundingBox()
+    const width = page.viewportSize().width
+    expect(banner.x).toBeGreaterThanOrEqual(0)
+    expect(banner.x + banner.width).toBeLessThanOrEqual(width + 0.5)
+    expect(banner.y + banner.height).toBeLessThanOrEqual(view.y + 0.5)
+    expect(view.height).toBeGreaterThan(page.viewportSize().height / 2)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    const touch = !info.project.name.endsWith('laptop')
+    for (const id of ['unbuilt-banner-show', 'unbuilt-banner-dismiss']) {
+      const box = await page.getByTestId(id).boundingBox()
+      expect(box.x + box.width, id).toBeLessThanOrEqual(width + 0.5)
+      if (touch) expect(Math.min(box.width, box.height), id).toBeGreaterThanOrEqual(43.5)
+    }
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `unbuilt-banner-${info.project.name}.png`) })
+
+    // Show opens History at the row, which says why, without the kernel's `modify.…:` prefix.
+    await page.getByTestId('unbuilt-banner-show').click()
+    const reason = page.getByTestId('timeline-broken-reason')
+    await expect(reason).toContainText("can't be built: Chamfer needs walls square to the face for 3 mm back from it")
+    await expect(reason).not.toContainText('modify.')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `unbuilt-history-${info.project.name}.png`) })
+
+    // Autosave, the download and a reload all hold exactly the file that was opened.
+    await expect.poll(() => autosaveText(page)).toBe(TEXT)
+    await page.reload()
+    await expect(page.getByTestId('unbuilt-banner-text')).toHaveText(BANNER)
+    await expectBodyCount(page, 2)
+    expect(await downloadedText(page)).toBe(TEXT)
+
+    await page.getByTestId('unbuilt-banner-dismiss').click()
+    await expect(page.getByTestId('unbuilt-banner')).toHaveCount(0)
+  })
+
+  test('the step can be repaired from History, the banner goes, and Undo brings it back', async ({ page }) => {
+    await openText(page, 'old.warpcad', TEXT)
+    await expect(page.getByTestId('unbuilt-banner-text')).toHaveText(BANNER)
+
+    // The later step on the same body stands in the way, and the app says which.
+    await selectStep(page, 2)
+    await page.getByTestId('timeline-suppress').click()
+    await expect(page.getByText('Step 3 (Move Loft 1) needs Loft 1')).toBeVisible()
+    await expect(page.getByTestId('unbuilt-banner-text')).toHaveText(BANNER)
+
+    await selectStep(page, 3)
+    await page.getByTestId('timeline-suppress').click()
+    await expect(page.getByTestId('timeline-suppress')).toHaveText('Unsuppress')
+    await selectStep(page, 2)
+    await page.getByTestId('timeline-suppress').click()
+    await expect(page.getByTestId('unbuilt-banner')).toHaveCount(0)
+
+    await page.getByTestId('undo-button').click()
+    await expect(page.getByTestId('unbuilt-banner-text')).toHaveText(BANNER)
+    await expect.poll(() => autosaveText(page)).not.toContain('leftBroken')
+  })
+
+  test('deleting the body ends the banner', async ({ page }, info) => {
+    await openText(page, 'old.warpcad', TEXT)
+    await expect(page.getByTestId('unbuilt-banner')).toBeVisible()
+    if (!info.project.name.endsWith('laptop')) {
+      const tab = page.getByTestId('inspector-tab')
+      if (await tab.isVisible()) await tab.click()
+    }
+    await page.getByTestId('objects-row-loft-1').click()
+    await page.getByTestId('inspector-delete').click()
+    await expect(page.getByTestId('unbuilt-banner')).toHaveCount(0)
+    await expectBodyCount(page, 1)
+  })
+
+  test('the export popover says the file will be missing the step', async ({ page }) => {
+    await openText(page, 'old.warpcad', TEXT)
+    await expect(page.getByTestId('unbuilt-banner')).toBeVisible()
+    await openFileMenu(page)
+    await page.getByTestId('file-export').click()
+    await expect(page.getByTestId('export-unbuilt-note')).toHaveText(EXPORT_NOTE)
+  })
+
+  test('a shared link to it shows the rest of the model and says so, and so does its Export sheet', async ({ page }, info) => {
+    const url = await encodeShareLink(parseNdjson(TEXT).records, { name: 'Leaning post' })
+    await page.goto(url.slice(url.indexOf('/#')))
+    await page.reload()
+    await expect(page.getByTestId('shared-unbuilt')).toHaveText(
+      `1 step can't be built, so the model is shown without it: ${STEP}.`,
+    )
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `unbuilt-shared-${info.project.name}.png`) })
+    await page.getByTestId('shared-export-open').click()
+    await expect(page.getByTestId('shared-export-unbuilt')).toHaveText(EXPORT_NOTE)
+  })
+})
+
 
 test.describe('Save / Save As… (the native File System Access path, against a fake picker)', () => {
   test.beforeEach(async ({ page }) => {

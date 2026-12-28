@@ -27,6 +27,7 @@ import { onBeforeUnmount, watch } from 'vue'
 import { GIST_STL_QUALITIES, gistStlEstimateLine, gistStlOptionLabel } from '../../core/gistExtras.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { useGistStlChoiceStore } from '../../stores/gistStlChoice.js'
+import { useUnbuiltStore } from '../../stores/unbuilt.js'
 import SelectInput from '../controls/SelectInput.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
 
@@ -43,6 +44,8 @@ const props = defineProps({
 
 const choice = useGistStlChoiceStore()
 const documentStore = useDocumentStore()
+/** `TODO/core-204`: the steps an STL will be missing because this build can't build them. */
+const unbuilt = useUnbuiltStore()
 
 /** How long the project must stay still before its sizes are measured. */
 const MEASURE_AFTER_MS = 250
@@ -138,6 +141,7 @@ function chooseLevel(event) {
       <p class="gist-stl__note" aria-live="polite" :data-testid="`${props.testidPrefix}-estimate`">
         {{ gistStlEstimateLine(choice.stlQuality, choice.sizes, choice.hiddenNames) }}
       </p>
+      <p v-if="unbuilt.exportText" class="gist-stl__note gist-stl__note--warn" :data-testid="`${props.testidPrefix}-unbuilt`">{{ unbuilt.exportText }}</p>
       <p v-if="props.refusal" class="gist-stl__refusal" role="alert" :data-testid="`${props.testidPrefix}-refusal`">{{ props.refusal }}</p>
     </template>
   </div>
@@ -203,6 +207,13 @@ function chooseLevel(event) {
   line-height: 1.4;
   color: var(--text-2);
   overflow-wrap: anywhere;
+}
+
+.gist-stl__note--warn {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface-1));
+  color: var(--text-1);
 }
 
 .gist-stl__refusal {

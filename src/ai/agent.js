@@ -301,7 +301,10 @@ function forkOf(live, registry, replica) {
   // from row order, and the fork's new rows would then be keyed against neighbours the live
   // document keys differently, and its revisions would lose to the live rows' newer `born`.
   // Merging the live state into an empty replica copies every row with its own metadata.
-  fork.mergeFrom(live.mergeState(), { origin: 'merge' })
+  // `TODO/core-204`: the steps this build can't build stay unbuilt in the fork, unflagged.
+  const active = live.rollbackAt() ?? live.entries.length
+  const mayFail = live.brokenSteps().filter((step) => step.step <= active).map((step) => step.id)
+  fork.mergeFrom(live.mergeState(), { origin: 'merge' }, { mayFail })
   fork.observeMergeClock(live.mergeClock())
   return fork
 }

@@ -57,13 +57,14 @@ const ONE_CUBE =
   '{"id":"mine","op":"primitive.cuboid","name":"Mine","params":{"size":[20,20,20],"center":[0,0,10]}}\n'
 
 /**
- * Parses fine, folds to step 3 and is refused there by name: a rim fillet over a chamfered
- * rim is not prismatic, so the kernel refuses it rather than return wrong geometry.
+ * Parses fine, folds to step 3 and is refused there by name: an op this build does not have is damage
+ * (or a newer file), so the file is refused whole. (It was a rim fillet over a chamfered rim until
+ * `TODO/core-204`: a step that merely can't be built no longer refuses a file.)
  */
 const REFUSED = [
   { id: 'c', op: 'primitive.cuboid', name: 'Cube', params: { size: [20, 20, 20], center: [0, 0, 10] } },
   { id: 'c-ch', op: 'modify.chamferRim', target: 'c', supersedes: 'c', params: { radius: 5 } },
-  { id: 'c-fi', op: 'modify.filletRim', target: 'c-ch', supersedes: 'c-ch', params: { face: 'bottom', radius: 2 } },
+  { id: 'c-fi', op: 'future.warp', target: 'c-ch', supersedes: 'c-ch', params: {} },
 ]
   .map((line) => JSON.stringify(line))
   .join('\n')

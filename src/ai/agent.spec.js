@@ -5,7 +5,8 @@ import { piAndCube, snapCubeTo } from '../core/__fixtures__/piScenes.js'
 import { createDocument } from '../core/document.js'
 import { boundsOf } from '../core/kernel/group.js'
 import { recordsForDrop } from '../core/library.js'
-import { serializeProject } from '../core/project.js'
+import { unbuildableProjectText } from '../core/__fixtures__/unbuildable.js'
+import { parseProject, serializeProject } from '../core/project.js'
 import { translateRecord } from '../core/transform.js'
 import { bindParam, defineVariable, setVariable, variablesOf } from '../core/variables.js'
 import { createAgentContext, runTurn, undoAiTurn } from './agent.js'
@@ -1269,5 +1270,23 @@ describe('runTurn — a long read (TODO/ai-080, analyse_stress)', () => {
     expect(result.isError).toBe(true)
     expect(result.result.stale).toBe(true)
     expect(result.result.field).toBeUndefined()
+  })
+})
+
+describe('a project with a step this build cannot build (TODO/core-204)', () => {
+  it('a turn works on it, is told about the step, and leaves the step and its file line alone', async () => {
+    const text = unbuildableProjectText()
+    const parsed = parseProject(text)
+    const document = createDocument()
+    document.loadEntries(parsed.entries, parsed.rollbackAt, parsed.resolution, parsed)
+    const client = scriptedProvider([{ calls: [call('describe_scene')] }, { calls: [call('create', CUBE)] }, { text: 'Done.' }])
+    const { ctx } = setup({ document, client })
+    const outcome = await runTurn({ userMessage: 'add a cube', ctx })
+    expect(outcome.status).toBe('done')
+    expect(outcome.conflicts ?? []).toEqual([])
+    expect(outcome.revisedIds ?? []).toEqual([])
+    expect(JSON.stringify(toolResultsOf(client.requests[1]))).toContain('unbuiltSteps')
+    expect(document.unbuiltSteps().map((step) => step.id)).toEqual(['loft-1-chamfer'])
+    expect(serializeProject(document)).not.toContain('leftBroken')
   })
 })

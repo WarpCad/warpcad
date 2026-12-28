@@ -833,6 +833,8 @@ double-click it to install the same extension.
   [live mode](#live-mode-an-mcp-agent-edits-the-project-you-have-open), where it counts each burst
   of calls less than a minute apart, and you raise it from **Limit:** in the Assistant panel.
 - **A refused change leaves the file untouched**, byte for byte.
+- **A step this version can't build doesn't stop the server.** It serves the rest of the model, lists the step
+  under `unbuiltSteps` in `describe_scene`, and writes it back unchanged.
 - **Writes are all-or-nothing.** The server writes a new copy beside the file and then swaps it in,
   so the file is never left half-written. A lock file (`bracket.warpcad.lock`, there only while a
   write is happening) stops two servers on the same file from overwriting each other, even when

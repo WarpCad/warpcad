@@ -83,6 +83,8 @@ import { listedEdgesOf } from './edgeList.js'
  *   absent here, and a new write lands at the marker.
  * @property {Array<{ id: string, name: string, state: string }>} inactiveBodies Bodies a
  *   condition is currently leaving out (`TODO/ui-052`).
+ * @property {Array<{ id: string, step: number, label: string, reason: string }>} [unbuiltSteps]
+ *   `TODO/core-204`: steps this build can't build, so `bodies` is missing them. Absent when none.
  */
 
 /**
@@ -186,10 +188,13 @@ export function bodySummary(body) {
 export function sceneSummary(document) {
   const bodies = document.bodies().map(bodySummary)
   const at = document.rollbackAt()
+  const unbuilt = document.unbuiltSteps()
   return {
     count: bodies.length,
     bodies,
     rolledBack: at === null ? null : { activeSteps: at, totalSteps: document.entries.length },
+    // `TODO/core-204`: only when there are any. The bodies above are missing these steps.
+    ...(unbuilt.length === 0 ? {} : { unbuiltSteps: unbuilt.map(({ id, step, label, reason }) => ({ id, step, label, reason })) }),
     inactiveBodies: document.inactiveBodies().map((body) => ({ id: body.id, name: body.name, state: body.state })),
   }
 }

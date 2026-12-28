@@ -9897,3 +9897,23 @@ Built with Claude Code.
 saved worms change size -> same section
 nothing printed -> TODO/OWNER.md Q327
 **To Add:** screenshot of a right and a left worm
+
+## [2026-12-28T00:43:46Z] — Open loads a project with a step it can't build, not released (core-204)
+
+**Post:** A kernel check added on 27 December made WarpCad refuse to build some Fillet and Chamfer walls that used to build. The side effect was worse than the check. One step that could not be built made Open and session restore refuse the whole project, so after a reload the app started empty.
+
+Now the project opens without that step and the steps that depend on it. A banner names what is left out, History gives the reason, and the export panels and the Shared view say what is missing. The flag is worked out on each load and never written, so saving gives back the file as it was opened. Damaged files, such as an unknown operation or a missing reference, are still refused whole.
+
+Not released yet. Suppress on such a step is refused while a later step changes the same body, and a session already stuck in autosave-unreadable cannot be recovered in the app. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+Fillet/Chamfer check refuses some walls that used to build, added 27 December -> TODO/done/core-204-open-keeps-the-good-steps.md, Problem section; git log 018c2e4c (core-187, 2026-12-27)
+Open refused and reload starts empty -> same file, Problem section, driven 2026-12-27
+step and dependents left out, banner, History, export panels, Shared view -> same file, What shipped
+file saved as opened, flag derived never written -> same file, What shipped
+damaged files still refused whole -> same file, What shipped
+not released yet -> git tag --contains 018c2e4c lists no tag; latest tag v1.36.0 (2026-12-23)
+limits (Suppress, autosave-unreadable) -> same file, What shipped
+**To Add:** screenshot of the banner and History row

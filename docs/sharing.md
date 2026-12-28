@@ -184,6 +184,10 @@ Sizes in the files are in **millimetres**. In **One file per part** and **All in
 part faces the same way it does in the model, so you may need to turn it in your slicer. The
 sender's **About** text may say which way up to print it.
 
+If the project holds a step this version of WarpCad can't build, the shared screen still shows the rest of the
+model and says which step is missing, for example **1 step can't be built, so the model is shown without it:
+step 2 (Chamfer Top (+Z) 3 mm on Loft 1).** The Export STL sheet says the same about the file.
+
 If WarpCad can't write a part, it says which one and downloads nothing. If it says the model
 couldn't be re-evaluated at that resolution, choose **Same as design**.
 
@@ -464,6 +468,9 @@ Under it, **Parts** lists every shape with a tick box. A shape you can see start
 hid with its eye starts unticked and says *hidden in the view*, and a shape with nothing to export
 (one a subtract emptied, say) says *nothing to export*. The line under the list says how many files,
 at which level, and the total, and names any hidden shape that is not included.
+
+If the project holds a step this version of WarpCad can't build, the STL files are made without it, and a line
+under the sizes says so: **1 step can't be built, so the exported file won't include it:** and the step's name.
 
 **Example.**
 

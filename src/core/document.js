@@ -309,7 +309,20 @@
  *   without the user choosing them. A condition that cannot be evaluated is broken, and
  *   tolerated: it is a flag, never a guess.
  *
- * Both are revised in place through {@link WarpDocument.reviseRecords}, the multi-row
+ * ## A step this build can no longer build (`TODO/core-204`)
+ *
+ * A kernel check can get stricter, so a file saved yesterday may hold a step today's build
+ * refuses. {@link WarpDocument.loadEntries} opens it anyway: the row is **excused**, which folds it
+ * exactly as a row left broken does, with these differences:
+ *
+ * - Only a refusal of the step itself is excused, or a row using a body such a step left out
+ *   ({@link ReplayRejection}'s `unbuildable`). Damage still refuses the load whole.
+ * - It is **derived, never written**: no flag on the entry, none in the file or the merge state. The
+ *   file saved is the file opened, every load decides afresh, and two copies never differ by it.
+ * - It ends when the row builds. From then on, breaking it is refused like any other row. Undo and
+ *   Redo may go back to it, since that state was on screen once.
+ *
+ * Both exceptions above are revised in place through {@link WarpDocument.reviseRecords}, the multi-row
  * sibling of {@link WarpDocument.replaceRecord} that `ui-052`'s dialog commits as one
  * Undo step.
  *
@@ -441,8 +454,8 @@
  * @module core/document
  */
 
-import { registry as defaultRegistry } from './kernel/registry.js'
-import { isResolution, isSegments, policyFor, resolutionLabel } from './kernel/tessellation.js'
+import { lookupEntry, registry as defaultRegistry } from './kernel/registry.js'
+import { isResolution, policyFor, resolutionLabel } from './kernel/tessellation.js'
 import { conditionContextOf, conditionShapeError, describeCondition, evaluateCondition } from './condition.js'
 import { INSTRUCTIONS_MAX_LENGTH, INTENT_MAX_LENGTH, cleanText } from './intent.js'
 import { normalizeBuildVolume, sameBuildVolume } from './buildVolume.js'
@@ -503,8 +516,6 @@ import { FORMULA_LIMITS } from './formula.js'
 import { builtRecordOf, derivedRotationAfter } from './boundRotation.js'
 import { formulaReaderOf, quantityOf } from './formulaRead.js'
 import { ASSET_OP, validateImageAsset } from '../sketch/imageAsset.js'
-import { helicalOverBudget } from '../sketch/profile.js'
-import { MAX_LABEL_CHARS } from './kernel/text.js'
 import { MESH_ASSET_OP, validateMeshAsset } from '../io/meshAsset.js'
 import { counterOfId, createClock, createProjectId, createReplicaId } from './replica.js'
 import { compareKeys, insertTag, keysBetween } from './merge/positionKey.js'
@@ -737,13 +748,61 @@ import { UserFacingError } from './userError.js'
  * on the error so `ui-032` never parses {@link Error.message}.
  */
 export class ReplayRejection extends Error {
-  /** @param {BrokenStep} step */
-  constructor(step) {
+  /**
+   * @param {BrokenStep} step
+   * @param {{ unbuildable?: boolean }} [options]
+   */
+  constructor(step, { unbuildable = false } = {}) {
     super(`Step ${step.step} (${step.label}) ${step.reason}`)
     this.name = 'ReplayRejection'
     /** @type {BrokenStep} */
     this.step = step
+    /**
+     * `TODO/core-204`: the record is sound and its op said it can't build it, or it uses a body
+     * such a step left out. False for damage: an unknown op, a missing record, a bad lineage, a
+     * kernel crash.
+     * @type {boolean}
+     */
+    this.unbuildable = unbuildable
   }
+}
+
+/** `TODO/core-204`: an op's own "this step can't be built", told apart from damage in the log. */
+class StepRefusal extends Error {}
+
+/**
+ * How a row is named among the rows that may fail (`TODO/core-204`): its id, or the record itself
+ * for a hand-written line without one, since a position moves with every insert.
+ *
+ * @param {OpRecord} record
+ * @returns {string | OpRecord}
+ */
+const excuseKeyOf = (record) => record.id ?? record
+
+/**
+ * Whether a record the kernel refused is a well-formed step that was tried and can't be built
+ * (`TODO/core-204`), and not a damaged one the kernel was merely the first to notice: an op this
+ * build does not have, an id already used, operands missing, malformed or not in the scene, or a
+ * step that makes something from nothing and says no sizes.
+ *
+ * @param {OpRecord} record
+ * @param {import('./kernel/registry.js').RegistryEntry | undefined} entry The record's op.
+ * @param {ReadonlyMap<string, unknown>} byId What the steps before it built.
+ * @returns {boolean}
+ */
+function isSoundStep(record, entry, byId) {
+  if (entry === undefined || (record.id !== undefined && byId.has(record.id))) return false
+  if (record.operands !== undefined && !Array.isArray(record.operands)) return false
+  const refs = [...(record.target === undefined || record.target === null ? [] : [record.target]), ...(record.operands ?? [])]
+  const { operandCount } = entry
+  if (operandCount === '2+' ? refs.length < 2 : refs.length !== operandCount) return false
+  if (operandCount === 0 && (record.params === null || typeof record.params !== 'object')) return false
+  const addressable = entry.rawOperands === true || entry.subPartOperands === true
+  return refs.every((/** @type {any} */ ref) => {
+    if (typeof ref === 'string') return byId.has(ref)
+    if (typeof ref?.id !== 'string' || !byId.has(ref.id)) return false
+    return ref.pieces === undefined || (addressable && typeof ref.pieces === 'string')
+  })
 }
 
 /**
@@ -869,6 +928,9 @@ export class ReplayRejection extends Error {
 /**
  * @typedef {object} LoadOptions
  * @property {boolean} [tolerateAll]
+ * @property {ReadonlySet<string | OpRecord>} [mayFail] `TODO/core-204`: the only rows (by id) whose
+ *   refusal is excused, for a re-fold of a document already open (an export at another resolution).
+ *   Omitted: any row's.
  * @property {string} [standingInstructions]
  * @property {import('./buildVolume.js').BuildVolume} [buildVolume]
  * @property {readonly import('./userPart.js').UserPartDefinition[]} [userParts] `TODO/core-037`.
@@ -1013,6 +1075,8 @@ export class ReplayRejection extends Error {
  *   in a record's value, `[]` for a solid or a record not in the scene.
  * @property {() => TimelineRow[]} timeline
  * @property {() => BrokenStep[]} brokenSteps
+ * @property {() => BrokenStep[]} unbuiltSteps `TODO/core-204`: the active steps this build can't
+ *   build that the open project was loaded with, so what is on screen is missing them.
  * @property {() => number | null} rollbackAt
  * @property {(id: string, record: OpRecord, transaction: TransactionOptions) => { scene: Scene }} replaceRecord
  * @property {(id: string, transaction: TransactionOptions) => { scene: Scene }} relinkStep
@@ -1094,8 +1158,10 @@ export class ReplayRejection extends Error {
  * @property {(counter: number) => void} observeMergeClock `TODO/ai-017`: a Lamport *receive*
  *   with no data — move the merge clock past `counter`, so this replica's next write is stamped
  *   later than another replica's writes up to it. Changes nothing else (no row, no version).
- * @property {(state: import('./merge/state.js').MergeState, transaction: TransactionOptions) => { scene: Scene, change: ReturnType<typeof diffStates>, conflicts: MergeConflict[] }} mergeFrom
- *   `TODO/data-010`: merge another replica's state in and re-fold. See the module note.
+ * @property {(state: import('./merge/state.js').MergeState, transaction: TransactionOptions, options?: { mayFail?: Iterable<string> }) => { scene: Scene, change: ReturnType<typeof diffStates>, conflicts: MergeConflict[] }} mergeFrom
+ *   `TODO/data-010`: merge another replica's state in and re-fold. See the module note. `mayFail`
+ *   (`TODO/core-204`): rows that already can't be built where `state` came from, for a fork seeded
+ *   by merge; they are excused here as they are there, not flagged.
  * @property {(label: string) => string} nextName
  */
 
@@ -2014,6 +2080,22 @@ export function createDocument(options = {}) {
    * @type {Map<string, string | null>}
    */
   let lastTolerated = new Map()
+  /**
+   * `TODO/core-204`: rows that may fail without refusing a fold, because this build could not build
+   * them when the project was loaded and has not since. Replaced, never mutated: snapshots hold it.
+   * @type {ReadonlySet<string | OpRecord>}
+   */
+  let excused = new Set()
+  /**
+   * Every row {@link excused} since the load, for Undo and Redo: they may go back to it.
+   * @type {ReadonlySet<string | OpRecord>}
+   */
+  let everExcused = new Set()
+  /**
+   * The rows the last re-fold excused and that no flag tolerated.
+   * @type {ReadonlySet<string | OpRecord>}
+   */
+  let lastExcused = new Set()
 
   /**
    * Identity of the document's **whole** current state — entries, marker and
@@ -2044,6 +2126,7 @@ export function createDocument(options = {}) {
    * @property {string} resolution `TODO/core-035`.
    * @property {Map<string, string>} brokenById
    * @property {Map<string, InactiveBy>} inactiveById
+   * @property {ReadonlySet<string | OpRecord>} excused `TODO/core-204`.
    * @property {number} token
    * @property {import('./documentSettings.js').DocumentSettingValues} settings `TODO/FIND-core-124`:
    *   the document settings, by reference. Put back by a failed batch or merge, never by an Undo
@@ -2109,6 +2192,7 @@ export function createDocument(options = {}) {
       resolution,
       brokenById,
       inactiveById,
+      excused,
       token: stateToken,
       settings,
       viewHidden,
@@ -2155,6 +2239,7 @@ export function createDocument(options = {}) {
     resolution = state.resolution
     brokenById = state.brokenById
     inactiveById = state.inactiveById
+    excused = state.excused
     stateToken = state.token
     metaById = state.merge.meta
     dead = state.merge.dead
@@ -2984,7 +3069,10 @@ export function createDocument(options = {}) {
     }
     if (candidate.errors.length > errorsBefore) {
       const failure = candidate.errors[candidate.errors.length - 1]
-      throw new Error(`document.append: ${failure.op} could not be applied — ${failure.message}`)
+      const message = `document.append: ${failure.op} could not be applied — ${failure.message}`
+      // `TODO/core-204`: damage, and a crash in the kernel, are not the step being refused.
+      const refusal = failure.crashed !== true && isSoundStep(record, lookupEntry(record.op, ops), scene.byId)
+      throw refusal ? new StepRefusal(message) : new Error(message)
     }
 
     if (record.id !== undefined) {
@@ -3184,12 +3272,12 @@ export function createDocument(options = {}) {
     if (record.id === undefined) throw new Error(`document.append: ${REPEAT_OP} needs its own \`id\``)
     const view = foldView()
     const problem = checkRepeat(view, foldRecord.params)
-    if (problem !== null) throw new Error(`document.append: ${REPEAT_OP} could not be applied — ${problem}`)
+    if (problem !== null) throw new StepRefusal(`document.append: ${REPEAT_OP} could not be applied — ${problem}`)
     const params = /** @type {import('./repeat.js').RepeatParams} */ (foldRecord.params)
     // Decision 8: a source deleted anywhere in the active log breaks the repeat as a whole —
     // unless the repeat itself is deleted too (it goes with its source).
     if (foldDeletedRoots.has(params.source) && !foldDeletedRoots.has(record.id)) {
-      throw new Error(
+      throw new StepRefusal(
         `document.append: ${REPEAT_OP} could not be applied — ${view.nameOf(params.source)} has been deleted, so its repeats have nothing to follow`
       )
     }
@@ -3226,8 +3314,10 @@ export function createDocument(options = {}) {
       },
     })
     if (outcome.broken.length > 0 && !repeatTolerant) {
-      const [first] = outcome.broken
-      throw new Error(`document.append: ${REPEAT_OP} could not be applied — ${first.target}: ${first.reason}`)
+      const crashed = outcome.broken.find((member) => member.crashed === true)
+      const first = crashed ?? outcome.broken[0]
+      const message = `document.append: ${REPEAT_OP} could not be applied — ${first.target}: ${first.reason}`
+      throw crashed === undefined ? new StepRefusal(message) : new Error(message)
     }
     if (outcome.value === undefined && outcome.broken.length > 0) {
       throw new Error(`document.append: ${REPEAT_OP} could not be applied — no member could be built`)
@@ -3367,7 +3457,7 @@ export function createDocument(options = {}) {
         step: index + 1,
         label: labelFor([record], byId),
         reason: `can't be built: ${reasonOf(error)}`,
-      })
+      }, { unbuildable: error instanceof StepRefusal })
     }
   }
 
@@ -3474,8 +3564,9 @@ export function createDocument(options = {}) {
    * @param {string} [nextResolution] The design resolution to fold at
    *   (`TODO/core-035`); defaults to the current one. Put back with everything else if
    *   the fold is refused.
-   * @param {{ tolerateAll?: boolean, flagTolerated?: boolean }} [options] `tolerateAll`: see
-   *   {@link foldActive}. `flagTolerated` (`TODO/data-010`, a merge only): the tail shadow check
+   * @param {{ tolerateAll?: boolean, flagTolerated?: boolean, mayFail?: ReadonlySet<string | OpRecord> | 'any' }} [options]
+   *   `tolerateAll`: see {@link foldActive}. `mayFail` (`TODO/core-204`): the rows whose refusal is
+   *   excused; omitted, the ones {@link excused} now. `flagTolerated` (`TODO/data-010`, a merge only): the tail shadow check
    *   loads the rows the fold tolerated as left broken, as the merge is about to flag them.
    * @returns {DocumentState} The state **before** the rebuild, so the caller can
    *   record it on the step it pushes and a later Undo can put it back without
@@ -3486,12 +3577,13 @@ export function createDocument(options = {}) {
     const snapshot = prior.derived
     const activeCount = nextRollbackAt ?? nextEntries.length
     const byId = recordMapOf(nextEntries)
+    const mayFail = options.mayFail ?? excused
     resetDerived(null)
     resolution = nextResolution
     /** @type {ReturnType<typeof foldActive>} */
     let outcome
     try {
-      outcome = foldActive(nextEntries, activeCount, byId, options.tolerateAll === true)
+      outcome = foldActive(nextEntries, activeCount, byId, options.tolerateAll === true, mayFail)
     } catch (error) {
       resetDerived(snapshot)
       resolution = prior.resolution
@@ -3508,8 +3600,44 @@ export function createDocument(options = {}) {
     ])
     inactiveById = outcome.inactive
     lastTolerated = outcome.tolerated
+    lastExcused = outcome.excused
+    excused = mayFail === 'any' ? outcome.excused : stillExcused(mayFail, nextEntries, activeCount, outcome)
     bumpState()
     return prior
+  }
+
+  /**
+   * `TODO/core-204`: `rows` less the ones the fold just built. One it did not try (rolled back,
+   * suppressed, switched off) stays, since nothing says it builds now.
+   *
+   * @param {ReadonlySet<string | OpRecord>} rows
+   * @param {readonly DocumentEntry[]} nextEntries
+   * @param {number} activeCount
+   * @param {ReturnType<typeof foldActive>} outcome
+   * @returns {ReadonlySet<string | OpRecord>}
+   */
+  function stillExcused(rows, nextEntries, activeCount, outcome) {
+    if (rows.size === 0) return rows
+    const still = new Set(rows)
+    nextEntries.slice(0, activeCount).forEach((entry, index) => {
+      const key = entry.record.id ?? `#${index + 1}`
+      if (entry.suppressed === true || outcome.broken.has(key) || outcome.inactive.has(key)) return
+      still.delete(excuseKeyOf(entry.record))
+    })
+    return still
+  }
+
+  /**
+   * Re-fold for an Undo, a Redo or an undone merge: a state that was on screen, so a row that was
+   * excused in it is excused again (`TODO/core-204`).
+   *
+   * @param {DocumentEntry[]} nextEntries
+   * @param {number | null} nextRollbackAt
+   * @param {string} [nextResolution]
+   * @returns {DocumentState}
+   */
+  function rebuildEarlier(nextEntries, nextRollbackAt, nextResolution = resolution) {
+    return rebuildFrom(nextEntries, nextRollbackAt, nextResolution, { mayFail: everExcused })
   }
 
   /**
@@ -3616,11 +3744,12 @@ export function createDocument(options = {}) {
    * @param {Map<string, OpRecord>} byId Every record in the list being folded.
    * @param {boolean} tolerateAll Tolerate *every* failing row as if the user had left it
    *   broken — only for a throwaway document asking "what would break?" (`dependents.js`).
-   * @returns {{ broken: Map<string, string>, inactive: Map<string, InactiveBy>, tolerated: Map<string, string | null> }}
-   *   `tolerated` (`TODO/data-010`): the rows that failed and were folded anyway because they
+   * @param {ReadonlySet<string | OpRecord> | 'any'} mayFail `TODO/core-204`: the rows whose own refusal is excused.
+   * @returns {{ broken: Map<string, string>, inactive: Map<string, InactiveBy>, tolerated: Map<string, string | null>, excused: Set<string | OpRecord> }}
+   *   `excused`: the rows `mayFail` let through. `tolerated` (`TODO/data-010`): the rows that failed and were folded anyway because they
    *   are left broken or `tolerateAll` is set, by key → the row each lost to, or `null`.
    */
-  function foldActive(nextEntries, activeCount, byId, tolerateAll) {
+  function foldActive(nextEntries, activeCount, byId, tolerateAll, mayFail) {
     /** @type {Map<string, string | null>} */
     const tolerated = new Map()
     /** @type {Map<string, string>} */
@@ -3660,7 +3789,7 @@ export function createDocument(options = {}) {
       }
     }
     try {
-      const outcome = foldActiveRows(nextEntries, activeCount, byId, tolerateAll, {
+      const outcome = foldActiveRows(nextEntries, activeCount, byId, tolerateAll, mayFail, {
         tolerated,
         broken,
         inactive,
@@ -3872,12 +4001,32 @@ export function createDocument(options = {}) {
    * @param {number} activeCount
    * @param {Map<string, OpRecord>} byId
    * @param {boolean} tolerateAll
+   * @param {ReadonlySet<string | OpRecord> | 'any'} mayFail
    * @param {{ tolerated: Map<string, string | null>, broken: Map<string, string>, inactive: Map<string, InactiveBy>, skipped: Map<string, string>, variables: Map<string, import('./variables.js').Variable>, variableProblems: Map<string, string>, usesVars: boolean, context: import('./condition.js').ConditionContext | null }} state
-   * @returns {{ broken: Map<string, string>, inactive: Map<string, InactiveBy>, tolerated: Map<string, string | null> }}
+   * @returns {{ broken: Map<string, string>, inactive: Map<string, InactiveBy>, tolerated: Map<string, string | null>, excused: Set<string | OpRecord> }}
    */
-  function foldActiveRows(nextEntries, activeCount, byId, tolerateAll, state) {
+  function foldActiveRows(nextEntries, activeCount, byId, tolerateAll, mayFail, state) {
     const { tolerated, broken, inactive, skipped, variables, variableProblems, usesVars, context } = state
     let bindingsSeen = 0
+    /** @type {Set<string | OpRecord>} */
+    const excusedHere = new Set()
+
+    /**
+     * `TODO/core-204`: whether a row that failed may stay in the fold as broken.
+     *
+     * @param {DocumentEntry} entry
+     * @param {boolean} unbuildable
+     * @returns {boolean}
+     */
+    const mayStay = (entry, unbuildable) => {
+      if (entry.leftBroken === true) return true
+      const key = excuseKeyOf(entry.record)
+      if (unbuildable && (mayFail === 'any' || mayFail.has(key))) {
+        excusedHere.add(key)
+        return true
+      }
+      return tolerateAll
+    }
 
     /**
      * A body a condition took out of the fold. A cut switched off with its cutting body has
@@ -3929,7 +4078,10 @@ export function createDocument(options = {}) {
         if (record.id !== undefined) skipped.set(record.id, owner)
         const info = inactive.get(owner)
         if (info !== undefined) inactive.set(key, info)
-        else broken.set(key, broken.get(owner) ?? `needs ${displayNameOf(owner, byId)}`)
+        else {
+          broken.set(key, broken.get(owner) ?? `needs ${displayNameOf(owner, byId)}`)
+          if (excusedHere.has(owner)) excusedHere.add(excuseKeyOf(record))
+        }
         continue
       }
 
@@ -3972,7 +4124,7 @@ export function createDocument(options = {}) {
                 context
               ).sentence.replace(/^Only when /, '')}`
             : `needs ${name}, which is not being built`
-        if (!(tolerateAll || entry.leftBroken === true)) {
+        if (!mayStay(entry, true)) {
           throw new ReplayRejection({ id: record.id ?? '', step: index + 1, label: labelFor([record], byId), reason })
         }
         broken.set(key, reason)
@@ -4020,7 +4172,7 @@ export function createDocument(options = {}) {
       try {
         ingestRow(entry, index, byId, foldRecord)
       } catch (error) {
-        if (!(error instanceof ReplayRejection) || !(tolerateAll || entry.leftBroken === true)) throw error
+        if (!(error instanceof ReplayRejection) || !mayStay(entry, error.unbuildable)) throw error
         // Only a *tolerated* row gets the conflict reason (`TODO/data-010`): a refused local
         // edit keeps exactly the rejection it always had.
         const conflict = lineageConflictOf(record, nextEntries, index, byId)
@@ -4032,7 +4184,7 @@ export function createDocument(options = {}) {
         passThroughOrSkip(entry, key)
       }
     }
-    return { broken, inactive, tolerated }
+    return { broken, inactive, tolerated, excused: excusedHere }
   }
 
   /**
@@ -4057,7 +4209,7 @@ export function createDocument(options = {}) {
     const next = entries.slice()
     if (revision.kind === 'resolution') {
       // Revises no entry — only what the whole log is folded at (`TODO/core-035`).
-      return rebuildFrom(next, targetRollbackAt, /** @type {string} */ (revision.toResolution))
+      return rebuildEarlier(next, targetRollbackAt, /** @type {string} */ (revision.toResolution))
     }
     if (revision.kind === 'revise') {
       // Records the step put into the log (`TODO/sketch-003`): out first on Undo, in last on Redo.
@@ -4081,7 +4233,7 @@ export function createDocument(options = {}) {
         const at = Math.min(revision.add.at, next.length)
         next.splice(at, 0, ...revision.add.records.map((record) => ({ record, origin: 'local' })))
       }
-      return rebuildFrom(next, targetRollbackAt)
+      return rebuildEarlier(next, targetRollbackAt)
     }
     const index = indexOfRecord(revision.id)
     if (revision.kind !== 'rollback' && index < 0) {
@@ -4102,7 +4254,7 @@ export function createDocument(options = {}) {
       ;[next[index], next[target]] = [next[target], next[index]]
     }
     // 'rollback' revises nothing but the marker, which `targetRollbackAt` is.
-    return rebuildFrom(next, targetRollbackAt)
+    return rebuildEarlier(next, targetRollbackAt)
   }
 
   /**
@@ -4257,7 +4409,7 @@ export function createDocument(options = {}) {
         const partRecords = liveRecordsOf(part.records)
         const index = entries.findIndex((entry) => partRecords.has(entry.record))
         const key = keyOfRecord(part.records[0])
-        rebuildFrom(
+        rebuildEarlier(
           entries.filter((entry) => !partRecords.has(entry.record)),
           afterMerge ? markerWithout(partRecords) : part.rollbackBefore ?? null
         )
@@ -4290,7 +4442,7 @@ export function createDocument(options = {}) {
         const at = (afterMerge ? indexForKey(part.key) : undefined) ?? part.index ?? entries.length
         const next = entries.slice()
         next.splice(at, 0, ...part.records.map((record) => ({ record, origin: part.origin })))
-        rebuildFrom(next, afterMerge ? redoMarkerAfterMerge(part, at) : part.rollbackAfter ?? null)
+        rebuildEarlier(next, afterMerge ? redoMarkerAfterMerge(part, at) : part.rollbackAfter ?? null)
       }
     } catch (error) {
       restoreState(snapshot)
@@ -5138,7 +5290,7 @@ export function createDocument(options = {}) {
         ...(entry.leftBroken === true ? { leftBroken: true } : {}),
         ...(typeof entry.intent === 'string' ? withIntent(entry.intent) : {}),
       }))
-      rebuildFrom(next, nextRollbackAt)
+      rebuildEarlier(next, nextRollbackAt)
       for (const id of leaving) {
         originById.delete(id)
         recordById.delete(id)
@@ -5277,7 +5429,7 @@ export function createDocument(options = {}) {
       const stepRecords = liveRecordsOf(step.records)
       const index = entries.findIndex((entry) => stepRecords.has(entry.record))
       const key = keyOfRecord(step.records[0])
-      const after = rebuildFrom(
+      const after = rebuildEarlier(
         entries.filter((entry) => !stepRecords.has(entry.record)),
         afterMerge ? markerWithout(stepRecords) : step.rollbackBefore ?? null
       )
@@ -5373,7 +5525,7 @@ export function createDocument(options = {}) {
       const at = (afterMerge ? indexForKey(step.key) : undefined) ?? step.index ?? entries.length
       const next = entries.slice()
       next.splice(at, 0, ...step.records.map((record) => ({ record, origin: step.origin })))
-      const before = rebuildFrom(next, afterMerge ? redoMarkerAfterMerge(step, at) : step.rollbackAfter ?? null)
+      const before = rebuildEarlier(next, afterMerge ? redoMarkerAfterMerge(step, at) : step.rollbackAfter ?? null)
       redoStack.pop()
       undoStack.push(step)
       keepRestore(undoStack, step, before)
@@ -5399,9 +5551,12 @@ export function createDocument(options = {}) {
      * (`TODO/io-001`), the one place a document arrives from outside rather
      * than being built up by edits.
      *
-     * **Atomic**, because it is {@link rebuildFrom}: an entry that does not
-     * fold (an op this build does not know, a step whose operand is missing, a
-     * record from a newer file) throws a {@link ReplayRejection} naming the row,
+     * A step this build can't build opens as a **broken row** (`TODO/core-204`, the module
+     * note), reported by {@link WarpDocument.unbuiltSteps}; the file is not changed by it.
+     *
+     * **Atomic**, because it is {@link rebuildFrom}: a damaged log (an op this
+     * build does not know, a step whose operand is missing, a record from a
+     * newer file) throws a {@link ReplayRejection} naming the row,
      * and the document is exactly as it was — Open's "a bad file leaves the
      * current project untouched". Nothing about the *file's* shape is checked
      * here; that is `src/core/project.js`'s `parseProject`, which runs first.
@@ -5469,15 +5624,6 @@ export function createDocument(options = {}) {
       userParts = new Map(loadedParts.map((definition) => [definition.op, definition]))
       if (publishesUserParts) setProjectParts(loadedParts, options.unavailableParts ?? {})
       else if (loadedParts.length > 0) ensureProjectParts(loadedParts)
-      // `TODO/core-128`: a file asking for more segments than the kernel is given must still
-      // open, so the rows that cannot build load as left broken rather than refusing it all.
-      const overLimit = nextEntries.some(({ record }) => {
-        const segments = record.params?.segments
-        if (typeof segments === 'number' && !isSegments(segments)) return true
-        // `TODO/core-132`: a helical sketch's turns and a label's length, the same way.
-        if (record.op === 'primitive.sketch') return helicalOverBudget(record.params?.extrusion)
-        return record.op === 'text.label' && typeof record.params?.text === 'string' && record.params.text.length > MAX_LABEL_CHARS
-      })
       // `TODO/FIND-core-129`: seeds offered for this load only, at the resolution it folds at.
       if (options.foldSeeds !== undefined) {
         activeFoldCache = seededFoldCache(foldCache, options.foldSeeds.seeds, {
@@ -5487,15 +5633,12 @@ export function createDocument(options = {}) {
       }
       try {
         rebuildFrom(nextEntries.map(foldableEntry), nextRollbackAt, nextResolution, {
-          tolerateAll: overLimit || options.tolerateAll === true,
-          flagTolerated: overLimit,
+          tolerateAll: options.tolerateAll === true,
+          // `TODO/core-204`: a step this build can't build must not cost the user the others
+          // (over-limit counts, `TODO/core-128` and `core-132`, are refused by their op this way).
+          mayFail: options.mayFail ?? 'any',
         })
-        if (overLimit) {
-          // Flagged, so the next edit's re-fold tolerates the same rows.
-          entries.forEach((entry, index) => {
-            if (lastTolerated.has(entry.record.id ?? `#${index + 1}`)) entries[index] = withLeftBroken(entry, true)
-          })
-        }
+        everExcused = excused
       } catch (error) {
         // Atomic, like the rest of a refused load: the current project's parts stay its own.
         userParts = previousParts
@@ -5865,7 +6008,9 @@ export function createDocument(options = {}) {
         if (partName === undefined) return true
         if (!partsOf.has(bodyId)) partsOf.set(bodyId, livePartNamesOf(bodyId))
         // A body not on screen now (rolled back, switched off) keeps its part switches: only
-        // a body whose current geometry is known can say a part is gone.
+        // a body whose current geometry is known can say a part is gone. While a step is not
+        // built (`TODO/core-204`) no body can: the missing part may be that step's.
+        if (excused.size > 0) return true
         const names = partsOf.get(bodyId)
         return names === undefined || names.includes(partName)
       })
@@ -6117,6 +6262,23 @@ export function createDocument(options = {}) {
         })
       })
       return steps
+    },
+
+    /**
+     * `TODO/core-204`: the {@link WarpDocument.brokenSteps} that are active and excused, so the
+     * model on screen is missing them. Not a row left broken by choice, one past the marker, or one of
+     * a deleted body.
+     */
+    unbuiltSteps() {
+      if (excused.size === 0) return []
+      const activeCount = rollbackAt ?? entries.length
+      return document
+        .brokenSteps()
+        .filter((step) => {
+          if (step.step > activeCount || !excused.has(excuseKeyOf(entries[step.step - 1].record))) return false
+          const root = rootById.get(step.id)
+          return root === undefined || !isDeletedRoot(root)
+        })
     },
 
     /**
@@ -7188,7 +7350,7 @@ export function createDocument(options = {}) {
      *
      * Atomic: a throw anywhere puts back every field it had changed and rethrows.
      */
-    mergeFrom(theirs, transaction) {
+    mergeFrom(theirs, transaction, options = {}) {
       const origin = transaction?.origin
       if (typeof origin !== 'string' || origin.length === 0) {
         throw new Error(
@@ -7284,7 +7446,9 @@ export function createDocument(options = {}) {
         )
         // `TODO/ai-031`: both sides' prompts, as one grow-only set.
         prompts = merged.prompts ?? new Map()
-        rebuildFrom(nextEntries, nextRollback, nextResolution, { tolerateAll: true, flagTolerated: true })
+        const mayFail = new Set([...excused, ...(options.mayFail ?? [])])
+        rebuildFrom(nextEntries, nextRollback, nextResolution, { tolerateAll: true, flagTolerated: true, mayFail })
+        everExcused = new Set([...everExcused, ...excused])
 
         // Flag what the fold had to tolerate. Derived, not written: the same merged log folds
         // to the same set on every replica in every merge order, and a written flag would
@@ -7295,6 +7459,8 @@ export function createDocument(options = {}) {
         entries.forEach((entry, index) => {
           const id = /** @type {string} */ (entry.record.id)
           if (!lastTolerated.has(id)) return
+          // `TODO/core-204`: it could not be built before the merge either; that is no conflict.
+          if (lastExcused.has(id)) return
           if (entry.leftBroken !== true) entries[index] = withLeftBroken(entry, true)
           conflicts.push({
             id,

@@ -34,6 +34,7 @@ import { createGroup } from './kernel/group.js'
 import { ASSET_OP, validateImageAsset } from '../sketch/imageAsset.js'
 import { MESH_ASSET_OP, validateMeshAsset } from '../io/meshAsset.js'
 import { isVariableOp, variableRecordError } from './variables.js'
+import { isCrash } from './crash.js'
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('./kernel/group.js').Group} Group */
@@ -45,6 +46,8 @@ import { isVariableOp, variableRecordError } from './variables.js'
  * @property {string} [id] The offending record's `id`, when it had one.
  * @property {string} op The offending record's `op`.
  * @property {string} message What went wrong.
+ * @property {true} [crashed] `TODO/core-204`: the kernel fell over (a `TypeError`, a `RangeError`)
+ *   rather than saying the step can't be built (`crash.js`).
  */
 
 /**
@@ -134,7 +137,7 @@ export function applyAction(scene, action, registry, cache = null, policy = unde
     return { byId, group, errors: scene.errors }
   } catch (error) {
     /** @type {ReplayError} */
-    const reported = { op: action.op, message: /** @type {Error} */ (error).message }
+    const reported = { op: action.op, message: /** @type {Error} */ (error).message, ...(isCrash(error) ? { crashed: true } : {}) }
     if (action.id !== undefined) reported.id = action.id
     return { ...scene, errors: [...scene.errors, reported] }
   }

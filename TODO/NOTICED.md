@@ -16,6 +16,8 @@ closed task's file, a decision record, a spec). No task file, no roadmap row, no
 
 | Date | Seen by | What | Detail |
 |---|---|---|---|
+| 2026-12-28 | `core-204` | Editing a step that was already unbuildable to another value that still can't be built is accepted; the row stays broken with the new reason (Chamfer 3 mm to 2 mm and 0.1 mm on the leaning Loft) | [`done/core-204`](done/core-204-open-keeps-the-good-steps.md), `docs/timeline.md` |
+| 2026-12-28 | `core-204` | A `leftBroken` flag set by a merge or by the user stays in the file after the step builds again | [`docs/decisions/document-sync.md`](../docs/decisions/document-sync.md), "As built: `core-204`" |
 | 2026-12-27 | `core-193` | About 1 seeded cut in 240 through a worm still exports open after `makeWatertight` (18 of 4,320), the gap usually on the thread. One, traced on an earlier version, was a strip 0.23 um wide against a weld of 0.2265 um in `watertight.js`; the others were not traced. No slicer was tried | [`docs/decisions/geometry-kernel.md`](../docs/decisions/geometry-kernel.md), "A worm's thread" |
 
 ## Tests that failed once and passed alone

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
+import { unbuildableProjectText } from '../src/core/__fixtures__/unbuildable.js'
 import { createDocument } from '../src/core/document.js'
 import { serializeProject } from '../src/core/project.js'
 import { loadProjectText } from './projectFile.js'
@@ -21,6 +22,15 @@ describe('loadProjectText keeps what the user hid (TODO/ui-089)', () => {
 
     const served = loadProjectText(text, 'part.warpcad')
     expect(served.bodies().map((body) => [body.id, body.viewHidden === true])).toEqual([['cube-1', false], ['cube-2', true]])
+    expect(serializeProject(served)).toBe(text)
+  })
+})
+
+describe('loadProjectText with a step this build cannot build (TODO/core-204)', () => {
+  it('serves the project, names the step, and writes the file back unchanged', () => {
+    const text = unbuildableProjectText()
+    const served = loadProjectText(text, 'part.warpcad')
+    expect(served.unbuiltSteps().map((step) => [step.id, step.step])).toEqual([['loft-1-chamfer', 2]])
     expect(serializeProject(served)).toBe(text)
   })
 })

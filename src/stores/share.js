@@ -50,6 +50,7 @@ import { serializeNdjson } from '../core/ndjson.js'
 import { PROJECT_MIME } from '../core/projectFile.js'
 import { createProjectId } from '../core/replica.js'
 import { foldProjectText, foldProjectTextWithSeeds, foldSeedsOf } from '../core/sharedBuild.js'
+import { describeUnbuilt } from '../core/unbuiltText.js'
 import { buildSharedProject } from '../core/sharedBuildClient.js'
 import { projectIdOfRecords, shareFileName, withProjectId } from '../core/shareCopy.js'
 import { saveBytes } from '../storage/download.js'
@@ -93,6 +94,8 @@ export const useShareStore = defineStore('share', () => {
    * untrusted text, rendered by `DescriptionText.vue` as elements with text content.
    */
   const description = ref('')
+  /** `TODO/core-204`: the shared project's steps this build can't build, in one sentence, or `''`. */
+  const unbuiltText = ref('')
   /** The About popup is showing. */
   const aboutOpen = ref(false)
   /** The popup has already been offered for this link; reopening is by the About button only. */
@@ -187,6 +190,7 @@ export const useShareStore = defineStore('share', () => {
     reason.value = ''
     status.value = ''
     description.value = ''
+    unbuiltText.value = ''
     aboutOpen.value = false
     aboutOffered = false
     returnable.value = false
@@ -240,6 +244,7 @@ export const useShareStore = defineStore('share', () => {
     name.value = decoded.name
     note.value = decoded.note
     description.value = doc.description?.() ?? ''
+    unbuiltText.value = describeUnbuilt(doc, 'open')
     aboutOpen.value = false
     aboutOffered = false
     revision.value += 1
@@ -284,6 +289,7 @@ export const useShareStore = defineStore('share', () => {
     reason.value = ''
     status.value = ''
     description.value = ''
+    unbuiltText.value = ''
     aboutOpen.value = false
     aboutOffered = false
     if (wasShowing) timeline.endWatch()
@@ -384,6 +390,7 @@ export const useShareStore = defineStore('share', () => {
     name,
     note,
     description,
+    unbuiltText,
     aboutOpen,
     document: sharedDocument,
     foldSeeds,

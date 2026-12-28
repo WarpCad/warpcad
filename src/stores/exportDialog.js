@@ -83,6 +83,7 @@ import { usePersistenceStore } from './persistence.js'
 import { useSelectionStore } from './selection.js'
 import { useSettingsStore } from './settings.js'
 import { useTimelineStore } from './timeline.js'
+import { useUnbuiltStore } from './unbuilt.js'
 
 /** @typedef {import('../core/export.js').ExportBody} ExportBody */
 /** @typedef {import('../core/export.js').ExportResult} ExportResult */
@@ -153,6 +154,7 @@ export const useExportDialogStore = defineStore('exportDialog', () => {
   const settings = useSettingsStore()
   const timeline = useTimelineStore()
   const persistence = usePersistenceStore()
+  const unbuilt = useUnbuiltStore()
 
   const isOpen = ref(false)
   /**
@@ -310,6 +312,9 @@ export const useExportDialogStore = defineStore('exportDialog', () => {
     const later = timeline.stepCount - (timeline.rollbackAt ?? timeline.stepCount)
     return `(rolled back — ${later} later step${later === 1 ? '' : 's'} not included)`
   })
+
+  /** `TODO/core-204`: the steps this build can't build, which the file will be missing too. */
+  const unbuiltNote = computed(() => unbuilt.exportText)
 
   /**
    * `TODO/io-039`: a body in scope with no volume (a Subtract whose cutter swallowed it whole)
@@ -507,6 +512,7 @@ export const useExportDialogStore = defineStore('exportDialog', () => {
     colorNote,
     wholeBodyNote,
     rollbackNote,
+    unbuiltNote,
     emptyNote,
     canExport,
     open,

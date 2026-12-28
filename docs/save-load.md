@@ -249,7 +249,8 @@ The status line shows "A copy was downloaded instead", and your browser's downlo
 3. WarpCad checks the *whole* file before it replaces anything. A file that isn't a WarpCad
    project, or that needs a newer version of WarpCad, is refused **by name**, with the line
    where it goes wrong, and your current model is left exactly as it was. The message stays
-   until you do something else.
+   until you do something else. A good file holding a step this version can't build is **not**
+   refused: see [A step that can't be built](#a-step-that-cant-be-built).
 4. While WarpCad rebuilds the model from the file, the **File** button shows a small
    spinning ring and **Opening…**, and the status line says **Opening
    warpcad-project.warpcad…** — see [While a file is opening](#while-a-file-is-opening).
@@ -329,7 +330,7 @@ picked the file, before any rebuilding starts:
 Your current model stays on screen during that moment. The screen may not respond to
 clicks until the rebuild is done. When it is, the ring goes away and the status line says
 **Opened … · N steps**, or, if the file was refused, **Couldn't open …** with the step that
-failed. In both cases nothing about your current model changed until the file was fully
+is damaged. In both cases nothing about your current model changed until the file was fully
 checked. **Load from owner/repo** shows the same ring, with the repository's name.
 
 #### Try it: watch a large file open
@@ -358,6 +359,31 @@ If you have selected an earlier step in **History**, the 3D view is showing that
 **Save and Download copy still write your *current* project** — not the step you are looking
 at — and the menu says so at the top while it is true. **Open…** still works, and ends the
 preview when the new project loads.
+
+## A step that can't be built
+
+WarpCad's checks get stricter from time to time, so a project saved earlier can hold a step that this version
+won't build. The project opens anyway, with that step and anything that needs it left out, and a banner names it,
+for example:
+
+> 1 step can't be built, so the model is shown without it: step 2 (Chamfer Top (+Z) 3 mm on Loft 1). Nothing was
+> removed from your project.
+
+With more than one it reads **4 steps can't be built, so the model is shown without them:** and lists the first
+three, then **and 1 more**. This is the same whether the project came from **Open…**, your last session, a reload
+of a changed file, a repository, a gist or a shared link.
+
+- **Your file is not changed.** Saving, autosave, Push and **Download copy** write the step back exactly as it was,
+  so a later version of WarpCad that can build it will.
+- **Show** opens History at the first such step, with the reason. **✕** hides the banner until you open a project
+  again.
+- **Exporting** still works. The export panel says **1 step can't be built, so the exported file won't include
+  it:** and names the step.
+- To repair it, **Edit** the step or an earlier one, or **Suppress** it. A worked example is in
+  [Fillet and Chamfer, Older projects](fillet-chamfer.md#older-projects).
+
+A file that is damaged is still refused whole and your current model is left alone: one that names an operation
+this version doesn't have, refers to a step that isn't there, or isn't a WarpCad project.
 
 ## In the iOS app
 

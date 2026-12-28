@@ -126,6 +126,11 @@ other shapes, keeps the pieces apart where nothing overlaps them; other combinat
 combined shape. [Holes and extra shapes](gears.md#holes-and-extra-shapes) lists which is which.
 In glTF each piece is its own named mesh.
 
+If the project holds a step this version of WarpCad can't build
+([A step that can't be built](save-load.md#a-step-that-cant-be-built)), the file is the model as you see it,
+without that step, and the panel says so before you press Export, for example **1 step can't be built, so the
+exported file won't include it: step 2 (Chamfer Top (+Z) 3 mm on Loft 1).**
+
 ## The four formats
 
 | Format | File | Best for | Notes |

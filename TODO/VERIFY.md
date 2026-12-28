@@ -59,6 +59,18 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-204 — A project with a step that can't be built opens (2026-12-28 00:43 UTC)
+
+Scenarios 8 and 10 were re-driven. The project used is the task's fixture, written by the real command layer with a
+stand-in Chamfer op that builds as the earlier kernel did; a project saved by a released build was not opened here.
+Driven on production builds in Chromium and WebKit, not every size on each; Firefox by hand only for the Shared view.
+Phone, tablet and laptop sizes were each seen, both themes on the tablet.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Banner, History reason, Shared view, both export panels and the gist STL note read well and fit | OK | Looked at by screenshot. With the merge banner above it on a phone, 645 of 844 px of 3D view is left. |
+| 2 | The repair in the docs works | OK | **Edit sketch**, **＋ Slice** at Z 13.5, a matching square, **Done**: all four steps build and the later Move is kept (Chromium laptop). |
+
 ### core-192 — even walls between symmetric outlines (2026-12-27 23:30)
 
 Saved Lofts change shape, so keeping it is the owner's call. The six Lofts below were driven by script on a production
@@ -98,8 +110,8 @@ the new one on the same origin.
 
 | Check | Status | Notes |
 |---|---|---|
-| A project from the earlier build with a now-refused Chamfer: File ▾ → Open and reload, phone and laptop | Owner | Refused as the question describes; the file is unchanged. OWNER.md Q336. |
-| On a phone the refusal shows only as a red dot until File is opened | Moved | `core-204`. |
+| A project from the earlier build with a now-refused Chamfer: File ▾ → Open and reload, phone and laptop | OK | It was refused then. Since `core-204` it opens with the step left out and named; Q336 is closed. |
+| On a phone the refusal shows only as a red dot until File is opened | OK | `core-204`: nothing is refused now, and the banner shows under the header on a phone. |
 
 ### ui-236 — The Assistant's sheet in a short window (2026-12-27 19:44 UTC)
 

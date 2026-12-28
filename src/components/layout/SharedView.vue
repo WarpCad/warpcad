@@ -181,6 +181,7 @@ async function closeAbout() {
         <p class="shared__kicker">{{ ownLink ? 'Your published project · WarpCad' : 'Shared with you · WarpCad' }}</p>
         <h1 class="shared__title" data-testid="shared-title">{{ share.phase === 'ready' ? share.name : 'Opening…' }}</h1>
         <p v-if="share.note" class="shared__note" data-testid="shared-note">{{ share.note }}</p>
+        <p v-if="share.phase === 'ready' && share.unbuiltText" class="shared__note shared__note--warn" data-testid="shared-unbuilt">{{ share.unbuiltText }}</p>
         <p v-if="description" class="shared__note" data-testid="shared-description">{{ description }}</p>
         <div v-if="share.returnable || hasAbout || remotePage" class="shared__links">
           <BaseButton v-if="share.returnable" variant="link" data-testid="shared-back" @click="$emit('start')">
@@ -315,6 +316,15 @@ async function closeAbout() {
   white-space: pre-line;
   max-height: 4.2em;
   overflow-y: auto;
+}
+
+/* A warning keeps all its words: no inner scroll. */
+.shared__note--warn {
+  max-height: none;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface-1));
+  color: var(--text-1);
 }
 
 .shared__hint {

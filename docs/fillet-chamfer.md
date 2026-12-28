@@ -169,8 +169,34 @@ To round every edge along one direction of a Cube instead, use its
 ## Older projects
 
 A project saved by an earlier version may hold a Fillet or Chamfer that is now refused, because it was building the
-wrong shape. Such a project does not open: **Open** names the step, and leaves what you have on screen. If it was your
-last session, WarpCad starts empty and says **Couldn't restore your last session**. The file on disk is not changed.
+wrong shape. The project still opens. That step, and anything that needs what it would have made, is left out of the
+model, and a banner under the header names it:
+
+> 1 step can't be built, so the model is shown without it: step 2 (Chamfer Top (+Z) 3 mm on Loft 1). Nothing was
+> removed from your project.
+
+Nothing is changed in your project: saving or downloading it writes the step back exactly as it was. **Show** opens
+History at the step, where the reason is printed:
+
+> can't be built: Chamfer needs walls square to the face for 3 mm back from it, but here they slope or curve: pick
+> another face, or on a Loft, add a slice with the same outline more than 3 mm past that end.
+
+**✕** hides the banner until you next open a project. The History row stays marked **broken**, and Export says what
+the file will be missing.
+
+Try the repair, here on a Loft with a 20 × 20 mm square at Z 0 and another at Z 10 with **Centre X** `3`, so its top
+sits to one side:
+
+1. Select the Loft and press **Edit sketch** in the Inspector. Open **Slices** and tap **＋ Slice**.
+2. Set the new slice's **Z** to `13.5`, more than 3 mm past the top, and press Enter.
+3. With **Rectangle**, draw a square. Tap **Select**, tap its edge and set **Centre X** `3`, **Centre Y** `0`,
+   **Width** `20` and **Height** `20`, the same as the slice below it.
+4. Tap **Done**. The Chamfer builds, the steps after it come back and the banner goes.
+
+To give up the step instead, select it in History and press **Suppress**. If a later step changes the same body,
+WarpCad says so, for example **Step 3 (Move Loft 1) needs Loft 1**: suppress that later step first. A later step
+suppressed this way can't be turned back on while the step before it is suppressed, so you make that change again.
+Deleting the body also removes the problem.
 
 ## What happens to the shape's size, in the Inspector
 

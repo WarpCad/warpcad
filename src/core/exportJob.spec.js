@@ -13,12 +13,14 @@ import modeling from '@jscad/modeling'
 // The user's saved project from the TODO/core-051 report, as text.
 import chamferErrorProject from '../../examples/chamfer error.ndjson?raw'
 
+import { unbuildableProjectText } from './__fixtures__/unbuildable.js'
 import { createDocument } from './document.js'
 import { ExportError } from './export.js'
 import { refoldRequestOf, runExportJob, runGistStlJob, runPartsJob, runPrintPiecesJob } from './exportJob.js'
 import { packBodies, unpackSolids } from './kernel/transport.js'
 import { readZip } from './zip.js'
 import { recordsForDrop } from './library.js'
+import { parseProject } from './project.js'
 import { resetUserParts, setLibraryParts } from './userPart.js'
 
 const { geometries } = modeling
@@ -630,5 +632,33 @@ describe('runGistStlJob — the gist\'s ASCII STL files, built or measured (TODO
     request.entries.push({ record: /** @type {any} */ ({ id: 'bad', op: 'no.such.op', params: {} }), origin: 'local' })
     const result = runGistStlJob({ bodies: [], refold: request, groups })
     expect(result.files.every((file) => !file.ok)).toBe(true)
+  })
+})
+
+describe('an export at another resolution of a project with a step this build cannot build (TODO/core-204)', () => {
+  function opened() {
+    const parsed = parseProject(unbuildableProjectText())
+    const document = createDocument()
+    document.loadEntries(parsed.entries, parsed.rollbackAt, parsed.resolution, parsed)
+    return document
+  }
+
+  it('exports what is on screen, without the step', async () => {
+    const document = opened()
+    const refold = refoldRequestOf(document, 'fine', ['loft-1', 'cube-1'])
+    expect(refold.mayFail).toEqual(['loft-1-chamfer'])
+    const result = await runExportJob({ format: 'stl', bodies: [], refold })
+    expect(result.triangleCount).toBeGreaterThan(0)
+  })
+
+  it('still refuses when a step that is on screen fails at that resolution', async () => {
+    const refold = { ...refoldRequestOf(opened(), 'fine', ['loft-1', 'cube-1']), mayFail: [] }
+    await expect(runExportJob({ format: 'stl', bodies: [], refold })).rejects.toThrow(/Step 2 \(.*can't be built: Chamfer needs walls square/)
+  })
+
+  it('a project with nothing broken sends no list', () => {
+    const document = createDocument()
+    document.append({ id: 'c', op: 'primitive.cuboid', name: 'C', params: { size: [10, 10, 10], center: [0, 0, 5] } }, local)
+    expect(refoldRequestOf(document, 'fine', ['c'])).not.toHaveProperty('mayFail')
   })
 })

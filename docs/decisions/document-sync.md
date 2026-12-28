@@ -504,6 +504,34 @@ a theme switch.
   part with no recipe colour either is baked as nothing, so it draws opaque after Group. That is an
   owner question, not a format change.
 
+### As built: `core-204` (2026-12-27), a step this build can't build is excused, not flagged
+
+A kernel check can get stricter, so a file saved by one release can hold a step the next one refuses
+(`core-187` did this to Fillet and Chamfer). A load used to refuse the whole file. It now opens it.
+
+- **Excused.** A step its op refuses folds as a left-broken row does: the body stays as it was before the
+  step, and anything needing a body never made is broken too. `unbuiltSteps()` names them.
+- **Derived, never written.** Nothing goes into the entry, the file or the merge state, so the file saved is
+  byte for byte the file opened, every load decides afresh and two copies never differ by it.
+- **It ends when the row builds.** Breaking that row afterwards is refused by name as usual. Undo and Redo
+  may return to the broken state, since it was on screen once.
+- **Why not `leftBroken`.** The flag stays in the file after the step heals, would hide later breakage of the
+  row, and changes what two copies merge to.
+- **Still refused whole:** an unknown op, a missing or later reference, a forked lineage, a duplicate id,
+  malformed operands, a creation step with no params, a kernel crash (a native JavaScript error), and
+  anything `parseProject` rejects.
+- **The over-limit load of `core-128` and `core-132`** (`segments`, helical slices, label length) is this rule
+  now. Those rows are no longer written back flagged `leftBroken`, and such a file no longer lets an unknown
+  op through with them.
+- **Merge.** A row that could not be built before the merge is not a conflict. A row that only the merge
+  breaks is still flagged `leftBroken` and reported.
+- **Other readers.** An export at another resolution may miss only the steps already missing on screen. The
+  Assistant's fork starts with the same rows excused. Switches for hidden parts are kept while any step is
+  unbuilt.
+- **Limits.** Suppressing an excused step is refused while a later step changes the same body (the existing
+  rule). A copy whose last session is already in `autosave-unreadable` stays there: nothing in the app reads
+  that key.
+
 ### Sources
 
 `Initial design.md` §1 ("Document model / sync — proposed as deferred, not resolved")

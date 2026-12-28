@@ -77,6 +77,9 @@ you close it: **Merged 4 steps from bracket-copy.warpcad — 2 steps conflicted*
 
 ![The yellow strip reading Merged 1 step from bracket-copy.warpcad — 1 step conflicted, with Show and Undo merge, and the History list open with the Fillet Top (+Z) 4 mm on Cube 1 row selected, its red broken chip and the reason conflicts with step 2 (Move Cube 1)](./screenshots/merging-conflict.png)
 
+A step this version of WarpCad already [can't build](save-load.md#a-step-that-cant-be-built) is not a
+conflict: merging two copies that both hold it says nothing about it, and its own banner stays.
+
 ### Fixing a conflicted step
 
 1. Press **Show** on the yellow strip. History opens (on a phone, as the sheet at the bottom of

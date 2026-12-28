@@ -66,6 +66,7 @@
 
 import { evaluate } from './kernel/index.js'
 import { add, combine, createGroup, isGroup } from './kernel/group.js'
+import { isCrash } from './crash.js'
 import { UserFacingError } from './userError.js'
 
 /** @typedef {import('./kernel/registry.js').OpRecord} OpRecord */
@@ -114,6 +115,7 @@ export const REPEAT_LINEAGE_OPS = Object.freeze(new Set(['style.recolor', 'style
  * @typedef {object} BrokenMember
  * @property {string} target
  * @property {string} reason
+ * @property {true} [crashed] `TODO/core-204`: the kernel fell over; it did not refuse the member.
  */
 
 /**
@@ -809,7 +811,7 @@ export function evaluateRepeat(input) {
       continue
     }
     const outcome = buildMember(record, lineage, target, { rootOf, byId, registry, cache, policy, seedName, resolve, passedThrough: input.passedThrough })
-    if ('reason' in outcome) broken.push({ target, reason: outcome.reason })
+    if ('reason' in outcome) broken.push({ target, ...outcome })
     else {
       members.push(target)
       values.push(outcome.value)
@@ -825,7 +827,7 @@ export function evaluateRepeat(input) {
  * @param {readonly OpRecord[]} lineage
  * @param {string} target
  * @param {Omit<RepeatFoldInput, 'record' | 'lineage' | 'memberState' | 'resolve'> & { resolve: (record: OpRecord) => OpRecord }} context
- * @returns {{ value: Geom3 | Group } | { reason: string }}
+ * @returns {{ value: Geom3 | Group } | { reason: string, crashed?: true }}
  */
 function buildMember(record, lineage, target, context) {
   const { rootOf, byId, registry, cache, policy, seedName, resolve } = context
@@ -860,7 +862,7 @@ function buildMember(record, lineage, target, context) {
       local = result.byId
     })
   } catch (error) {
-    return { reason: error instanceof Error ? error.message : String(error) }
+    return { reason: error instanceof Error ? error.message : String(error), ...(isCrash(error) ? { crashed: true } : {}) }
   }
   const last = chain.records.at(-1)
   const value = last === undefined ? undefined : local.get(/** @type {string} */ (last.id))

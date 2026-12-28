@@ -6,8 +6,20 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-27 (found while building core-187)
 depends: [core-187]
-status: open
+status: done
 ---
+
+**What shipped** (2026-12-28 UTC). A step this build can't build is **excused** on load, not flagged `leftBroken`:
+it is worked out on every load and never written, so the file saved is byte for byte the file opened
+(`docs/decisions/document-sync.md`, "As built: `core-204`"). A banner names the steps, History gives the reason, and the
+export panels say what the file will be missing. A damaged file (unknown op, missing reference, forked lineage, kernel
+crash) is still refused whole. Differences from the proposal: no read-only mode is needed, because nothing is added to
+the file; the over-limit load of `core-128` and `core-132` now goes by the same rule. Assumed, and not filed as
+questions: the flag is derived rather than stored, and Export is allowed with a warning. Limits: Suppress on an excused
+step is refused while a later step changes the same body, and a later step suppressed to get past it can't be turned
+back on while it is; a session already in `autosave-unreadable` can't be recovered in the app (only builds since
+`core-187` could put one there, and none has been released). The banner, export and Shared view texts, `userReason`,
+and the MCP and export-job specs were written after the code, not test-first.
 
 ## Problem
 
@@ -54,7 +66,7 @@ settle:
 - **What stays refused:** an unreadable or newer-format file, an unknown op (`sketch-001`).
 - Strip the `modify.…:` prefix from the sentence shown.
 
-`TODO/OWNER.md` Q336 asks the owner whether this has to land before the next release.
+`TODO/OWNER.md` Q336 asked whether this had to land before the next release; it has.
 
 ## Testing
 

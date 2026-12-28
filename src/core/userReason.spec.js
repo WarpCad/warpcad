@@ -13,6 +13,14 @@ describe('userReason (TODO/ui-129)', () => {
     )
   })
 
+  it('reads through a broken step\'s reason and a refusal naming the step (TODO/core-204)', () => {
+    const sentence = 'Chamfer needs walls square to the face for 3 mm back from it, but here they slope or curve: pick another face.'
+    expect(userReason(`can't be built: modify.chamferRim: ${sentence}`)).toBe(`can't be built: ${sentence}`)
+    expect(userReason(`Step 2 (Chamfer Loft 1) can't be built: modify.chamferRim: ${sentence}`)).toBe(`Step 2 (Chamfer Loft 1) can't be built: ${sentence}`)
+    expect(userReason("can't be built: primitive.cuboid: size[0] must be a positive number of millimetres, got -5")).toBe("can't be built: Size X must be more than 0 mm.")
+    expect(userReason('needs Loft 1')).toBe('needs Loft 1')
+  })
+
   it('words a fillet radius past the extent as a limit, not as an op id', () => {
     expect(userReason("modify.filletRim: radius 45mm must be narrower than the solid's 40mm extent along the axis")).toBe(
       'A 45 mm radius is too large for this 40 mm part. Use a radius smaller than 40 mm.',

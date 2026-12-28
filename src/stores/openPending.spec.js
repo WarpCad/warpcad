@@ -109,12 +109,15 @@ function richProjectText() {
   return serializeProject(document)
 }
 
-/** A file whose third row cannot be folded: a fillet over a chamfered rim is refused by name. */
+/**
+ * A file whose third row cannot be folded: an op this build does not have is refused by name. (It was a
+ * fillet over a chamfered rim until `TODO/core-204`: a step that can't be built no longer refuses a file.)
+ */
 function refusedProjectText() {
   return [
     { id: 'c', op: 'primitive.cuboid', name: 'Cube', params: { size: [20, 20, 20], center: [0, 0, 10] } },
     { id: 'c-ch', op: 'modify.chamferRim', target: 'c', supersedes: 'c', params: { radius: 5 } },
-    { id: 'c-fi', op: 'modify.filletRim', target: 'c-ch', supersedes: 'c-ch', params: { face: 'bottom', radius: 2 } },
+    { id: 'c-fi', op: 'future.warp', target: 'c-ch', supersedes: 'c-ch', params: {} },
   ]
     .map((record) => JSON.stringify(record))
     .join('\n')

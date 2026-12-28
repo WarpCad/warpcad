@@ -33,6 +33,7 @@ import { computed, ref, watch } from 'vue'
 import { ExportError, exportFilename, resolveExportScope } from '../core/export.js'
 import { EXPORT_CANCELLED, cancelExport, runExport, runPartsExport, runPrintPiecesExport } from '../core/exportClient.js'
 import { partsZipName, refoldRequestOf } from '../core/exportJob.js'
+import { describeUnbuilt } from '../core/unbuiltText.js'
 import { CHOOSABLE_RESOLUTIONS, resolutionLabel } from '../core/kernel/tessellation.js'
 import { printPiecesZipName } from '../core/printPrep.js'
 import { isBodyDrawn } from '../core/visibility.js'
@@ -167,6 +168,13 @@ export const useSharedExportStore = defineStore('sharedExport', () => {
     if (layout.value === 'pieces') return `Exports print pieces as ${filename.value}`
     if (count === 1) return `Exports ${chosen.value[0].name} as ${filename.value}`
     return `Exports ${count} parts ${layout.value === 'combined' ? 'together ' : ''}as ${filename.value}`
+  })
+
+  /** `TODO/core-204`: the steps this build can't build, which the file will be missing too. */
+  const unbuiltNote = computed(() => {
+    void share.revision
+    const shared = share.document()
+    return shared === null ? '' : describeUnbuilt(shared, 'export')
   })
 
   const blockedText = computed(() => (chosen.value.length === 0 ? 'Tick a part to export' : ''))
@@ -325,6 +333,7 @@ export const useSharedExportStore = defineStore('sharedExport', () => {
     resolutionOptions,
     error,
     exporting,
+    unbuiltNote,
     pending,
     pendingFile,
     available,

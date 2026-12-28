@@ -14,7 +14,7 @@ refuses with the `core-176` sentence when a sloped wall in the radius is not bet
 rim's profile (0.05 mm, at most a tenth of the radius, never under 0.002 mm). The leaning Loft below is refused, not
 rebuilt. It also refuses twisted and bulging walls, outward tapers of 0.1 mm a side, leaning holes, a cross hole or
 round void inside the radius, a cone pocket for Fillet, and a Fillet beside a Chamfer (it added material). Saved
-projects holding such a step no longer open (`core-204`, `OWNER.md` Q336).
+projects holding such a step no longer open (`core-204`, `OWNER.md` Q336; since `core-204` they open with the step left out).
 
 ## Problem
 

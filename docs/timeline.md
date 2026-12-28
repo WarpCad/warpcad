@@ -183,6 +183,10 @@ step that broke, such as:
 and the model stays exactly as it was, with your typed value still in the form so you can
 try a different one. WarpCad will not half-apply a change or quietly drop a shape.
 
+One case differs: a step that already couldn't be built when you opened the project
+([A step that can't be built](save-load.md#a-step-that-cant-be-built)) accepts a new value even if it still can't
+be built. The row stays **broken** and shows the new reason.
+
 The whole edit is one press of **Undo**.
 
 ### When Edit is greyed out

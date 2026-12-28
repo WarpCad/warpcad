@@ -44,6 +44,7 @@ import { resolutionLabel } from './kernel/tessellation.js'
 import { makeWatertight } from './kernel/watertight.js'
 import { packSolids, unpackBodies } from './kernel/transport.js'
 import { exportPrintPieces } from './printPrep.js'
+import { userReason } from './userReason.js'
 import { createZip } from './zip.js'
 
 /** @typedef {import('./kernel/transport.js').PackedBody} PackedBody */
@@ -57,6 +58,9 @@ import { createZip } from './zip.js'
  * @property {{ record: import('./kernel/registry.js').OpRecord, origin: string, suppressed?: boolean, leftBroken?: boolean }[]} entries
  *   `leftBroken` (`TODO/ui-052`, `TODO/core-053`) travels with the row: the worker's fold skips a
  *   row the user chose to leave broken instead of failing the whole export on it.
+ * @property {string[]} [mayFail] `TODO/core-204`: the rows the open project already can't build. Any
+ *   other row that fails at this resolution refuses the export, so a file never silently misses a
+ *   step the model on screen has.
  * @property {import('./userPart.js').UserPartDefinition[]} [userParts] The project's user-part
  *   definitions (`TODO/core-037`): the worker folds against its own registry, which has
  *   never seen them, so they travel with the records.
@@ -80,12 +84,13 @@ import { createZip } from './zip.js'
  * The records an export at `resolution` needs, copied out of `document` — so nothing the
  * job does can reach back into it.
  *
- * @param {Pick<import('./document.js').WarpDocument, 'entries' | 'rollbackAt'> & Partial<Pick<import('./document.js').WarpDocument, 'userParts'>>} document
+ * @param {Pick<import('./document.js').WarpDocument, 'entries' | 'rollbackAt'> & Partial<Pick<import('./document.js').WarpDocument, 'userParts' | 'brokenSteps'>>} document
  * @param {string} resolution
  * @param {readonly string[]} ids Selected body ids, `[]` for the whole scene.
  * @returns {RefoldRequest}
  */
 export function refoldRequestOf(document, resolution, ids) {
+  const mayFail = (document.brokenSteps?.() ?? []).map((step) => step.id).filter((id) => id !== '')
   return {
     // A JSON round trip rather than a reference: the records may be reactive proxies on
     // the main thread, and the request must be plain data to cross `postMessage`.
@@ -101,6 +106,7 @@ export function refoldRequestOf(document, resolution, ids) {
     ),
     // `TODO/core-037`: the worker's registry has never seen this project's user parts.
     userParts: JSON.parse(JSON.stringify(document.userParts?.() ?? [])),
+    ...(mayFail.length > 0 ? { mayFail } : {}),
     rollbackAt: document.rollbackAt(),
     resolution,
     ids: [...ids],
@@ -118,12 +124,15 @@ export function refoldRequestOf(document, resolution, ids) {
 function bodiesAtResolution(refold) {
   const document = createDocument({ resolution: refold.resolution, foldCache: null, restorableSteps: 0 })
   try {
-    document.loadEntries(refold.entries, refold.rollbackAt, refold.resolution, { userParts: refold.userParts ?? [] })
+    document.loadEntries(refold.entries, refold.rollbackAt, refold.resolution, {
+      userParts: refold.userParts ?? [],
+      mayFail: new Set(refold.mayFail ?? []),
+    })
   } catch (error) {
     throw new ExportError(
       'evaluation-failed',
       `The design could not be re-evaluated at ${resolutionLabel(refold.resolution)} resolution: ` +
-        `${error instanceof Error ? error.message : String(error)}`
+        `${userReason(error)}`
     )
   }
   return resolveExportScope(document.bodies(), refold.ids).bodies

@@ -27,7 +27,7 @@ the same operation on the plain block, with no message: the lip is cut off, the 
 
 Compare where the upright walls and flat shoulders in the band are with the section, within the same tolerance
 `core-187` uses, and refuse with a plain sentence (`core-188` covers the wording for steps already refused). Measure
-first which shapes that newly refuses: each one stops a saved project opening (`core-204`).
+first which shapes that newly refuses: each one leaves that step out when a saved project opens (`core-204`).
 
 ## Testing
 

@@ -44,6 +44,10 @@ const plainNumber = (text) => String(Math.abs(Number(text)))
 export function userReason(message) {
   const text = typeof message === 'string' ? message : message instanceof Error ? message.message : String(message ?? '')
   // The document wraps a rejected record as `document.append: <op> could not be applied — <kernel text>`.
+  // `TODO/core-204`: a History row's reason, or a refusal naming the row, around the kernel text.
+  const step = /^((?:Step \d+ \(.*\) )?can't be built: )[a-z]\w*(?:\.\w+)+: (.+)$/s.exec(text)
+  if (step) return `${step[1]}${userReason(text.slice(step[1].length)).replace(/^[a-z]\w*(?:\.\w+)+: /, '')}`
+
   const core = text.replace(/^document\.append: /, '').replace(/^\S+ could not be applied — /, '')
 
   // A fillet or chamfer radius at or past the solid's extent.
