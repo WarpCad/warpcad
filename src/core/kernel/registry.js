@@ -1370,7 +1370,8 @@ function twistedExtrude(profile, heightMm, params, policy) {
  * per turn ({@link twistStepsFor} of one turn, so a turn here samples exactly as a one-turn
  * `twistDeg` would), never fewer than Draft's floor. The same vertex budget as
  * `twistedExtrude` holds, checked before anything is built: a lead too fine for its height
- * is refused, and a fine resolution past the budget is sampled down to it.
+ * is refused, and a fine resolution past the budget is sampled down to it. A round hole on the
+ * axis is left straight (TODO/core-193).
  *
  * @param {Geom2} profile
  * @param {number} heightMm
@@ -1407,8 +1408,7 @@ function leadExtrude(profile, heightMm, params, policy) {
   }
   const withinBudget = Math.floor(TWIST_VERTEX_BUDGET / sides.length - 1)
   const steps = Math.max(minimum, Math.min(Math.ceil(turns * twistStepsFor(2 * Math.PI, radiusMm, policy)), withinBudget))
-  // Not `buildTwist`, though a right hand is up to 1.8 % the lighter for it: `./twist.js` says why.
-  return extrusions.extrudeLinear({ height: heightMm, twistAngle: twistRad, twistSteps: steps }, profile)
+  return buildTwist(profile, evenTwist(heightMm, twistRad, steps), { thread: true })
 }
 
 // ## The loft to an apex (TODO/core-045, `docs/decisions/gears.md` Decision 3)

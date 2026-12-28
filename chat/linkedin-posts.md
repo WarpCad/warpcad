@@ -9879,3 +9879,21 @@ Built with Claude Code, reviewed by me.
 **Evidence:** 424 and 515 mm3 before the change → docs/decisions/geometry-kernel.md core-192 (measured before this change); 531.81 mm3 both ways → production build driven by script, this session (531.811 mm3); outlines symmetric in one direction join along their line of symmetry → diff of src/sketch/resample.js (evenedOut); some saved Lofts change shape → geometry-kernel.md core-192; rectangle under rhombus still leans, and large-twist old walls kept → geometry-kernel.md core-192 Limits; not released → Q338 in TODO/OWNER.md
 **Not checked:** a hand drive of the change at phone, tablet and laptop viewports; it is not released
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-28T00:18:47Z] — A worm's two hands are now one size (core-193)
+
+**Post:** In WarpCad, a right-hand worm came out lighter than the same left-hand one. Building the thread walls the way the helical gears are built left more later cuts open, so worms needed their own rules.
+
+A thread turns a few degrees per step for whole turns, and walls stacked up it can end up within a degree of dozens of others. Measurements point to the JSCAD boolean splitting those badly, though it was not traced to a line. Worms now keep a round bore straight and pick each wall's diagonal by whether it is a flank or a land. Both hands have one volume, and open results across 4,320 seeded test cuts fell from 219 to 18.
+
+Saved worms change size slightly when reopened. Nothing was printed.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+219 of 4,320 seeded cuts open before, 18 after, both hands one volume -> measurement scripts this session, table in docs/decisions/geometry-kernel.md, 'A worm's thread'
+saved worms change size -> same section
+nothing printed -> TODO/OWNER.md Q327
+**To Add:** screenshot of a right and a left worm

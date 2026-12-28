@@ -1320,6 +1320,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-188` | A Fillet or Chamfer that reaches past a step or floor says how far in it is and that the radius must be less, in place of kernel text. Filed `core-210` and `core-211`. [`done/core-188`](done/core-188-plain-refusal-for-a-step-inside-the-rim.md) | Finding | S |
 | ✅ `core-191` | A Loft between irregular outlines, or with a sharp wing section at the bottom, is the same solid whichever way both outlines face on the plane. Some saved Lofts change shape. Filed `core-212`. [`done/core-191`](done/core-191-loft-depends-on-how-outlines-face-on-the-plane.md) | Finding | `core-178` ✅ | 9, 17, 38 |
 | ✅ `core-192` | A Loft between two outlines symmetric in the same direction, as a rectangle and a circle or a hexagon, has walls even to both sides and no longer changes with which way it faces. Some saved Lofts change shape. Narrowed `core-212`. [`done/core-192`](done/core-192-loft-between-symmetric-outlines-can-lean.md) | Finding | `core-178` ✅ | 9, 17, 38 |
+| ✅ `core-193` | A right-hand worm and the same left-hand one are now the same size, and seeded cuts through a worm left open fell from 219 of 4,320 to 18. Saved worms change size slightly (`Q327`). [`done/core-193`](done/core-193-a-right-hand-worm-is-lighter-and-cuts-are-sensitive-to-its-walls.md) |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2185,5 +2186,6 @@ convention going forward.
 | `core-191` | 2026-12-27 22:11 | from about 21:15 UTC (the Sonnet half) to this row, much of it queued behind other lanes for the test slot; the Opus half that wrote the code and unit tests is not timed here. Sonnet drove, documented and landed it. |
 | `perf-018` | 2026-12-27 23:00 | about 1h50m from the claim at 21:13 UTC to this row, much of it queued behind other lanes for the slot and the landing turn. Sonnet measured, fixed, documented and landed it. |
 | `core-192` | 2026-12-27 23:48 | about 48m from the claim at 23:00 UTC to the landing, the Opus half included. Sonnet documented, drove and landed it. |
+| `core-193` | 2026-12-27 23:56 | about 2h05m from the claim at 21:49 UTC to this row (Opus half, then Sonnet half), much of it queued behind other lanes for the slot and the landing turn |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

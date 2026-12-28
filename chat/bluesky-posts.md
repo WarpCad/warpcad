@@ -6816,3 +6816,15 @@ identical results -> old/new comparison: 400 random grids, 150 random layouts, 9
 **Evidence:** a 5 mm radius circle under a 6 x 16 mm rectangle was about 424 mm3 and under 16 x 6 about 515 before the change (figures from docs/decisions/geometry-kernel.md core-192, which records them as measured before this change) → both now 531.81 mm3 (production build driven by script, this session, 531.811 mm3 in both orientations); outlines symmetric in one direction get even walls → diff of src/sketch/resample.js (evenedOut); some saved Lofts change shape → docs/decisions/geometry-kernel.md core-192 "Saved Lofts between symmetric outlines change shape"; not released → Q338 in TODO/OWNER.md and the caller's instruction for this run
 **Not checked:** a hand drive of the change at phone, tablet and laptop viewports; it is not released
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-28T00:18:47Z] — A worm's two hands are now one size (core-193)
+
+**Post:** WarpCad worms: a right hand and a left hand are now the same size, and far fewer cuts through a worm export with open sides (219 of 4,320 test cuts before, 18 after). Saved worms change size slightly when reopened. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+219 of 4,320 seeded cuts open before, 18 after, both hands one volume -> measurement scripts this session, table in docs/decisions/geometry-kernel.md, 'A worm's thread'
+saved worms change size -> same section
+nothing printed -> TODO/OWNER.md Q327
+**To Add:** screenshot of a right and a left worm

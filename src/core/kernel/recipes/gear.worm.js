@@ -25,7 +25,7 @@
  * extrude). Measured while building this, that thread has to be unioned onto a core cylinder,
  * and the union is not watertight: 10, 49, 6 and 30 open edges at 1, 2 and 4 starts and on a
  * 200 mm worm **after** `makeWatertight`, and 0.3-1.7 s per union. The transverse section
- * twisted once per lead (`profile.extrudeLinear`'s `leadMm`) is one `extrudeFromSlices` with
+ * twisted once per lead (`profile.extrudeLinear`'s `leadMm`) is one `buildTwist` (`../twist.js`) with
  * no boolean — 0 open edges with no repair, 4-60 ms to build — at the cost of more triangles
  * for the same tolerance (its lands are sampled in every slice). `gears.md`'s core-047
  * addendum has the numbers.

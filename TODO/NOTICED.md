@@ -16,6 +16,7 @@ closed task's file, a decision record, a spec). No task file, no roadmap row, no
 
 | Date | Seen by | What | Detail |
 |---|---|---|---|
+| 2026-12-27 | `core-193` | About 1 seeded cut in 240 through a worm still exports open after `makeWatertight` (18 of 4,320), the gap usually on the thread. One, traced on an earlier version, was a strip 0.23 um wide against a weld of 0.2265 um in `watertight.js`; the others were not traced. No slicer was tried | [`docs/decisions/geometry-kernel.md`](../docs/decisions/geometry-kernel.md), "A worm's thread" |
 
 ## Tests that failed once and passed alone
 

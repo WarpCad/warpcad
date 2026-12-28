@@ -418,7 +418,8 @@ the two hands of one shape differed: a 20 mm square, 20 mm tall, turned 30° was
 and turn `θ` encloses, for each loop, `h · (area · (2 + cos θ) / 3 ± sin θ · Σ side² / 12)`: the smooth walls, a little
 under `area · h` because their middle cuts the corner, then the diagonal's share, with the sign of the turn.
 
-`kernel/twist.js` builds a sketch's Twist and the helical and herringbone gears, choosing loop by loop:
+`kernel/twist.js` builds a sketch's Twist and the helical and herringbone gears, choosing loop by loop (worm threads
+have their own rules, below):
 
 - **The diagonal that widens the loop** (an outline grows, a hole opens), when the sides are short
   (`Σ side² ≤ 4 · area · |θ|`, so most gear teeth). No extra triangles, and its gain makes up for the smooth walls'
@@ -451,9 +452,70 @@ Costs and limits:
 - Twisted sketches with a hole cut later have more near-coincident points than before: at Normal a reader that merges
   points within 10 µm sees open edges in 64 of 300 files (was 31), within 1 µm in 10 (was 2). With exact points, 2 of
   550 (was 1 of 600).
-- **The worm's thread is left as it was**, and its right hand is 1.0 to 1.8 % lighter than its left. With a bore, either
-  other wall left far more later cuts open at one resolution: a middle point in 61 of 120 random cuts at Normal (against
-  3), the widening diagonal in 31 at Legacy (against 10). The cause is not known, and `retessellate.js` did not cure it.
+- **The worm's thread** was left as it was here. `core-193`, below, changed it.
+
+### A worm's thread (`core-193`, 2026-12-27)
+
+A worm was one `extrudeLinear`, so its right hand was up to 2.9 % lighter than its true volume and its left up to 0.5 %
+heavier. Building it as above left more cuts through it open.
+
+**Cause.** A thread turns a few degrees a step for whole turns, so walls stacked up it can lie within 1° of dozens of
+others without being coplanar ("near neighbours" below). The JSCAD boolean splits them at corners that do not meet, by
+more than `makeWatertight` closes. The evidence: changing only the walls removes most open cuts, the near-neighbour
+counts mostly track them, and 85 of 106 open sides in 40 right-hand Legacy cuts lay on the bore. It was **not** traced
+to a line of the boolean, and `watertight.js` is unchanged. Two surfaces did it:
+
+- the turned bore, at Legacy, whose step is 11.23° where a flat of the bore is 11.25°: 56 near neighbours a facet in a
+  right hand, 28 in a left;
+- the flanks on the widening diagonal, at Print: 35 near neighbours each, against 0.8 on the other.
+
+**The rules** (`buildTwist` with `thread: true`):
+
+1. A round hole on the axis does not turn. Its walls are flat rectangles, on the hidden `bore` cylinder's polygon.
+   "Round" is all corners as far from the axis (to 1e-4 of the profile's radius) and no side over 1/12 of a turn, so a
+   hexagonal, square or off-axis hole still turns.
+2. A land (both ends as far from the axis) takes the widening diagonal.
+3. A flank takes the narrowing one, which a right hand already had.
+
+Seeded cuts (cross holes, keyways, tilted boxes and tilted holes; m2, Ø20, 20 mm long) still open after
+`makeWatertight`:
+
+| Case | Cuts per hand | Left, before → after | Right, before → after |
+|---|---|---|---|
+| Legacy, 1 start, bore 8 | 360 | 2 → 3 | 74 → 2 |
+| Legacy, 1 start, no bore | 120 | 1 → 1 | 3 → 0 |
+| Legacy, 2 starts, bore 6 | 120 | 1 → 1 | 24 → 0 |
+| Legacy, 4 starts, bore 5 | 120 | 0 → 0 | 24 → 0 |
+| Normal, 1 start, bore 8 | 600 left, 840 right | 9 → 2 | 19 → 2 |
+| Normal, 1 start, no bore | 120 | 1 → 0 | 3 → 0 |
+| Normal, 2 and 4 starts, bored | 120 each | 0 → 0 | 0 → 0 |
+| Print, 1 start, bore 8 | 120 | 39 → 4 | 3 → 1 |
+| Print, 1 start, no bore | 120 | 14 → 1 | 2 → 0 |
+| Print, 2 starts, bore 6 | 120 | 0 → 1 | 0 → 0 |
+
+In all, 219 of 4,320 cuts were open before and 18 after. Where a case is one cut worse, that is too few to tell from
+chance. Print with 4 starts was not swept.
+
+| Rejected (1 start, bore 8; open of 120, left / right) | Legacy | Normal | Print | Why |
+|---|---|---|---|---|
+| `extrudeLinear`, as it was | 0 / 23 | 2 / 3 | 39 / 3 | The two hands differ |
+| `buildTwist` as for gears | 63 / 36 | 15 / 0 | 12 / 14 | More open cuts |
+| The left hand mirrored | 0 / 0 | 1 / 1 | 39 / 39 | Equal hands, but the worse Print rate for both |
+| Straight bore, all of the outline widened | 0 / 0 | 1 / 0 | 9 / 11 | Right hand worse than before at Print, though nearest the true volume (0.3 %) |
+| Straight bore, a middle point | 2 / 0 | 2 / 1 | 2 / 1 | About 1.7 times the polygons |
+| Straight bore, all of the outline narrowed | not run | not run | 2 / 2 | Up to 2.8 % too light |
+
+What a saved worm does now:
+
+- Both hands have one volume (within 1e-9), a little under section × length: for m2 Ø20, 0.64 to 0.88 % under at Normal,
+  0.80 to 1.22 % at Legacy, 0.14 to 0.19 % at Print. The worst measured is 1.65 % (m0.5, Normal).
+- No corner of the thread moves. A bored right hand gains 0.06 to 1.27 %: its flanks are unchanged and its lands move
+  out, inside their own circle, by up to 0.18 mm at Normal, 0.04 mm at Print and 0.35 mm at Legacy (m3).
+- A bored left hand loses 0.07 to 1.85 %: its flanks move in by up to 0.08 mm at Normal, 0.02 mm at Print and 0.13 mm
+  at Legacy. **The trade-off: a left hand was nearer its true volume before.**
+- Worms with no bore change by about as much.
+- A left hand's bore was pinched and is now clear to its flats (Ø8 at Normal: smallest radius 3.879 → 3.951 mm).
+- A bored worm has 13 to 24 % fewer polygons. 45 other gear and twisted-sketch builds are unchanged.
 
 ## Loft corner matching (`core-168`, `core-172`, `core-173`, `core-180`, `core-181`, 2026-12-26)
 

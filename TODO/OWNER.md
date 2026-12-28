@@ -236,18 +236,21 @@ means editing it by hand. Driven 2026-12-27.
 
 **If deferred:** it stays as it is.
 
-#### Q327 · Keep the new shape of saved helical gears (core-179)?
+#### Q327 · Keep the new shape of saved helical gears and worms (core-179, core-193)?
 
-**Question:** Assumed that the fix that makes a left and a right twist the same size should cover helical and herringbone gears as well as sketches. A saved gear changes a little when reopened: right-hand and herringbone teeth get fuller, by up to 0.10 mm at their worst point at Normal (0.02 mm at Print), which takes a little of the backlash. Keep that?
+**Question:** Assumed that the two fixes that make a left and a right twist the same size should cover helical and herringbone gears and worms, as well as sketches. Saved parts change a little when reopened. Gears: right-hand and herringbone teeth get fuller, by up to 0.10 mm at their worst point at Normal (0.02 mm at Print). Worms: right-hand ones get up to 1.3 % heavier and left-hand ones up to 1.9 % lighter. Keep that?
 
-**Background:** The corners of the gear do not move; the surface between them moves outward. The average change is 0.006 to 0.028 mm at Normal, against the 0.2 mm per side printing tolerance. A left-hand helical gear's teeth are unchanged and its bore opens by up to 0.03 mm; a left-hand ring gear's flanks move up to 0.022 mm the other way. A 20 and a 30 tooth pair still did not overlap, checked at one position. Nothing was printed. Worm gears are not changed.
+**Background, gears (core-179):** The corners of the gear do not move; the surface between them moves outward. The average change is 0.006 to 0.028 mm at Normal, against the 0.2 mm per side printing tolerance. A left-hand helical gear's teeth are unchanged and its bore opens by up to 0.03 mm; a left-hand ring gear's flanks move up to 0.022 mm the other way. A 20 and a 30 tooth pair still did not overlap, checked at one position.
+
+**Background, worms (core-193):** Both hands now have one volume, up to 1.7 % under the smooth shape at Normal. A right hand (the default) keeps its flanks and its lands move out by up to 0.18 mm at Normal (0.04 at Print). A left hand's flanks move in by up to 0.08 mm (0.02 at Print) and its hole is now clear all round. The trade-off: a left-hand worm was nearer its smooth shape before. In script tests, cuts through a worm now export open far less often (18 of 4,320, was 219). Nothing was printed, and no worm and wheel were run together.
 
 **Options:**
-- **Keep it (Recommended):** no work. Both hands are now built alike and closer to the true shape.
+- **Keep it (Recommended):** no work. Both hands are built alike.
 - **Leave gears as they were:** fix twisted sketches only. A small change in `twistedExtrude` and `groove.js`; right-hand helical gears keep their old, slightly thinner teeth.
+- **Leave worms as they were:** a one-line change in `leadExtrude`; right-hand worms stay lighter than left-hand ones and many cuts through a bored worm export open again.
 - **Explain more**
 
-**If deferred:** the new shape stays, and it ships in the next release.
+**If deferred:** the new shapes stay, and they ship in the next release.
 
 #### Q326 · Keep saved Lofts between irregular outlines changing shape (core-178)?
 

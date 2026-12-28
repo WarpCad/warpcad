@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // `gear.worm` (TODO/core-047): the worm's transverse section (`profile.gear` kind `worm`)
 // twisted through its whole length by `profile.extrudeLinear`'s `leadMm` — one
-// `extrudeFromSlices`, no boolean, so it is watertight by construction. Also the kernel's
+// `buildTwist`, no boolean, so it is watertight by construction. Also the kernel's
 // `leadMm` path itself, and the vertex/time ceiling a long worm at Print resolution must fit.
 import { describe, expect, it, vi } from 'vitest'
 import modeling from '@jscad/modeling'
@@ -12,13 +12,13 @@ import { GearBoreError, GearLimitError } from '../../gear/limits.js'
 import { isGroup } from '../group.js'
 import { evaluate, evaluateOp, expand } from '../index.js'
 import { policyFor } from '../tessellation.js'
-import { openEdgesOf } from '../watertight.js'
+import { makeWatertight, openEdgesOf } from '../watertight.js'
 import { WORM_PARAMS, worm } from './gear.worm.js'
 
 // Heavy kernel/library work: slow-but-correct under full-suite load, so a file-level budget (TODO/testing-004).
 vi.setConfig({ testTimeout: 30_000 })
 
-const { geometries, measurements } = modeling
+const { booleans, extrusions, geometries, measurements, primitives, transforms } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 
@@ -49,6 +49,17 @@ function errorOf(fn) {
     return /** @type {Error} */ (error)
   }
   throw new Error('expected an error, nothing was thrown')
+}
+
+/** Numbers from 0 to 1, the same every run (mulberry32). @param {number} seed */
+function randomFrom(seed) {
+  let state = seed
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
+  }
 }
 
 /** @param {number} rad */
@@ -164,10 +175,9 @@ describe('gear.worm — geometry', () => {
     const plain = build(BASE).solid
     const { solid, parts } = build({ ...BASE, boreMm: 6 })
     expect(openEdgesOf(solid).openEdges).toBe(0)
-    // The hole is the same policy-sampled polygon as the hidden bore cylinder, twisted with the
-    // thread, so the volume it removes is within a sliver (0.4% measured) of that cylinder's.
+    // The hole is the hidden bore cylinder's own polygon, not turned with the thread (TODO/core-193).
     const removed = measurements.measureVolume(plain) - measurements.measureVolume(solid)
-    expect(Math.abs(removed / measurements.measureVolume(parts.bore) - 1)).toBeLessThan(0.01)
+    expect(Math.abs(removed / measurements.measureVolume(parts.bore) - 1)).toBeLessThan(1e-4)
     expect(Object.keys(parts).sort()).toEqual(['bore', 'pitch', 'worm'])
   })
 
@@ -196,6 +206,93 @@ describe('gear.worm — geometry', () => {
   it('previews far cheaper than it exports: Draft samples fewer slices than Print', () => {
     expect(sizeOf(build(LONG, 'draft').solid).vertices).toBeLessThan(sizeOf(build(LONG, 'print').solid).vertices / 4)
   }, 60_000)
+})
+
+describe('gear.worm — the two hands are one worm (TODO/core-193)', () => {
+  const SHORT = Object.freeze({ ...BASE, lengthMm: 20 })
+
+  for (const [resolution, lossRatio] of /** @type {const} */ ([
+    ['legacy', 0.0125],
+    ['normal', 0.009],
+    ['print', 0.002],
+  ])) {
+    it(`have one volume, within ${lossRatio} of the section's own, and are closed at ${resolution}: 1, 2 and 4 starts, bored or not`, () => {
+      for (const starts of [1, 2, 4]) {
+        for (const boreMm of [undefined, 8]) {
+          const params = { ...SHORT, starts, ...(boreMm ? { boreMm } : {}) }
+          const label = `${starts} starts, bore ${boreMm ?? 'none'}`
+          const [right, left] = ['right', 'left'].map((handedness) => build({ ...params, handedness }, resolution).solid)
+          const volumeMm3 = measurements.measureVolume(right)
+          // A right hand was 0.3 to 2.3 % the lighter, and up to 1.8 % under the section's own.
+          expect(Math.abs(measurements.measureVolume(left) / volumeMm3 - 1), label).toBeLessThan(1e-9)
+          const section = evaluate(worm(params), { policy: policyFor(resolution) }).byId.get(boreMm ? 'face' : 'profile')
+          const exactMm3 = measurements.measureArea(/** @type {any} */ (section)) * SHORT.lengthMm
+          expect(Math.abs(volumeMm3 / exactMm3 - 1), label).toBeLessThan(lossRatio)
+          for (const solid of [right, left]) expect(openEdgesOf(solid).openEdges, label).toBe(0)
+        }
+      }
+    })
+  }
+
+  it('has a straight bore, the hidden bore cylinder’s own corners all the way up', () => {
+    for (const handedness of ['right', 'left']) {
+      const { solid, parts } = build({ ...SHORT, boreMm: 8, handedness })
+      const cylinder = geometries.geom3.toPolygons(parts.bore).flatMap(({ vertices }) => vertices)
+      const strays = geometries.geom3
+        .toPolygons(solid)
+        .flatMap(({ vertices }) => vertices.filter(([x, y]) => Math.hypot(x, y) < 4.01))
+        .map(([x, y]) => Math.min(...cylinder.map(([cx, cy]) => Math.hypot(x - cx, y - cy))))
+      expect(strays.length).toBeGreaterThan(0)
+      expect(Math.max(...strays), handedness).toBeLessThan(1e-3)
+    }
+  })
+
+  it('leaves a right hand’s flanks, which a wheel runs on, where they were', () => {
+    const records = worm(SHORT)
+    const { leadMm } = wormDimensions(SHORT)
+    const byId = evaluate(records, { policy: policyFor('normal') }).byId
+    const after = /** @type {Geom3} */ (byId.get('thread'))
+    const steps = new Set(geometries.geom3.toPolygons(after).flatMap(({ vertices }) => vertices.map(([, , z]) => z))).size - 1
+    const before = extrusions.extrudeLinear(
+      { height: 20, twistAngle: (2 * Math.PI * 20) / leadMm, twistSteps: steps },
+      /** @type {import('@jscad/modeling').geometries.geom2.Geom2} */ (/** @type {unknown} */ (byId.get('profile')))
+    )
+    /** The faces with corners at different distances from the axis, caps left out. @param {Geom3} solid */
+    const flanks = (solid) =>
+      geometries.geom3
+        .toPolygons(solid)
+        .map(({ vertices }) => vertices)
+        .filter((vertices) => vertices.some(([, , z]) => z !== vertices[0][2]))
+        .filter((vertices) => {
+          const radii = vertices.map(([x, y]) => Math.hypot(x, y))
+          return Math.max(...radii) - Math.min(...radii) > 2e-3
+        })
+        .map((vertices) => vertices.map((vertex) => vertex.join()).join(' '))
+    expect(flanks(after).length).toBeGreaterThan(1000)
+    expect(flanks(after)).toEqual(flanks(before))
+  })
+
+  // Walls that lay within a degree of dozens of others were split at corners that do not agree: five of
+  // these right-hand cuts were open. Fewer than 1 cut in 100 still is (5 of 720 over both hands of this
+  // worm at this resolution, 18 of 4,320 over every case swept), so these seeded ones are not a proof
+  // for any other. The sweep is in `docs/decisions/geometry-kernel.md`, "Twisted extrude walls".
+  it('a hole across a bored worm exports closed in either hand', () => {
+    const random = randomFrom(193)
+    /** @type {string[]} */
+    const open = []
+    const worms = ['right', 'left'].map((handedness) => build({ ...SHORT, boreMm: 8, handedness }, 'legacy').solid)
+    for (let cut = 0; cut < 7; cut += 1) {
+      const hole = transforms.translate(
+        [4 * random() - 2, 4 * random() - 2, 14 * random() - 7],
+        transforms.rotate([Math.PI / 2, 0, 2 * Math.PI * random()], primitives.cylinder({ radius: 1 + 2 * random(), height: 60, segments: 32 }))
+      )
+      worms.forEach((solid, hand) => {
+        const { openEdges } = openEdgesOf(makeWatertight(booleans.subtract(solid, hole)))
+        if (openEdges > 0) open.push(`${hand ? 'left' : 'right'} hand, cut ${cut}: ${openEdges} open edges`)
+      })
+    }
+    expect(open).toEqual([])
+  })
 })
 
 describe('gear.worm — degenerate input, refused or built by name', () => {
@@ -265,6 +362,31 @@ describe('profile.extrudeLinear `leadMm` — the twist path for a worm (core-047
     const [[hx0], [hx1]] = measurements.measureBoundingBox(half)
     expect(hx0).toBeLessThan(-7)
     expect(hx1).toBeGreaterThan(7)
+  })
+
+  it('turns every hole but a round one on the axis', () => {
+    /** The corners halfway up, half a turn on, against the profile's own there. @param {Record<string, unknown>} hole */
+    const strayMm = (hole) => {
+      const { byId } = evaluate(
+        [
+          { id: 'p', op: 'profile.circle', params: { diameter: 40, segments: 40 } },
+          { id: 'h', op: String(hole.op), params: /** @type {Record<string, unknown>} */ (hole.params) },
+          { id: 'f', op: 'boolean.subtract', target: 'p', operands: ['h'] },
+          { id: 'x', op: 'profile.extrudeLinear', target: 'f', params: { height: 7, leadMm: 20 } },
+        ],
+        { policy: policyFor('normal') }
+      )
+      const solid = /** @type {Geom3} */ (byId.get('x'))
+      expect(openEdgesOf(solid).openEdges).toBe(0)
+      const inside = (/** @type {number} */ zMm) =>
+        geometries.geom3.toPolygons(solid).flatMap(({ vertices }) => vertices.filter(([x, y, z]) => Math.abs(z - zMm) < 1e-9 && Math.hypot(x, y) < 15))
+      const bottom = inside(0)
+      return Math.max(...inside(7).map(([x, y]) => Math.min(...bottom.map(([bx, by]) => Math.hypot(x - bx, y - by)))))
+    }
+    expect(strayMm({ op: 'profile.circle', params: { diameter: 10, segments: 24 } })).toBe(0)
+    // Off the axis, and a hexagon on it: both would be another shape if they did not turn.
+    expect(strayMm({ op: 'profile.circle', params: { diameter: 10, center: [3, 0], segments: 24 } })).toBeGreaterThan(1)
+    expect(strayMm({ op: 'profile.circle', params: { diameter: 10, segments: 6 } })).toBeGreaterThan(0.5)
   })
 
   it('refuses a lead that is not a positive number, a hand that is not right or left, and mixing it with twistDeg', () => {

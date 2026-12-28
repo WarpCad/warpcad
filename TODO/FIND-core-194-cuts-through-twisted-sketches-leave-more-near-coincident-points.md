@@ -26,6 +26,11 @@ tried. CuraEngine welds within 30 um (`docs/decisions/geometry-kernel.md`), so i
 Measure first whether a slicer reports these. If it does, merge near-coincident points in the export repair, or route
 these booleans through `retessellate.js` (`core-190`) and count again.
 
+**A lead from `core-193` (untested here).** Helical gears and twisted sketches still turn a round bore on the axis,
+whose walls can then lie within a degree of dozens of others, and a boolean splits such walls badly. Worms stopped
+turning theirs (`buildTwist`'s `thread` option) and far fewer cuts through them came out open. Not turning the bore here
+might help; count it on the same holes.
+
 ## Effort
 
 M

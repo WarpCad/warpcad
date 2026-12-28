@@ -423,7 +423,7 @@ section ("Gears") and its row order, empty until then.
   half, back over the upper), never two halves unioned on coincident faces. At beta = 0 a
   herringbone stays a chevron with no twist: a spur gear with a seam, valid and watertight.
   Since `core-179` the walls of a helical or herringbone run are built by `kernel/twist.js`, not
-  `extrudeFromSlices` (`geometry-kernel.md`, "Twisted extrude walls"). Worms still use `extrudeLinear`.
+  `extrudeFromSlices` (`geometry-kernel.md`, "Twisted extrude walls"). Worms use it too since `core-193`.
 - **`grooveMm` (the relief gap at the apex) is not built.** It is refused as an unknown
   parameter by name, and filed as `core-062` (M11, low priority). Built since: see the
   `core-062` addendum below.
@@ -558,7 +558,7 @@ section ("Gears") and its row order, empty until then.
   union is not watertight even after `makeWatertight` (10, 49, 6 and 30 open edges at 1, 2 and 4 starts and
   on a 200 mm worm), and each union takes 0.3–1.7 s. Instead, the section `r(θ)` has Archimedean flanks,
   `r = r_p + (s/2 − |θ|·lead/2π)/tan α`, between tip and root arcs. `profile.extrudeLinear` turns it once
-  per lead with a new `leadMm` / `handedness` pair. That is one `extrudeFromSlices` with no boolean: 0 open
+  per lead with a new `leadMm` / `handedness` pair. That is one `extrudeFromSlices` (`kernel/twist.js` since `core-193`) with no boolean: 0 open
   edges with no repair. The cost is more triangles at the same tolerance, because the lands are sampled in
   every slice. `leadMm` steps are the design resolution per turn (`twistStepsFor` of one turn), are never
   fewer than Draft's, and are held to the same 2,000,000-vertex budget as `twistDeg`, checked before
