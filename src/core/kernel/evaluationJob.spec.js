@@ -6,6 +6,7 @@ import { combine } from './group.js'
 import { evaluate, evaluateOp } from './index.js'
 import { createGeometryCache, createLatestOnlyQueue, resultTransferables, runEvaluationJob } from './evaluationJob.js'
 import { measureGeometry } from './measure.js'
+import * as kernelBooleans from './retessellate.js'
 import { packGeometry, transferablesOf, unpackGeometry } from './transport.js'
 
 /**
@@ -277,7 +278,7 @@ describe('runEvaluationJob — the worker-side geometry cache (TODO/core-086)', 
     const { plate, pi } = operands()
     const cache = createGeometryCache()
     run({ kind: 'measure', bodies: [packGeometry(pi, { planes: true })], keys: ['pi'] }, cache)
-    const union = vi.spyOn(modeling.booleans, 'union')
+    const union = vi.spyOn(kernelBooleans, 'union')
     try {
       const cut = run({ kind: 'boolean', op: 'boolean.subtract', operands: [packGeometry(plate, { planes: true }), { cached: 'pi' }], pieces: [undefined, undefined] }, cache)
       expect(cut.error).toBeUndefined()

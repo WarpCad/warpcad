@@ -1977,6 +1977,8 @@ selected (step 6).
 `docs/decisions/interaction-model-qa.md` control 5 flagged for this scenario — the
 original §9 draft only checked count-gating, not the order indicator.)*
 
+**Last run**: 2026-12-28 06:14 UTC (`core-190`, lane a1, uncommitted tree; by spec) — **PASS**: `boolean-operations.e2e.js` and `boolean-flush.e2e.js` green, pair chromium-phone + webkit-tablet. Kernel only; no control moved.
+
 **Last run**: 2026-12-23 07:05 UTC (`core-149`, tree with the thin-skin guard in `flatFaces.js`) — **PASS (by spec, not hand-driven)**: `boolean-operations.e2e.js` (count gate, base/subtrahend indicator, Subtract result) green in the rotating pair firefox-laptop + webkit-phone; `boolean-flush.e2e.js` green in the same run. The change is in the export repair only, so no control moved.
 **Last run**: 2026-12-22 02:36 UTC (`ui-204`, uncommitted tree, production build) — **PASS (driven)**: phone 390x844 Chromium, trusted CDP touch (Library drags, taps only), two Cubes: at 1 selected **Combine** was disabled with "Select 2 or more solids"; the second added by the Objects list's check, it showed a **5** badge and the line "Cube 2 then Cube 1" with the base and secondary colours marked; Combine opened over the Inspector sheet, Union, Subtract and Intersect were enabled, and Subtract left one selected body and disabled Combine again, no page errors. Also `boolean-operations.e2e.js` green on chromium-phone and chromium-tablet.
 **Last run**: 2026-12-21 04:07 UTC (`ui-201`, uncommitted tree, production build) — **PASS (driven)**: laptop Chromium 1440x900 and 820x1180, two shapes dragged from the Library with a wobbly real mouse: at 1 selected Union disabled with "Select 2 or more solids", at 2 (second ticked in the Objects list) enabled with "Sphere 1 then Cube 1", Subtract left one selected body and Union disabled again. Phone not driven for the boolean steps; `run` and its gates did not change.
@@ -2228,6 +2230,8 @@ mm cube minus an m10 hex bolt, length 12, wholly inside it) this is a measured
 Subtract now leaves.
 
 **Also re-drive**: Not yet hand-driven since ui-063 changed Snap/Align operand naming; drive once at the next milestone check (ui-063).
+
+**Last run**: 2026-12-28 06:14 UTC (`core-190`, lane a1, uncommitted tree; by spec) — **PASS**: `inspector-hidden-parts`, `part-default-hidden` and `gizmo-overlay-pixels` green, pair chromium-phone + webkit-tablet.
 
 **Last run**: 2026-12-23 07:05 UTC (`core-149`, tree with the thin-skin guard in `flatFaces.js`) — **PASS (by spec, not hand-driven)**: `gizmo-overlay-pixels`, `inspector-hidden-parts` and `part-default-hidden` green in firefox-laptop + webkit-phone; the kernel result of the bolt-tap Subtract is untouched (the fix is after the kernel, in the export repair).
 **Last run**: 2026-12-22 02:36 UTC (`ui-204`, uncommitted tree, production build) — **PASS (by spec)**: `gizmo-overlay-pixels` (the bolt-tap Subtract), `pi-hole-subtract`, `part-default-hidden` and the sub-part cases of `boolean-operations` green on chromium-phone and chromium-tablet (Subtract is inside **Combine** now, and the toolbar's operand line, shown again at phone width, reads "Cube 1 then Bolt / screw 1 › tap"), and in the landing pair chromium-laptop + firefox-phone. Not hand-driven: the scenario's steps are those specs' steps, and the new toolbar route is driven in scenario 4.
@@ -3182,6 +3186,8 @@ reopens with the result intact, and **Edit sketch** on a fresh tube still opens 
 outlines after a reload. Step 10 works with no modifier key; at 390 px the toolbar clears
 the orientation gizmo (finding #2) and nothing pops up over the drawing plane (finding #3).
 
+**Last run**: 2026-12-28 06:14 UTC (`core-190`, lane a1, uncommitted tree; by spec) — **PASS**: `sketch-primitive.e2e.js` green, pair chromium-phone + webkit-tablet.
+
 **Last run**: 2026-12-28 01:38 UTC (`core-206`, lane a2) — **PASS**. Driven by script on a production build, Chromium 390x844, 820x1180 and 1440x900, light and dark: tube drawn (two circles, Hole, Linear 30), a Cube set over part of it and Subtract (52560.8 mm3, the same after reload), with a mouse; steps 2 to 7 again at 390x844 by real touch. Then a 20 x 15 x 10 mm plate less a 4 mm Cylinder, turned 17 degrees and moved in the Inspector: a 1 mm Fillet on Top and a 1 mm Chamfer on Bottom were accepted (2877.541, 2857.02, 2816.049 mm3). `sketch-primitive.e2e.js` and `fillet-chamfer-operation.e2e.js` (core-176, core-187, core-188) green in the landing pair chromium-laptop + firefox-phone (1903 passed, 408 skipped, 0 failed).
 
 **Last run**: 2026-12-27 23:48 UTC (`core-192`, lane a3; spec, plus a drive of the changed part) — **PASS for what this task can affect (Loft)**: `e2e/sketch-primitive.e2e.js` green in the landing pair firefox-tablet + chromium-laptop (1866 passed, 0 failed across the suite). Driven by script on a production build, Chromium 1440x900 and WebKit 390x844: a 5 mm radius circle under a centred 6 x 16 or 16 x 6 mm rectangle, 6 mm up, is 531.811 mm3 both ways; under the docs' L 581.620, and 610.456 with the L turned a quarter turn (not symmetric, `core-212`); a hexagon under 20 x 10 is 873.927 and under 10 x 20 870.985. The tube, Subtract, reload and touch-only steps were not driven.
@@ -3717,6 +3723,8 @@ Control names: header **File ▾ → Export…** (`file-export`), which opens th
   press Export. (This scenario originally said `warpcad-scene.obj` here; it only becomes that with
   two or more bodies in the scope — see the 2026-09-21 re-check.)
 - Step 7: a single `.glb` file downloads and shows the same shape.
+
+**Last run**: 2026-12-28 06:14 UTC (`core-190`, lane a1, uncommitted tree; by spec, plus a driven export) — **PASS**: `export-ui.e2e.js` green, pair chromium-phone + webkit-tablet. Driven by script on a production build, laptop 1440x900, Chromium, Firefox and WebKit: a 24-slice wing with a box **Union**ed and, separately, **Subtract**ed, then **Export…** STL, 0 open sides and no error (the build before this change wrote 9 open sides for each and said Exported). Steps 6 and 7 not driven; no outside viewer or slicer.
 
 **Last run**: 2026-12-28 04:08 UTC (`core-213`, lane a3, uncommitted tree; **driven**) — **PASS**: by script on a production build, laptop 1440x900 Chromium. **Export…** dimmed with `Nothing to export`; a Cube and a Cylinder **Union**, popover reads `Selection — Union 1` with STL, `union-1.stl` (0 open sides, 302 triangles), chip `Exported union-1.stl`; then OBJ (302 faces) and `.glb`. Also Text labels, laptop Chromium and phone 390x844 WebKit: `Label`, `8`, `208`, `WarpCad 2.8` and dotted punctuation each export with 0 open sides; an `8` engraved into a 40 x 20 x 2 mm plate too; **Print pieces** accepts both. Step 5's outside viewer NOT DRIVEN, step 6's mesh viewers NOT DRIVEN, scenario 11 itself not driven at phone or tablet.
 
@@ -4421,6 +4429,8 @@ wing** (no new body, its span about 20 % longer) rather than building a second o
 
 **Repeatable number** (`ai-011`): `ANTHROPIC_API_KEY=… npm run eval:ai -- --case airfoil-wing` runs this
 sentence several times and scores the geometry (`bench/ai/README.md`); it never runs in CI.
+
+**Last run**: 2026-12-28 06:14 UTC (`core-190`, lane a1, uncommitted tree; by spec) — **PASS for what this task can affect (kernel booleans on a wing)**: `ai-wing.e2e.js` and `sketch-airfoil.e2e.js` green, pair chromium-phone + webkit-tablet. No live model.
 
 **Last run**: 2026-12-28 UTC (`core-207`, lane a3; spec, plus a driven wing split) — **PASS for what this task can affect (plumbing and the exported wing)**: `e2e/ai-scripted.e2e.js`, `e2e/ai-wing.e2e.js` and `e2e/sketch-airfoil.e2e.js` in the landing runs. Split and export of a lofted NACA 4415 wing driven by script (see scenario 11). No live model, no slicer, no step of the scenario driven by hand.
 

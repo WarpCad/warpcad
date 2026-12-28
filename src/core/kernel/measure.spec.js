@@ -15,6 +15,7 @@ import {
   rememberMeasurement,
   wallThickness,
 } from './measure.js'
+import * as kernelBooleans from './retessellate.js'
 import { makeWatertight } from './watertight.js'
 
 // Heavy kernel/library work: slow-but-correct under full-suite load, so a file-level budget (TODO/testing-004).
@@ -90,7 +91,7 @@ describe('boundsOf a group, without a union (TODO/core-029)', () => {
 
   it('never runs a boolean union for a hole-free composite', () => {
     const group = evaluateOp('raspberrypi.bplus', {})
-    const union = vi.spyOn(booleans, 'union')
+    const union = vi.spyOn(kernelBooleans, 'union')
     boundsOf(group)
     expect(union).not.toHaveBeenCalled()
   })

@@ -1126,8 +1126,9 @@ a lost area back.
 
 **Fix / Prevention:** when a boolean's result is open along a flat face, compare that face's **signed** area
 (each polygon's, with its sign) before and after `retessellate`, on the booleans' `*Geom3Sub` result. A
-screenshot and an unsigned total both mislead. Split and Bisect use the corrected sweep in
-`src/core/kernel/retessellate.js`; the kernel's other booleans still use JSCAD's own.
+screenshot and an unsigned total both mislead. Every boolean the kernel runs on solids uses the corrected
+sweep in `src/core/kernel/retessellate.js` (`core-190`): import `union`, `subtract` and `intersect` from there,
+never `modeling.booleans` (`booleans.spec.js` fails on a file that does).
 
 **Steps taken to resolve:** compared each cut face's area with the true section before and after the merge,
 traced the sweep height by height to the step that lost it, then cut 200 wings before and after.

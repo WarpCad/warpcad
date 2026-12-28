@@ -42,6 +42,7 @@ import {
   translate,
 } from './group.js'
 import v1Reference from './__fixtures__/modify.v1-reference.json'
+import * as kernelBooleans from './retessellate.js'
 
 const { measurements, primitives, transforms } = modeling
 /** @param {Geom3} a @param {Geom3} b */
@@ -213,7 +214,7 @@ describe('combine — one union per group (TODO/core-079)', () => {
   it('unions a group once: the second toGeom3 is the same solid, with no union run', () => {
     const group = manyParts()
     const first = toGeom3(group)
-    const union = vi.spyOn(modeling.booleans, 'union')
+    const union = vi.spyOn(kernelBooleans, 'union')
     try {
       expect(toGeom3(group)).toBe(first)
       expect(combine(group)).toBe(first)
@@ -237,7 +238,7 @@ describe('combine — one union per group (TODO/core-079)', () => {
     const group = manyParts()
     const elsewhere = toGeom3(manyParts())
     rememberCombined(group, elsewhere)
-    const union = vi.spyOn(modeling.booleans, 'union')
+    const union = vi.spyOn(kernelBooleans, 'union')
     try {
       expect(toGeom3(group)).toBe(elsewhere)
       expect(union).not.toHaveBeenCalled()
@@ -1600,7 +1601,7 @@ describe('add() and a hostile part name (TODO/io-024)', () => {
 })
 
 describe('a hole-free group is measured without a union (TODO/io-024)', () => {
-  const { booleans, primitives, transforms } = modeling
+  const { primitives, transforms } = modeling
   /** Three overlapping boxes, one of them hidden. */
   function threeBoxes() {
     let group = createGroup('assembly')
@@ -1614,7 +1615,7 @@ describe('a hole-free group is measured without a union (TODO/io-024)', () => {
     const { vi } = await import('vitest')
     const group = threeBoxes()
     const expected = boundsOfUnion(group)
-    const spy = vi.spyOn(booleans, 'union')
+    const spy = vi.spyOn(kernelBooleans, 'union')
     try {
       const [min, max] = localBoundsOf(group, [0, 0, 0])
       expect(spy).not.toHaveBeenCalled()
@@ -1634,7 +1635,7 @@ describe('a hole-free group is measured without a union (TODO/io-024)', () => {
     // The old answer: un-turn the union.
     const expectedSolid = toGeom3(turned)
     const expected = localBoundsOf(expectedSolid, [0.3 * 57.29577951308232, -0.2 * 57.29577951308232, 0.7 * 57.29577951308232], pivot)
-    const spy = vi.spyOn(booleans, 'union')
+    const spy = vi.spyOn(kernelBooleans, 'union')
     try {
       const [min, max] = localBoundsOf(turned, [0.3 * 57.29577951308232, -0.2 * 57.29577951308232, 0.7 * 57.29577951308232], pivot)
       expect(spy).not.toHaveBeenCalled()
@@ -1654,14 +1655,14 @@ describe('a hole-free group is measured without a union (TODO/io-024)', () => {
 })
 
 describe('drawnSolidOf: what a ghost draws (TODO/io-024)', () => {
-  const { booleans, geometries, primitives } = modeling
+  const { geometries, primitives } = modeling
   it('puts a hole-free group\'s visible parts side by side, never a union', async () => {
     const { vi } = await import('vitest')
     let group = createGroup('g')
     group = add(group, primitives.cuboid({ size: [10, 10, 10] }), 'a')
     group = add(group, primitives.cuboid({ size: [4, 4, 4], center: [3, 0, 0] }), 'b')
     group = add(group, primitives.cuboid({ size: [99, 99, 99] }), 'hidden', { hidden: true })
-    const spy = vi.spyOn(booleans, 'union')
+    const spy = vi.spyOn(kernelBooleans, 'union')
     try {
       const drawn = drawnSolidOf(group)
       expect(spy).not.toHaveBeenCalled()

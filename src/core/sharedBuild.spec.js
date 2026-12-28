@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import modeling from '@jscad/modeling'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { observe } from './__fixtures__/documentObservation.js'
 import { createDocument } from './document.js'
+import * as kernelBooleans from './kernel/retessellate.js'
 import { serializeProject } from './project.js'
 import { foldProjectText, foldProjectTextWithBuild, runSharedBuildJob, sharedBuildTransferables } from './sharedBuild.js'
 
@@ -48,7 +48,7 @@ function projectText(sphereDiameter = 14) {
  * @returns {{ value: T, booleans: number }}
  */
 function countingBooleans(run) {
-  const spies = ['union', 'subtract', 'intersect'].map((name) => vi.spyOn(/** @type {any} */ (modeling.booleans), name))
+  const spies = ['union', 'subtract', 'intersect'].map((name) => vi.spyOn(/** @type {any} */ (kernelBooleans), name))
   try {
     const value = run()
     return { value, booleans: spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0) }

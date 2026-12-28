@@ -33,9 +33,10 @@ import modeling from '@jscad/modeling'
 import { exportBodies } from '../src/core/export.js'
 import { curaMeshCheck } from '../src/core/kernel/__fixtures__/curaMesh.js'
 import { evaluateOp } from '../src/core/kernel/index.js'
+import * as booleans from '../src/core/kernel/retessellate.js'
 import { makeWatertight, openEdgesOf } from '../src/core/kernel/watertight.js'
 
-const { booleans, measurements, primitives } = modeling
+const { measurements, primitives } = modeling
 
 /** @type {[string, number][]} */
 const SIZES = [

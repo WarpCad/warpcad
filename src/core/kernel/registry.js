@@ -35,11 +35,12 @@
 import modeling from '@jscad/modeling'
 
 // See group.js: default import, not named, so this runs under raw Node ESM too.
-const { booleans, extrusions, geometries, maths, measurements, primitives, transforms } = modeling
+const { extrusions, geometries, maths, measurements, primitives, transforms } = modeling
 
 import { chamferRim, filletRim } from './fillet.js'
 import { flushOperands, snapToFlush } from './flush.js'
 import { offset } from './offset.js'
+import * as booleans from './retessellate.js'
 import {
   add,
   align,

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import modeling from '@jscad/modeling'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toRaw } from 'vue'
 
 import { observe } from '../core/__fixtures__/documentObservation.js'
 import { createDocument } from '../core/document.js'
+import * as kernelBooleans from '../core/kernel/retessellate.js'
 import { parseNdjson, serializeNdjson } from '../core/ndjson.js'
 import { serializeProject } from '../core/project.js'
 import { foldProjectText, runSharedBuildJob } from '../core/sharedBuild.js'
@@ -302,7 +302,7 @@ describe('share store — Make my own copy takes what the Shared view built (TOD
    * @param {() => Promise<unknown>} run
    */
   async function countingBooleans(run) {
-    const spies = ['union', 'subtract', 'intersect'].map((name) => vi.spyOn(/** @type {any} */ (modeling.booleans), name))
+    const spies = ['union', 'subtract', 'intersect'].map((name) => vi.spyOn(/** @type {any} */ (kernelBooleans), name))
     try {
       await run()
       return spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0)

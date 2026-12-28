@@ -4,6 +4,7 @@ import modeling from '@jscad/modeling'
 
 import { combine, isGroup, volumeOf } from './group.js'
 import { evaluate, evaluateOp, expand, registry } from './index.js'
+import * as kernelBooleans from './retessellate.js'
 
 const { measurements } = modeling
 
@@ -691,7 +692,7 @@ describe('the scene group combines a group-valued body only when read (TODO/io-0
 
   it('folds a named group without a union, and the part reads as the combined solid', async () => {
     const { vi } = await import('vitest')
-    const spy = vi.spyOn(modeling.booleans, 'union')
+    const spy = vi.spyOn(kernelBooleans, 'union')
     try {
       const { group } = evaluate(records)
       expect(spy).not.toHaveBeenCalled()
@@ -710,7 +711,7 @@ describe('the scene group combines a group-valued body only when read (TODO/io-0
   it('stays unread while later records are added to the scene, with or without the fold cache', async () => {
     const { vi } = await import('vitest')
     for (const cache of [null, new WeakMap()]) {
-      const spy = vi.spyOn(modeling.booleans, 'union')
+      const spy = vi.spyOn(kernelBooleans, 'union')
       try {
         const first = evaluate(records, { cache })
         const second = evaluate([{ id: 'c', op: 'primitive.cuboid', name: 'Cube', params: { size: [1, 1, 1] } }], {

@@ -20,8 +20,11 @@
  *   corner skipped must also lie within 1e-5 mm of the side that replaces it. {@link extendSide}.
  *
  * Everything else is as JSCAD has it, to the last bit, so a solid that neither fault touches comes
- * out number for number the same (`retessellate.spec.js`). Split and Bisect use it; the kernel's
- * other booleans still use JSCAD's own.
+ * out number for number the same (`retessellate.spec.js`).
+ *
+ * Every boolean the kernel runs goes through here (`TODO/core-190`): `union`, `subtract` and
+ * `intersect` take what JSCAD's take, in the same forms, and hand 2D outlines, which have no faces to
+ * merge, on to JSCAD's. `booleans.spec.js` fails on a file that goes back to the package's own.
  *
  * Ported from `@jscad/modeling` 2.13.0, `src/operations/modifiers/retessellate.js` and
  * `reTesselateCoplanarPolygons.js`, and the three `src/operations/booleans/*Geom3.js` that call them.
@@ -74,38 +77,47 @@ const SAME_PLANE_MM = 0.000000015
 const HEIGHT_BINS_PER_MM = 10 / EPS
 
 /**
- * `booleans.union` for solids.
+ * JSCAD's `booleans.union`, its merge corrected for solids.
  *
- * @param {...Geom3} solids At least one.
- * @returns {Geom3}
+ * @type {typeof modeling.booleans.union}
  */
-export function union(...solids) {
+export const union = corrected(modeling.booleans.union, (solids) => {
   // Joined in pairs, then the pairs in pairs, and so on.
   const queue = [...solids]
   for (let index = 1; index < queue.length; index += 2) queue.push(unionSub(queue[index - 1], queue[index]))
-  return retessellate(queue[queue.length - 1])
-}
+  return queue[queue.length - 1]
+})
 
 /**
- * `booleans.subtract` for solids.
+ * JSCAD's `booleans.subtract`, its merge corrected for solids: the first less all the others.
  *
- * @param {Geom3} solid
- * @param {...Geom3} others Cut out of it.
- * @returns {Geom3}
+ * @type {typeof modeling.booleans.subtract}
  */
-export function subtract(solid, ...others) {
-  return retessellate(others.reduce((left, other) => subtractSub(left, other), solid))
-}
+export const subtract = corrected(modeling.booleans.subtract, (solids) => solids.reduce((left, other) => subtractSub(left, other)))
 
 /**
- * `booleans.intersect` for solids.
+ * JSCAD's `booleans.intersect`, its merge corrected for solids.
  *
- * @param {Geom3} solid
- * @param {...Geom3} others
- * @returns {Geom3}
+ * @type {typeof modeling.booleans.intersect}
  */
-export function intersect(solid, ...others) {
-  return retessellate(others.reduce((left, other) => intersectSub(left, other), solid))
+export const intersect = corrected(modeling.booleans.intersect, (solids) => solids.reduce((left, other) => intersectSub(left, other)))
+
+/**
+ * One boolean for whatever JSCAD's takes. Only solids are handled here. Outlines, and what JSCAD
+ * refuses (nothing at all, or solids mixed with outlines), go to JSCAD's own.
+ *
+ * @template {(...shapes: any[]) => any} Combine
+ * @param {Combine} jscad
+ * @param {(solids: Geom3[]) => Geom3} combine The fragments of the result, not merged. Given at least one solid.
+ * @returns {Combine}
+ */
+function corrected(jscad, combine) {
+  return /** @type {Combine} */ (
+    (/** @type {any[]} */ ...shapes) => {
+      const flat = shapes.flat(Infinity)
+      return flat.length > 0 && flat.every(geom3.isA) ? retessellate(combine(flat)) : jscad(...shapes)
+    }
+  )
 }
 
 /**

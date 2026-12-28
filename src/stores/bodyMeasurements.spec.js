@@ -2,11 +2,11 @@
 // @ts-nocheck — FakeWorker duck-types only the slice of `Worker` the client uses.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import modeling from '@jscad/modeling'
 
 import { setEvaluationWorkerFactory } from '../core/kernel/evaluationClient.js'
 import { runEvaluationJob } from '../core/kernel/evaluationJob.js'
 import { measureGeometry } from '../core/kernel/measure.js'
+import * as kernelBooleans from '../core/kernel/retessellate.js'
 import { useDocumentStore } from './document.js'
 
 /**
@@ -77,7 +77,7 @@ describe('body summaries with the evaluation worker (TODO/core-029)', () => {
   it('refresh() never unions a composite on the main thread', () => {
     const doc = useDocumentStore()
     doc.append(PI)
-    const union = vi.spyOn(modeling.booleans, 'union')
+    const union = vi.spyOn(kernelBooleans, 'union')
     doc.refresh()
     expect(union).not.toHaveBeenCalled()
   })

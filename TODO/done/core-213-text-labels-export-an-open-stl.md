@@ -79,7 +79,7 @@ Unioned onto a 40 x 20 x 2 mm plate (Node), `8` reads 68 and `Label` 45.
 ## Proposed fix
 
 Find why the union of the strokes comes out open. Two things to try: union the stroke outlines in 2D and extrude once;
-or run `text.label` on the booleans `core-177` fixed ([`core-190`](../FIND-core-190-other-booleans-still-use-the-faulty-merge.md)).
+or run `text.label` on the booleans `core-177` fixed ([`core-190`](core-190-other-booleans-still-use-the-faulty-merge.md)).
 [`core-070`](../DEFER-core-070-jscad-v3-outline-walls-and-text-labels.md) (parked, the JSCAD V3 switch) found that V3
 closes the default label; `8` was not checked there for closure. Whether Export should also warn about an open body,
 as Print pieces does, is part of this task.

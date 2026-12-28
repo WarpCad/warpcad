@@ -385,10 +385,28 @@ each slice and a nut's collar as an outer loop, so no 3D boolean is used and the
 height, so three corners within about 2 µm in height stop that side moving. And it takes a side to run
 straight on past a corner that bends by up to about a quarter of a degree. Split and Bisect on a 64-slice
 wing came out with open edges from both. `src/core/kernel/retessellate.js` is a port of the sweep (MIT,
-see `LICENSING.md`) with both corrected, used by Split, Bisect and the joint booleans. The kernel's other
-booleans still use JSCAD's. **On an upgrade, check whether both are fixed upstream: then that file can
-go.** Patching `node_modules` (or `patch-package`) was the other way, not taken because it would add a
-dependency and change every boolean at once.
+see `LICENSING.md`) with both corrected. **On an upgrade, check whether both are fixed upstream: then that
+file can go.** Patching `node_modules` (or `patch-package`) was the other way, not taken because it would
+add a dependency.
+
+**Every boolean on solids goes through it (`core-190`, 2026-12-28).** `core-177` moved only Split, Bisect and
+the joint booleans. `union`, `subtract` and `intersect` there now take what JSCAD's take (lists, nested
+lists, one operand) and hand 2D outlines, and anything refused, on to JSCAD's own, so callers changed only
+their import. `booleans.spec.js` fails on a file under `src/` that goes back to `modeling.booleans`.
+
+- On a 24-slice wing with a box, through the registry, 10 of 90 Union and Subtract runs were still open after
+  the repair with JSCAD's merge (6 to 16 edges); none of the 90 is now. The largest volume error fell from
+  1.66 mm3 to 0.0006 mm3.
+- Elsewhere results barely move. Of 3,981 default-built ops and recipes, 3,979 are bit-identical and the other
+  two differ by at most 0.0003 mm3; 767 of 767 bodies from the example, docs and e2e projects are
+  bit-identical. No closed body became open. Saved wing-like models rebuild very slightly differently.
+- No slower (Node, median): a plate less 100 holes 3,812 to 3,604 ms, a block less an M10 thread 943 to 794 ms,
+  a 24-slice wing less a box 92.9 to 85.3 ms, a 64-slice wing plus a box 232 to 236 ms.
+- One cost: the export of a block cut with an M6 left-hand ISO `thread.rod` holds 2 triangles with no area
+  (was 0) and 10 fold lines in the Cura check (was 8), all on one 23 µm side. It stays closed and its volume
+  is slightly nearer the true one. The limits in `watertightThreadCut.spec.js` moved for that setting only.
+- Not solved: open results that come from the cutting step itself, not the merge. Wing profiles with a normal
+  number of points still refuse Fillet at 0.2 mm and above, as before.
 
 ## Text labels: cover the strokes flat, extrude once (`core-213`, 2026-12-28)
 
@@ -417,7 +435,9 @@ closed. "Label" builds in 0.6 ms (was 2.8).
 - The dots (`i`, `j`, `!`, `?`, `.`, `:`, `;`) are hollow diamonds, as before: the stroke is far wider than the dot's loop
   and `expand` turns its inner edge inside out.
 - `strokeWidth` is how far a stroke reaches to **each side** of its line, so a stroke is twice that across.
-- Not solved: `boolean.union` of sound, overlapping stroke prisms can still come out open (`core-190`).
+- Not solved: `boolean.union` of sound, overlapping stroke prisms can still come out open. `core-190` moved
+  Union to the corrected merge and the counts did not change (`%` 7, `@` 72 and 48, `a` 6), so the cutting step
+  is the cause.
 
 ## Warped Loft walls (`core-171`, 2026-12-25)
 

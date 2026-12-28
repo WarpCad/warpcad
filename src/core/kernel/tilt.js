@@ -60,8 +60,9 @@ import { UserFacingError } from '../userError.js'
 import { hiddenNamesOf, isGroup, pick } from './group.js'
 import { FLUSH_TOLERANCE_MM, OVERLAP_EPSILON_MM3, intersectionOf, memoBoundsOf } from './measure.js'
 import { CLEARANCE_PREFIX, overlapsAmong } from './overlap.js'
+import * as booleans from './retessellate.js'
 
-const { booleans, geometries, measurements, primitives, transforms } = modeling
+const { geometries, measurements, primitives, transforms } = modeling
 const { geom3 } = geometries
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */

@@ -51,13 +51,13 @@
 import modeling from '@jscad/modeling'
 
 import { assertRecordColor } from './colors.js'
-import { intersect, subtract } from './retessellate.js'
+import * as booleans from './retessellate.js'
 import { UserFacingError } from '../userError.js'
 
 // `@jscad/modeling@2.x` is CommonJS. A bundler resolves its named exports, but raw
 // Node ESM does not — and `CLAUDE.md` requires `src/core/` to be testable in plain
 // Node. Destructuring the default export works under both.
-const { booleans, measurements, primitives, transforms } = modeling
+const { measurements, primitives, transforms } = modeling
 const { geom3 } = modeling.geometries
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
@@ -2059,9 +2059,8 @@ function cutHalfSpaces(geometry, axisIndex, cutMm) {
   }
   const halfSpace = primitives.cuboid({ size: halfSpaceSize, center: halfSpaceCentre })
   return {
-    // Not `booleans`: its merge can spoil the cut face and leave the piece open (`TODO/core-177`).
-    lower: subtract(geometry, halfSpace),
-    upper: intersect(geometry, halfSpace),
+    lower: booleans.subtract(geometry, halfSpace),
+    upper: booleans.intersect(geometry, halfSpace),
   }
 }
 

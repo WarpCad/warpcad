@@ -1,5 +1,25 @@
 # LinkedIn Posts
 
+## [2026-12-28T06:30:00Z] — The wing that exported with holes (core-190)
+
+**Post:** A slicer needs a closed surface. WarpCad could give it one with holes: join a box to a lofted wing, or cut one out, export, and some placements wrote open sides while the app reported a normal export. In 90 tries with one test wing, 10 results were open.
+
+The cause was in how the geometry library merges flat faces after a boolean. We had already corrected a copy of that step for splitting a part. It now runs after every union, subtract and intersect on solids, and a test fails if a file goes back to the library's own. The same 90 tries now all come out closed, and it is no slower.
+
+It does not fix every open result. Some come from the cutting step itself, and those are unchanged. Not released yet.
+
+Built with Claude Code.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+10 of 90 before, 0 now -> Node, 24-slice wing with a box through the registry, this task
+normal export reported -> production build of the old code, driven by script: 9 open sides, status Exported
+no slower -> Node medians: plate less 100 holes, block less M10 thread, wing less box, wing plus box (the last 232 to 236 ms)
+cutting step leftovers -> text stroke prisms unchanged by this change
+not released yet -> committed, not pushed
+**Not checked:** nothing was printed or opened in a slicer; no real phone or tablet
+
 ## [2026-12-28T04:50:00Z] — The part of a shape that cannot be printed (core-198)
 
 **Post:** WarpCad's Lighten removes material a part does not need, and shapes what is left so it prints without support. Ask it to keep more than can be printed that way up and it cannot do both: the last of the material hangs over nothing. The panel did not say so.

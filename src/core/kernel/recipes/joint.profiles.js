@@ -44,9 +44,10 @@
 import modeling from '@jscad/modeling'
 
 import { boundsOf } from '../group.js'
+import * as booleans from '../retessellate.js'
 import { clamp, faceAxes, fmt, JOINT_EMBED_MM, JOINT_SEGMENTS, JOINT_WALL_MM, offsetOutline, outlinePrismAlong, sectionOutline } from './joint.common.js'
 
-const { booleans, primitives } = modeling
+const { primitives } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('./joint.pins.js').JointGeometry} JointGeometry */

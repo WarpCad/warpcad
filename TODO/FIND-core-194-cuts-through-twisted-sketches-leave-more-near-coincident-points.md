@@ -16,6 +16,8 @@ sketches at Normal, a reader that merges points within 10 um sees open edges in 
 in 10, up from 2 (measured 2026-12-26). With exact points 2 of 550 are open, against 1 of 600 before. No slicer was
 tried. CuraEngine welds within 30 um (`docs/decisions/geometry-kernel.md`), so it may be affected.
 
+Since [`core-190`](done/core-190-other-booleans-still-use-the-faulty-merge.md) (2026-12-28): no change on two sets of 300 holes (593 of 600 cuts bit-identical); the 64 in 300 above could not be reproduced, as its generator was not kept.
+
 ## Affected files
 
 - `src/core/kernel/watertight.js` and the booleans that feed it

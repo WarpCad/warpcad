@@ -29,9 +29,10 @@
 import modeling from '@jscad/modeling'
 
 import { boreLoopMm, circleLoopMm, dFlatLoopMm, keywayLoopMm, pocketLoopMm } from '../gear/hub.js'
+import * as booleans from './retessellate.js'
 import { segmentsFor } from './tessellation.js'
 
-const { booleans, extrusions, geometries, primitives, transforms } = modeling
+const { extrusions, geometries, primitives, transforms } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('@jscad/modeling').geometries.poly3.Poly3} Poly3 */

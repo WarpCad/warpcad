@@ -15,9 +15,8 @@ Unions and subtractions of four primitives placed on a whole-millimetre grid, wi
 10 of 900 write bad sides (open, or used more than once each way), from 3 to 103 of them, and the kernel
 reports all 10. An eleventh, case 455 (9 bad sides while `openEdgesOf` read 0), was fixed by
 [`core-207`](done/core-207-written-stl-open-where-the-kernel-counts-none.md): the snap dropped a whole wall from the
-file. The booleans here are JSCAD's own,
-whose merge of flat faces is faulty ([`core-190`](FIND-core-190-other-booleans-still-use-the-faulty-merge.md)); how
-many of these cases that explains is not checked. [`core-165`](DEFER-core-165-two-small-gaps-on-seed-77120263.md) holds
+file. Re-run 2026-12-28 with the
+corrected merge ([`core-190`](done/core-190-other-booleans-still-use-the-faulty-merge.md)): 10 bad cases of 900 became 9 (case 604 fixed). [`core-165`](DEFER-core-165-two-small-gaps-on-seed-77120263.md) holds
 two smaller leftovers from another generator.
 
 ## Reproduction

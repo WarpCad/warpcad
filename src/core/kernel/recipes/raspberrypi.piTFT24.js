@@ -70,10 +70,9 @@
  * @module core/kernel/recipes/raspberrypi.piTFT24
  */
 
-import modeling from '@jscad/modeling'
-
 import { v1ColorToRecord } from '../colors.js'
 import { calcSnap } from '../group.js'
+import * as booleans from '../retessellate.js'
 import { addHat, HAT_BOARD_COLOR, HAT_MM } from './raspberrypi.hat.js'
 import {
   booleanPart,
@@ -85,9 +84,6 @@ import {
   cylinderPart,
   modifyPart,
 } from './rpi-recipe-kit.js'
-
-// See group.js: default import, not named, so this runs under raw Node ESM too.
-const { booleans } = modeling
 
 /** @typedef {import('../registry.js').OpRecord} OpRecord */
 /** @typedef {import('./rpi-recipe-kit.js').Part} Part */

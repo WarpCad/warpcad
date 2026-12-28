@@ -6,8 +6,28 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-26 (found while building core-177)
 depends: [core-177]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-28.** `union`, `subtract` and `intersect` in `retessellate.js` now take what JSCAD's take, and every
+boolean on solids goes through them. 2D outlines, and anything refused, still go to JSCAD's own. Callers only changed
+their import, and `booleans.spec.js` fails on a file under `src/` that goes back to `modeling.booleans`. The Problem
+below said no open result had been seen from Union or Subtract. **That was too mild:** on the old code a 24-slice wing
+with a plain box, through the registry, was still open after repair in 10 of 90 runs (6 to 16 edges). It is 0 of 90 now,
+and the largest volume error fell from 1.66 mm3 to 0.0006 mm3. In the built app (driven by script, Chromium, Firefox and
+WebKit) the old build wrote a wing and box Union and Subtract as STL files with 9 open sides each and said `Exported`;
+the new build writes both closed.
+
+Of 3,981 default-built ops and recipes, 3,979 are bit-identical and the other two differ by at most 0.0003 mm3; 767 of
+767 bodies from example, docs and e2e projects are bit-identical; no closed body became open. No slower. Saved wing-like
+models rebuild very slightly differently.
+
+One cost: the export of a block cut with an M6 left-hand ISO `thread.rod` now holds 2 triangles with no area (was 0) and
+10 fold lines in the Cura check (was 8), all on one 23 um side. It stays closed and its volume is slightly nearer the
+truth. The two limits in `watertightThreadCut.spec.js` moved for that setting only. No slicer was tried.
+
+Not fixed: open results that come from the cutting step itself. Wing profiles with normal point counts still refuse
+Fillet at 0.2 mm and above, as before. No task filed.
 
 ## Problem
 

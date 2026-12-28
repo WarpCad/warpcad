@@ -35,6 +35,8 @@
 
 import modeling from '@jscad/modeling'
 
+import * as booleans from '../retessellate.js'
+
 import {
   clamp,
   clearanceBelow,
@@ -49,7 +51,7 @@ import {
   prismAlong,
 } from './joint.common.js'
 
-const { booleans, hulls, primitives, transforms } = modeling
+const { hulls, primitives, transforms } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('./joint.common.js').ClearanceField} ClearanceField */

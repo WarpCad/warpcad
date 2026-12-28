@@ -58,9 +58,10 @@ import modeling from '@jscad/modeling'
 
 import { boundsOf, toGeom3, volumeOf } from './group.js'
 import { TriangleTree, triangleSoup } from './meshQuery.js'
+import * as booleans from './retessellate.js'
 import { newellOf } from './watertight.js'
 
-const { booleans, geometries, measurements } = modeling
+const { geometries, measurements } = modeling
 const { geom3 } = geometries
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */

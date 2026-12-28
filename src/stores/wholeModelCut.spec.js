@@ -8,6 +8,7 @@ import { setEvaluationWorkerFactory } from '../core/kernel/evaluationClient.js'
 import { createGeometryCache, runEvaluationJob } from '../core/kernel/evaluationJob.js'
 import { evaluate, policyFor } from '../core/kernel/index.js'
 import { createDocument } from '../core/document.js'
+import * as kernelBooleans from '../core/kernel/retessellate.js'
 import { useDocumentStore } from './document.js'
 
 const { geom3 } = modeling.geometries
@@ -155,7 +156,7 @@ describe('a whole multi-part model as the Subtract cutter (TODO/core-079)', () =
     worker.answer(0)
     await flush()
 
-    const union = vi.spyOn(modeling.booleans, 'union')
+    const union = vi.spyOn(kernelBooleans, 'union')
     doc.append(CUT)
     expect(union).not.toHaveBeenCalled()
 
@@ -181,7 +182,7 @@ describe('a whole multi-part model as the Subtract cutter (TODO/core-079)', () =
   it('a second cut with the same model unions it once, not once per cut', () => {
     const doc = useDocumentStore()
     doc.appendAll([...featherRecords(), PLATE, { ...PLATE, id: 'plate2', name: 'Plate 2', params: { size: [70, 40, 6], center: [0, 0, -3] } }])
-    const union = vi.spyOn(modeling.booleans, 'union')
+    const union = vi.spyOn(kernelBooleans, 'union')
     doc.append({ ...CUT, consumes: ['plate'] })
     const afterFirst = union.mock.calls.length
     doc.append({ id: 'cut2', op: 'boolean.subtract', name: 'Cut 2', target: 'plate2', operands: ['feather'], consumes: ['plate2'] })
@@ -226,8 +227,8 @@ describe('the whole-model cut runs in the evaluation worker (TODO/core-079)', ()
 
     worker.answer(worker.posted.length - 1) // the worker runs the union and the subtract
     // From here on is the main thread's share: unpack and commit, no kernel boolean.
-    const subtract = vi.spyOn(modeling.booleans, 'subtract')
-    const union = vi.spyOn(modeling.booleans, 'union')
+    const subtract = vi.spyOn(kernelBooleans, 'subtract')
+    const union = vi.spyOn(kernelBooleans, 'union')
     await landed
     expect(subtract).not.toHaveBeenCalled()
     expect(union).not.toHaveBeenCalled()

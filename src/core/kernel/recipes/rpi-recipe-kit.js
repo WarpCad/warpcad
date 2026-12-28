@@ -44,9 +44,10 @@ import modeling from '@jscad/modeling'
 
 import { chamferRim, filletRim } from '../fillet.js'
 import { axisApply, boundsOf, calcCenterWith, calcSnap, centroidOf, enlarge, sizeOf } from '../group.js'
+import * as booleans from '../retessellate.js'
 
 // See group.js: default import, not named, so this runs under raw Node ESM too.
-const { booleans, extrusions, primitives, transforms } = modeling
+const { extrusions, primitives, transforms } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('../registry.js').OpRecord} OpRecord */

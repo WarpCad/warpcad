@@ -1,5 +1,20 @@
 # BlueSky Posts
 
+## [2026-12-28T06:30:00Z] — Cut a wing, get a closed file (core-190)
+
+**Post:** A box joined to or cut from a lofted wing in WarpCad could export with open sides and no warning. In one test 10 of 90 tries did; none do now. Every solid boolean merges flat faces the corrected way. Not released yet. #CAD #3DPrinting
+
+Built with Claude Code.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+10 of 90 before, 0 now -> Node, 24-slice wing with a box through the registry, this task
+nothing said -> production build of HEAD before the change, driven by script: 9 open sides, status Exported
+every boolean on solids -> the diff, and booleans.spec.js
+not released yet -> committed, not pushed
+**Not checked:** nothing was printed or opened in a slicer; no real phone or tablet
+
 ## [2026-12-28T04:50:00Z] — Keep more than prints, and be told (core-198)
 
 **Post:** Ask WarpCad's Lighten to keep more of a part than prints without support, and the extra could hang with nothing said in the panel. Now it says how much, about what share needs none, and which face to print on when it can tell. Not released yet. #CAD #3DPrinting

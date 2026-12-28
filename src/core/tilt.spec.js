@@ -9,6 +9,7 @@ import { createDocument } from './document.js'
 import { bodyPolygonsOf, featureEdgesOf } from './hinge/edges.js'
 import { setEvaluationWorkerFactory } from './kernel/evaluationClient.js'
 import { runEvaluationJob } from './kernel/evaluationJob.js'
+import * as kernelBooleans from './kernel/retessellate.js'
 import { overlapsOf } from './overlap.js'
 import { TiltCancelledError, checkTiltAngle, checkTiltAngleSync, prepareTilt, prepareTiltSync, releaseTiltSync, sweepTilt, tiltPose } from './tilt.js'
 
@@ -308,7 +309,7 @@ describe('perf-009: the exact check intersects each part with its own piece', ()
     const preparation = prepareTiltSync(document, 'arm', BAR_HINGE)
     expect(preparation.checked.map((body) => body.id).sort()).toEqual(['far', 'near'])
 
-    const intersect = vi.spyOn(modeling.booleans, 'intersect')
+    const intersect = vi.spyOn(kernelBooleans, 'intersect')
     let exact
     let calls
     try {

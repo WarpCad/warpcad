@@ -33,8 +33,10 @@
 
 import modeling from '@jscad/modeling'
 
+import * as booleans from './retessellate.js'
+
 // See group.js: default import, not named, so this runs under raw Node ESM too.
-const { booleans, expansions, extrusions, geometries, maths, measurements, primitives, transforms } = modeling
+const { expansions, extrusions, geometries, maths, measurements, primitives, transforms } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('@jscad/modeling').geometries.geom2.Geom2} Geom2 */
