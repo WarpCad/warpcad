@@ -1037,6 +1037,17 @@ function onInspectorClaim() {
   }
 }
 
+/* `TODO/ui-240`: the Half sheet's floor while the **Connect an agent** card is offered (`ChatPanel.vue`). */
+@media (min-width: 481px) and (max-width: 1099px) and (min-height: 700px) and (max-height: 919px) {
+  .app__body[data-chat-sheet='half']:has(> :deep(.chat .chat__connect-card)) {
+    --layout-viewport-bottom-inset: calc(max(36dvh, 20rem) + 12px);
+  }
+
+  .app__body[data-chat-sheet='half']:has(> :deep(.chat[data-card='open'])) {
+    --layout-viewport-bottom-inset: calc(max(60dvh, 20rem) + 12px);
+  }
+}
+
 /* Laptop: the chat is a persistent column, an explicit fourth grid cell. */
 @media (min-width: 1100px) {
   /* The fourth track stays on this media query so it always agrees with `ChatPanel.vue`'s own

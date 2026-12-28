@@ -1340,6 +1340,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ai-096` | An AI write that makes a Loft which could not follow a Twist says so: `twistNotes` on `create`, `copy` and `apply_records`, in the Slices card's words. [`done/ai-096`](done/ai-096-assistant-is-not-told-a-loft-twist-was-not-followed.md) | S |
 | ✅ `ai-097` | The Claude desktop extension (1.0.7) says a call that broke partway may have completed, so it is checked before it is repeated. It could say only that WarpCad was not reachable. [`done/ai-097`](done/ai-097-extension-retry-that-breaks-says-not-reachable.md) | S |
 | ✅ `ui-238` | No list bullet shows beside the buttons held at the Analyse panel's foot: the held row reaches both sides of the panel, at every width. [`done/ui-238`](done/ui-238-stray-list-bullet-beside-the-held-analyse-buttons.md) | S |
+| ✅ `ui-240` | While the **Connect an agent** card is offered, a tablet-width window 700 px tall or more keeps the Assistant's message box and **Send** inside the sheet, and the card is no longer a sliver. [`done/ui-240`](done/ui-240-connect-card-half-sheet-on-a-tablet-from-700-px.md) | S |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2225,5 +2226,6 @@ convention going forward.
 | `ai-097` | 2026-12-28 17:41 | about 3m from the preflight at 17:38 UTC to this row, the landing run still going. Sonnet wrote, drove and landed it. |
 | `core-195` | 2026-12-28 18:00 | 1h00m from the start of the Opus half at 17:00 UTC to this row, the landing run still going; some of it waiting for the shared test slot. |
 | `ui-238` | 2026-12-28 18:45 | about 40m from the start at 18:07 UTC to this row, the landing run still going; much of it queued for the shared test slot behind other lanes. |
+| `ui-240` | 2026-12-28 18:57 | about 49m from the preflight at 18:08 UTC to this row, the landing run still going; much of it queued behind other lanes for the slot and the landing turn. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

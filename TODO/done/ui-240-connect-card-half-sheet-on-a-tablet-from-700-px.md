@@ -6,8 +6,18 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-27 (found doing ui-236)
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-28.** Not one raised cut-off: the height where it stopped fitting depended on the state (879 px after
+a turn, 912 with no key, 965 with a Save waiting, 1012 to 1018 with access on or the step-limit notice, 1187 at 481 px
+wide with access on), and the card was also a 22 px sliver from 700 px past 900. So, only while the card is offered, from
+481 to 1099 px wide: at 700 px tall or more the composer is held at the sheet's foot with the rest scrolling above it and
+the card keeps at least 44 px; up to 919 px Half is also at least 20rem (320 px), leaves the Model line to Tall, and the
+card folds to **Show steps** after a turn (`ConnectAgentCard.vue`, a third file). The **Hide steps** button no longer
+shows before there is a conversation, where it did nothing. The viewport's inset follows Half. Measured again after, on
+Chromium, Firefox and WebKit at 481 to 1099 px wide: every state fits from 700 px. At 820 x 1180 the card, conversation,
+bar and **Send** are where they were.
 
 ## Problem
 

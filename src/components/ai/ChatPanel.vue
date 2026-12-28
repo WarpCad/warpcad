@@ -541,6 +541,61 @@ const HEIGHTS = /** @type {const} */ ([
   }
 }
 
+/*
+ * `TODO/ui-240`: from 700 px tall up, the same window still had no room while the **Connect an agent** card
+ * was offered (Send ran out of the sheet up to 879 px after a turn, 912 px with no key, about 1,000 px with
+ * access on or the step-limit notice, and the card was a 22 px sliver). So while the card is offered the
+ * composer is held at the sheet's foot at any height, which changes nothing where it all fits.
+ */
+@media (min-width: 481px) and (max-width: 1099px) and (min-height: 700px) {
+  .chat:has(.chat__connect-card) .chat__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    gap: var(--space-3);
+  }
+
+  .chat:has(.chat__connect-card) :is(.chat__meta, .chat__body > .save, .chat__bar, .chat__limit-stop) {
+    flex-shrink: 0;
+  }
+
+  /* The card's title row is never cut; its share stays the sheet's, not the scrolling body's. */
+  .chat:has(.chat__connect-card) .chat__connect-card {
+    min-height: var(--tap);
+    max-height: calc(var(--layout-chat-sheet-height) * 0.38);
+  }
+}
+
+/* Up to 919 px tall, where the ordinary states did not fit, Half has a floor and leaves the Model line to
+   Tall, and the card folds after a turn (`ConnectAgentCard.vue`). `AppView` insets the viewport to match. */
+@media (min-width: 481px) and (max-width: 1099px) and (min-height: 700px) and (max-height: 919px) {
+  .chat[data-sheet='half']:has(.chat__connect-card) {
+    --layout-chat-sheet-height: max(36dvh, 20rem);
+  }
+
+  .chat[data-sheet='half'][data-card='open']:has(.chat__connect-card) {
+    --layout-chat-sheet-height: max(60dvh, 20rem);
+  }
+
+  .chat[data-sheet='half']:has(.chat__connect-card) .chat__connection:not([data-status='failed']),
+  .chat[data-sheet='half']:has(.chat__connect-card) .chat__connection:not([data-status='failed']) + .chat__model:has(strong) {
+    display: none;
+  }
+
+  .chat[data-card='folded'] .chat__connect-card {
+    flex-shrink: 0;
+    overflow: visible;
+  }
+
+  .chat[data-card='open'] .chat__connect-card {
+    flex: 1 1 6rem;
+    min-height: 6rem;
+    max-height: none;
+  }
+}
+
 /* `TODO/ui-233`: below this height Tall's share does not hold the Model line, the bar, the composer and more
    conversation than Half, so Tall is all there is under the header. */
 @media (max-width: 480px) and (max-height: 600px) {

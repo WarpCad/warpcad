@@ -133,6 +133,11 @@ window under 700 px high (a split window, or a phone held sideways). **Half** th
 model's name with **Key and model…**; tap **Tall** to see them. On a short phone **Half** also leaves out
 the count of tokens used and, once a body is selected, the step limit.
 
+While the **Connect an agent** card is offered ([Live MCP access](mcp.md)), a tablet-width window up to
+919 px high works the same way, such as a tablet in landscape: **Half** is a little taller and leaves the
+model's name to **Tall**, and the card folds to one row with **Show steps** once the conversation has a
+message.
+
 For example, on a phone held sideways: open the **Assistant**, type *make it 5 mm taller* and tap
 **Send**, both at the foot of the sheet. To change the model, tap **Tall**, then **Key and model…**.
 

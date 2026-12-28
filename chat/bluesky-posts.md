@@ -7080,3 +7080,16 @@ Claude might make it again -> the task file's Problem section (a risk, not obser
 a list bullet showed beside the buttons -> probe screenshots before the change, Chromium, at 320x568, 390x844, 820x1180 and 1440x900, this session
 the held row now reaches both sides -> row box equals the panel's inner width, same probe after; e2e/analysis-panel.e2e.js (ui-238)
 **To Add:** a before and after of the panel's foot
+
+## [2026-12-28T18:57:00Z] — Send stays in the Assistant's sheet on a tablet in landscape (ui-240)
+
+**Post:** On a tablet in landscape, WarpCad's Assistant could push Send off the bottom while its Connect an agent card was showing. The message box now stays at the foot of the sheet. Local and native copies only; the hosted app has no card. Built with Claude Code. #CAD
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+Send ran past the sheet with the card offered -> e2e red run this session: 40 px at 1024x768, 65 px at 820x700
+it stays at the foot now -> measurement after the change, 481 to 1099 px wide, Chromium, Firefox and WebKit, this session
+the hosted app has no card -> the task file's Problem section
+**To Add:** a before and after at 1024x768

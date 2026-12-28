@@ -29,8 +29,9 @@ const props = defineProps({
   /** Show **Not now**. */
   dismissible: { type: Boolean, default: true },
   /**
-   * `TODO/ui-182`: the Assistant holds a conversation. On a short screen (`max-height: 720px`) the card
-   * then folds to its title row, so the transcript and the composer keep the room; **Show steps** opens it.
+   * `TODO/ui-182`, `ui-240`: the Assistant holds a conversation. On a short screen (`max-height: 720px`, or
+   * 919px at tablet width) the card then folds to its title row, so the transcript and the composer keep
+   * the room; **Show steps** opens it.
    */
   conversation: { type: Boolean, default: false },
   /** The person opened the folded card (the parent keeps it, so the sheet can make room). */
@@ -71,7 +72,7 @@ const engineNote = computed(() => {
   <section class="card" aria-label="Connect an agent" data-testid="ai-connect-card" :data-access="accessEnabled ? 'on' : 'off'" :data-folded="folded ? 'true' : 'false'">
     <div class="card__head">
       <h3 class="card__title">Connect an agent</h3>
-      <BaseButton class="card__fold" narrow :aria-expanded="folded ? 'false' : 'true'" data-testid="ai-card-fold" @click="emit('update:open', folded)">{{ folded ? 'Show steps' : 'Hide steps' }}</BaseButton>
+      <BaseButton v-if="conversation" class="card__fold" narrow :aria-expanded="folded ? 'false' : 'true'" data-testid="ai-card-fold" @click="emit('update:open', folded)">{{ folded ? 'Show steps' : 'Hide steps' }}</BaseButton>
     </div>
     <div class="card__body">
     <p class="card__text">WarpCad found a local MCP server. Let Claude Code (or another MCP agent on this {{ native ? 'device' : 'computer' }}) work on the open project in three steps.</p>
@@ -145,7 +146,8 @@ const engineNote = computed(() => {
   display: none;
 }
 
-@media (max-height: 720px) {
+/* A tablet-width window folds up to 919 px (`TODO/ui-240`, `ChatPanel.vue`'s heights). */
+@media (max-height: 720px), (min-width: 481px) and (max-width: 1099px) and (max-height: 919px) {
   .card__fold {
     display: inline-flex;
   }

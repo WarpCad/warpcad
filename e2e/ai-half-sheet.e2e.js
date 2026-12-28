@@ -343,3 +343,131 @@ for (const size of SHORT) {
     })
   })
 }
+
+/**
+ * `TODO/ui-240` — the same fault from 700 px tall up, only while the **Connect an agent** card is offered:
+ * at 820 x 700 **Send** ended 65 px below the sheet's foot, and the card was squeezed to a 22 px sliver.
+ * It stopped fitting at 879 px (after a turn) to 912 px (no key), and in rarer states later still. While
+ * the card is offered the composer is now held at the sheet's foot; up to 919 px tall Half also has a
+ * floor, leaves the Model line to Tall, and folds the card after a turn.
+ */
+
+/** Put the sheet in `sheet` and check the composer is inside it, with tap-sized controls.
+ * @param {import('@playwright/test').Page} page @param {'half' | 'full'} sheet */
+async function expectComposerIn(page, sheet) {
+  await page.getByTestId(`ai-sheet-${sheet}`).click()
+  await expectInsideSheet(page, 'ai-send')
+  await expectInsideSheet(page, 'ai-input')
+  expect((await page.getByTestId('ai-send').boundingBox()).height).toBeGreaterThanOrEqual(44 - 1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+}
+
+/** The card keeps at least a tap row, so its title is never a sliver. @param {import('@playwright/test').Page} page */
+async function expectCardReadable(page) {
+  await expect.poll(async () => (await page.getByTestId('ai-connect-card').boundingBox()).height).toBeGreaterThanOrEqual(44 - 1)
+}
+
+for (const size of [
+  { width: 1024, height: 768 },
+  { width: 820, height: 700 },
+]) {
+  test.describe(`TODO/ui-240 the sheet holds the message box with the card offered at ${size.width}x${size.height}`, () => {
+    test.skip(process.env.E2E_PREVIEW === '1', 'the card is offered only where a live host is found: E2E_DEV=1')
+    test.use({ viewport: size })
+
+    test('before the first turn, after one with a body selected, with access on and a Save waiting', async ({ page }) => {
+      await turnWithActivityRow(page, async () => {
+        await expect(page.getByTestId('ai-connect-card')).toBeVisible()
+        // Nothing to fold before there is a conversation, so no control that does nothing.
+        await expect(page.getByTestId('ai-card-fold')).toHaveCount(0)
+        for (const sheet of /** @type {const} */ (['full', 'half'])) {
+          await expectComposerIn(page, sheet)
+          await expectCardReadable(page)
+        }
+        await expectControlsAboveSheet(page)
+      })
+      await page.getByTestId('ai-sheet-half').click()
+      await page.getByTestId('ai-transcript').locator('button.row').last().click()
+      await expect(page.getByTestId('ai-ask-selection')).toBeAttached()
+
+      // Half: the folded card's row, the newest activity row and **Undo AI turn**, all without scrolling.
+      const card = page.getByTestId('ai-connect-card')
+      await expect(page.getByTestId('ai-card-fold')).toBeVisible()
+      await expect(page.getByTestId('ai-card-step-access')).toBeHidden()
+      await expectCardReadable(page)
+      await expectRowVisibleInTranscript(page)
+      await expectInsideSheet(page, 'ai-undo-turn')
+      await expectControlsAboveSheet(page)
+      for (const sheet of /** @type {const} */ (['full', 'half'])) await expectComposerIn(page, sheet)
+
+      // Opened, access enabled: the sheet grows, and the composer stays.
+      await page.getByTestId('ai-card-fold').click()
+      await page.getByTestId('ai-card-enable').click()
+      await expect(card).toHaveAttribute('data-access', 'on')
+      for (const sheet of /** @type {const} */ (['full', 'half'])) await expectComposerIn(page, sheet)
+      await expectControlsAboveSheet(page)
+      await page.getByTestId('ai-card-fold').click()
+
+      await page.evaluate(async () => {
+        const { useAiChatStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/aiChat.js')
+        const chat = useAiChatStore()
+        chat.items = [...chat.items, { kind: 'save', status: 'proposed', name: 'Board' }]
+      })
+      for (const sheet of /** @type {const} */ (['full', 'half'])) {
+        await expectComposerIn(page, sheet)
+        await page.getByTestId('ai-save-confirm').scrollIntoViewIfNeeded()
+        await expectInsideSheet(page, 'ai-save-confirm')
+      }
+
+      // **Not now** gives the sheet its share back, with the Model line: nothing changes without the card.
+      // (A waiting Save hides the Model line by itself, so it goes first.)
+      await page.evaluate(async () => {
+        const { useAiChatStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/aiChat.js')
+        const chat = useAiChatStore()
+        chat.items = chat.items.filter((item) => item.kind !== 'save')
+      })
+      await page.getByTestId('ai-card-fold').click()
+      await page.getByTestId('ai-card-dismiss').click()
+      await expect(card).toHaveCount(0)
+      await expect(page.getByTestId('assistant-model-name')).toBeVisible()
+      await expect.poll(async () => (await page.getByTestId('assistant-panel').boundingBox()).height).toBeCloseTo(size.height * 0.36, 0)
+      await expectComposerIn(page, 'half')
+    })
+  })
+}
+
+/**
+ * The compact rules end at 919 px; above it only the composer is held, so the states that need more (the
+ * step-limit notice with access on stopped fitting at 1018 px) still keep **Send** inside the sheet.
+ */
+for (const size of [
+  { width: 820, height: 919 },
+  { width: 820, height: 920 },
+  { width: 560, height: 1000 },
+]) {
+  test.describe(`TODO/ui-240 either side of the cut-off, ${size.width}x${size.height}`, () => {
+    test.skip(process.env.E2E_PREVIEW === '1', 'the card is offered only where a live host is found: E2E_DEV=1')
+    test.use({ viewport: size })
+
+    test('the composer stays in the sheet, with access on and the step-limit notice too', async ({ page }) => {
+      await turnWithActivityRow(page)
+      await page.getByTestId('ai-sheet-half').click()
+      const compact = size.height <= 919
+      await expect(page.getByTestId('ai-card-fold')).toBeVisible({ visible: compact })
+      await expect(page.getByTestId('assistant-model-name')).toBeVisible({ visible: !compact })
+      for (const sheet of /** @type {const} */ (['full', 'half'])) {
+        await expectComposerIn(page, sheet)
+        await expectCardReadable(page)
+      }
+      if (compact) await page.getByTestId('ai-card-fold').click()
+      await page.getByTestId('ai-card-enable').click()
+      await page.evaluate(async () => {
+        const { useAiLimitStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/aiLimit.js')
+        useAiLimitStore().stoppedAt = 1000
+      })
+      await expect(page.getByTestId('ai-step-limit-notice')).toBeVisible()
+      for (const sheet of /** @type {const} */ (['full', 'half'])) await expectComposerIn(page, sheet)
+      await expectControlsAboveSheet(page)
+    })
+  })
+}

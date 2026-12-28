@@ -10248,3 +10248,21 @@ bullets showed at phone, tablet and laptop sizes -> probe screenshots before the
 the row and the panel read one variable, folded too -> AnalysisPanel.vue diff
 gone on a production build in three engines -> foot screenshots of the built app at 320x568 and 1440x900, light and dark, this session
 **To Add:** a before and after of the panel's foot
+
+## [2026-12-28T18:57:00Z] — Send stays in the Assistant's sheet on a tablet in landscape (ui-240)
+
+**Post:** A copy of WarpCad running on your own computer offers a Connect an agent card inside the Assistant. On a tablet-sized window in landscape, that card took room the sheet did not have: at 1024 x 768 the Send button ended 40 px below the sheet, and the card itself was squeezed until its title was cut in half.
+
+There was no single window height where it stopped, because a waiting Save or a step-limit notice each needs more room. So the message box is now held at the foot at any height while the card shows, and the rest scrolls above it. In shorter windows the sheet is also a little taller and the card folds to one row once you have sent a message.
+
+Built with Claude Code.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+40 px at 1024x768 -> e2e red run and measurement on Chromium this session
+the card was squeezed to 22 px -> the same measurement run, and screenshots before the change
+no single height -> measured 879 to 1187 px by state, Chromium, this session
+held at the foot, taller Half, folds after a message -> ChatPanel.vue and ConnectAgentCard.vue diff; e2e/ai-half-sheet.e2e.js
+**To Add:** a before and after at 1024x768
