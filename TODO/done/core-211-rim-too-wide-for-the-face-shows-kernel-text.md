@@ -6,8 +6,17 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-27 (found while building core-188)
 depends: [core-188]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-28.** One sentence replaces both "wider than the cross-section" refusals: *This face is too narrow
+for a 9 mm Fillet: the radius must be 3.99 mm or less here, or pick another face.* The number is checked by every check
+of the sweep before it is named; none is named above 600 section corners or below 0.01 mm. The thin-wall and
+closing-hole refusals also lost their `modify.filletRim:` prefix in the app. Nothing is accepted or refused differently.
+Limits: `docs/decisions/geometry-kernel.md`, "Too narrow a face".
+
+**Release note.** When a Fillet or Chamfer is too wide for a narrow face, WarpCad now says so in plain words and, for
+most faces, gives the widest radius that works there.
 
 ## Problem
 

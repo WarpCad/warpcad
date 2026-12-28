@@ -628,3 +628,42 @@ test('the first Library drag after dismissing the Fillet popover by tapping the 
   await closeLibrary(page)
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
 })
+
+test('a radius too wide for a narrow face is refused in plain words, and the radius it names works (TODO/core-211)', async ({ page }, info) => {
+  // L-shaped: a 20 x 10 x 10 mm base with an 8 mm wide upright, so the top face is 8 x 10 mm.
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    const documentStore = useDocumentStore()
+    const local = { origin: 'local' }
+    documentStore.append({ id: 'base-1', op: 'primitive.cuboid', name: 'Base', params: { size: [20, 10, 10], center: [0, 0, 5] } }, local)
+    documentStore.append({ id: 'up-1', op: 'primitive.cuboid', name: 'Upright', params: { size: [8, 10, 10], center: [-6, 0, 15] } }, local)
+    documentStore.append({ id: 'part-1', op: 'boolean.union', name: 'Bracket', target: 'base-1', operands: ['up-1'], consumes: ['base-1', 'up-1'] }, local)
+    useSelectionStore().select('part-1')
+  })
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  await expect.poll(async () => (await sceneBodies(page))[0].volumeMm3).toBeCloseTo(2800, 1)
+
+  const error = page.getByTestId('fillet-chamfer-error')
+  for (const op of ['fillet', 'chamfer']) {
+    const name = op === 'fillet' ? 'Fillet' : 'Chamfer'
+    await (await opsMember(page, `operation-${op}`)).click()
+    await page.getByTestId('fillet-chamfer-radius').fill('9')
+    await page.getByTestId('fillet-chamfer-commit').click()
+    await expect(error).toHaveText(`This face is too narrow for a 9 mm ${name}: the radius must be 3.99 mm or less here, or pick another face.`)
+    await expect(error).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('fillet-chamfer-commit')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('fillet-chamfer-cancel')).toBeInViewport({ ratio: 1 })
+    mkdirSync(SNAPSHOT_DIR, { recursive: true })
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-${op}-narrow.png`) })
+    await page.getByTestId('fillet-chamfer-cancel').click()
+  }
+  expect((await sceneBodies(page))[0].volumeMm3).toBeCloseTo(2800, 1)
+
+  // The number the sentence names, typed back.
+  await (await opsMember(page, 'operation-fillet')).click()
+  await page.getByTestId('fillet-chamfer-radius').fill('3.99')
+  await page.getByTestId('fillet-chamfer-commit').click()
+  await expect(page.getByTestId('fillet-chamfer-popover')).toHaveCount(0)
+  await expect.poll(async () => (await sceneBodies(page))[0].volumeMm3).toBeLessThan(2790)
+})

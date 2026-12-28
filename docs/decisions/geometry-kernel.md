@@ -169,6 +169,13 @@ a notch, a larger Chamfer can also work, because it cuts deeper. Steps up to 0.0
 slit of 0.05 mm or less under the face is refused although a step that small passes, as `core-187` likewise refuses a
 hidden hole of any size.
 
+**Too narrow a face (`TODO/core-211`, 2026-12-28).** The two "wider than the cross-section" refusals are now one plain
+sentence that names the widest radius that works, to 0.01 mm. The number is found by halving over the sweep's own two
+checks and named only if every check of the sweep passes at it. Words only: nothing is accepted or refused differently.
+No number is named above 600 section corners (about 0.5 s more there) or below 0.01 mm. On a round face it can sit
+under the widest accepted radius: `offset` re-opens a closed outline inside out, and coarse slicing steps over that (a
+32-sided post of 3.1 mm radius closes at 3.08 mm and still builds at 3.18 mm with 8 slices).
+
 Two further guards came out of the spike:
 
 - **`expand({delta: -δ})` on a solid throws**, despite `expand.js`'s own docstring

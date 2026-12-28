@@ -271,6 +271,17 @@ function dropStraightCorners(section) {
   )
 }
 
+/** A rim wider than the face's cross-section can take, or one that collapses an island in it. */
+class TooNarrowError extends Error {
+  /** @param {string} message @param {boolean} [island] Whether an island collapsed. */
+  constructor(message, island = false) {
+    super(message)
+    this.island = island
+    /** @type {Geom2 | undefined} The section at the cut plane, set by {@link checkBand}. */
+    this.base = undefined
+  }
+}
+
 /**
  * Number of evenly spaced insets sampled by {@link assertRadiusFits}. Deliberately
  * independent of the caller's slice count: a chamfer lofts from only two slices, and
@@ -304,7 +315,7 @@ function assertRadiusFits(base, radius, op) {
     const inset = (radius * sample) / (RADIUS_PROBE_SAMPLES - 1)
     const area = measurements.measureArea(expansions.offset({ delta: -inset, corners: 'edge' }, base))
     if (area <= 0 || area > previous) {
-      throw new Error(
+      throw new TooNarrowError(
         `${op}: radius ${radius}mm is wider than the cross-section can absorb — an inset of ` +
           `${inset.toFixed(3)}mm collapses it (area ${area.toFixed(4)}mm², down from ` +
           `${previous.toFixed(4)}mm²). Use a smaller radius.`
@@ -699,10 +710,11 @@ function assertContoursClear(contours, samples, radius, op) {
             'flare, or fill the hole first.'
         )
       }
-      throw new Error(
+      throw new TooNarrowError(
         `${op}: radius ${radius}mm is wider than the cross-section can absorb — an inset of ` +
           `${Math.abs(inset).toFixed(3)}mm collapses ${kinds[index] === 'island' ? 'an island' : 'one of its outlines'}. ` +
-          'Use a smaller radius.'
+          'Use a smaller radius.',
+        kinds[index] === 'island'
       )
     })
     previous = areas
@@ -1185,19 +1197,125 @@ function assertStepsFollowSweep({ solid, contours, steps, cutZ, faceZ, r, op }) 
 
 /**
  * Whether a failed sweep already names a real limit on the radius, which stands whatever the
- * walls do. A named wall or gap, a closing hole or a collapsing island is one. "Wider than
- * the cross-section" is one only when twice the radius really does span the part across this
+ * walls do. A named wall or gap, a closing hole or a collapsing island is one. "Too narrow"
+ * is one only when twice the radius really does span the part across this
  * face: on sloped walls the projection leaves slivers that report the same at any radius, as
  * "a wall of this face" does.
  *
- * @param {string} message
+ * @param {unknown} error
  * @param {number} radius Signed.
  * @param {[[number, number, number], [number, number, number]]} bounds Canonical +Z frame.
  * @returns {boolean}
  */
-function namesTheRadius(message, radius, [min, max]) {
-  if (/the (wall|gap) between |flare closes a hole|collapses an island/.test(message)) return true
-  return message.includes('wider than the cross-section') && 2 * bandOf(radius) >= Math.min(max[0] - min[0], max[1] - min[1])
+function namesTheRadius(error, radius, [min, max]) {
+  if (error instanceof TooNarrowError) return error.island || 2 * bandOf(radius) >= Math.min(max[0] - min[0], max[1] - min[1])
+  return /the (wall|gap) between |flare closes a hole/.test(error instanceof Error ? error.message : String(error))
+}
+
+/**
+ * The most section corners a number is worked out for. Above it the search would add more
+ * than about half a second to a refusal that already takes as long as the section is
+ * heavy, so none is named.
+ */
+const LIMIT_SEARCH_CORNERS = 600
+
+/**
+ * The widest rim a face too narrow for `r` does take, in whole hundredths of a millimetre
+ * (`TODO/core-211`). It halves the interval over the two checks the sweep itself makes on the
+ * section, then runs every check of the sweep at the answer, so a number is only named if
+ * the sweep lets it through. On a round face it can sit a little under the widest that does.
+ * A step nearer than the answer is tried once more just short of the step.
+ *
+ * Only for a sweep that has already failed: nothing here changes what is accepted.
+ *
+ * @param {object} args As for {@link sweepBand}; `r` is the radius that was refused.
+ * @param {Geom2} args.base The section it was refused on.
+ * @param {Geom3} args.canonical
+ * @param {[[number, number, number], [number, number, number]]} args.bounds
+ * @param {number} args.r
+ * @param {number} args.slices
+ * @param {(p: number, radius: number) => { inset: number, rise: number }} args.profile
+ * @param {string} args.op
+ * @returns {number | undefined} Millimetres, unsigned; `undefined` when no number is sure.
+ */
+function widestRim({ base, canonical, bounds, r, slices, profile, op }) {
+  const contours = /** @type {Vec2[][]} */ (geometries.geom2.toOutlines(base))
+  if (contours.reduce((sum, ring) => sum + ring.length, 0) > LIMIT_SEARCH_CORNERS) return undefined
+  const [min, max] = bounds
+  /** @param {number} hundredths */
+  const fits = (hundredths) => {
+    const radius = (Math.sign(r) * hundredths) / 100
+    try {
+      if (radius > 0) assertRadiusFits(base, radius, op)
+      // One sample more than the sweep's own, just short of the end: past where an outline
+      // closes, `offset` re-opens it inside out and growing, which coarse samples can step over
+      // at one slice count and hit at another. The number has to hold at every one.
+      const insets = probeInsets(radius)
+      insets.splice(-1, 0, radius * 0.999)
+      const samples = insets.map((inset) => ({
+        inset,
+        rings: alignInsetContours(contours, expansions.offset({ delta: -inset, corners: 'edge' }, base), inset, op),
+      }))
+      assertContoursClear(contours, samples, radius, op)
+      return true
+    } catch {
+      return false
+    }
+  }
+  /** @param {number} hundredths */
+  const check = (hundredths) => {
+    const radius = (Math.sign(r) * hundredths) / 100
+    checkBand({ canonical, bounds, r: radius, cutZ: max[2] - bandOf(radius), slices, profile, op })
+  }
+  try {
+    // Short of the refused radius, and an inward rim short of half the part across the face.
+    const half = r > 0 ? Math.min(max[0] - min[0], max[1] - min[1]) / 2 : Infinity
+    let [low, high] = [0, Math.ceil(Math.min(bandOf(r), half) * 100)]
+    while (high - low > 1) {
+      const middle = Math.floor((low + high) / 2)
+      if (fits(middle)) low = middle
+      else high = middle
+    }
+    if (low === 0) return undefined
+    try {
+      check(low)
+      return low / 100
+    } catch (error) {
+      if (!(error instanceof StepOffSweepError)) return undefined
+      const short = Math.min(low - 1, Math.floor(error.depthMm * 100 - 1e-6))
+      if (short < 1) return undefined
+      check(short)
+      return short / 100
+    }
+  } catch {
+    // Naming a number is a courtesy; the refusal itself must still arrive.
+    return undefined
+  }
+}
+
+/**
+ * The sentence for a face too narrow for the radius (`TODO/core-211`).
+ *
+ * @param {'Fillet' | 'Chamfer'} tool
+ * @param {number} radius Signed.
+ * @param {number | undefined} limitMm From {@link widestRim}.
+ * @returns {string}
+ */
+function narrowSentence(tool, radius, limitMm) {
+  const [name, what] = radius < 0 ? ['flare', 'flare'] : [tool, 'radius']
+  const face = `This face is too narrow for a ${bandOf(radius)} mm ${name}`
+  if (limitMm === undefined) return `${face}: use a smaller ${what}, or pick another face.`
+  return `${face}: the ${what} must be ${limitMm} mm or less here, or pick another face.`
+}
+
+/**
+ * The evenly spaced insets every slice check also looks at, whatever the slice count.
+ *
+ * @param {number} r Signed radius.
+ * @returns {number[]} Millimetres, rising in size, without zero.
+ */
+function probeInsets(r) {
+  return Array.from({ length: RADIUS_PROBE_SAMPLES - 1 }, (_unused, index) => (r * (index + 1)) / (RADIUS_PROBE_SAMPLES - 1))
 }
 
 /**
@@ -1228,21 +1346,99 @@ function sweepRim({ solid, radius, orientation, slices, profile, op }) {
     // wall or a step trips over (a changing area, slivers, open outlines) says nothing a
     // person can act on (`TODO/core-176`, `TODO/core-188`).
     const message = error instanceof Error ? error.message : String(error)
-    if (namesTheRadius(message, r, bounds)) throw error
     const tool = op === 'modify.filletRim' ? 'Fillet' : 'Chamfer'
     const size = bandOf(r)
+    // The error as a person should read it.
+    const plainly = () => {
+      if (!(error instanceof TooNarrowError)) return error
+      const limit = error.base && widestRim({ base: error.base, canonical, bounds, r, slices, profile, op })
+      return new Error(`${op}: ${narrowSentence(tool, r, limit)}`, { cause: error })
+    }
+    if (namesTheRadius(error, r, bounds)) throw plainly()
     if (error instanceof StepOffSweepError) throw new Error(`${op}: ${stepSentence(tool, r, error.depthMm)}`, { cause: error })
     const slope = slopeDepth(canonical, cutZ, faceZ)
     // A step explains only a changing or empty section; every later check reads one section.
     const step = /is not prismatic|cut plane is empty/.test(message) ? stepDepth(canonical, cutZ, faceZ) : Infinity
     // Whichever is nearer the face is what a smaller radius has to stay short of.
     if (step < Infinity && step <= slope) throw new Error(`${op}: ${stepSentence(tool, r, step)}`, { cause: error })
-    if (slope === Infinity) throw error
+    if (slope === Infinity) throw plainly()
     throw new Error(
       `${op}: ${tool} needs walls square to the face for ${size} mm back from it, but here they slope or curve: ` +
         `pick another face, or on a Loft, add a slice with the same outline more than ${size} mm past that end.`,
       { cause: error }
     )
+  }
+}
+
+/**
+ * Everything {@link sweepRim} checks, and what the loft is then built from, in the canonical
+ * +Z frame.
+ *
+ * @param {object} args
+ * @param {Geom3} args.canonical
+ * @param {[[number, number, number], [number, number, number]]} args.bounds
+ * @param {number} args.r Signed radius.
+ * @param {number} args.cutZ Millimetres.
+ * @param {number} args.slices
+ * @param {(p: number, radius: number) => { inset: number, rise: number }} args.profile
+ * @param {string} args.op
+ * @returns {{ remainder: Geom3, base: Geom2, steps: Array<{ inset: number, rise: number }>,
+ *   insetRings: (inset: number) => Vec2[][], sidesOf: (rings: Vec2[][]) => Array<[Vec2, Vec2]> }}
+ */
+function checkBand({ canonical, bounds, r, cutZ, slices, profile, op }) {
+  const faceZ = bounds[1][2]
+  const remainder = booleans.intersect(canonical, slabOver(bounds, bounds[0][2] - 1, cutZ))
+  const section = snapSectionToSolid(sectionAt(canonical, bounds, cutZ), remainder, cutZ)
+  assertPrismaticBand(section, sectionAt(canonical, bounds, faceZ), op)
+  const base = dropStraightCorners(section)
+
+  try {
+    // Every slice is built and checked before any of it is lofted, rather than inside
+    // the callback: the check below is a comparison between slices, and depending on
+    // `extrudeFromSlices` to invoke its callback in index order would make a
+    // correctness guard hostage to an implementation detail of the kernel.
+    //
+    // Only for an inward radius: the guard exists because an over-large *inset*
+    // collapses the outline through zero and re-expands it inverted. An outward offset
+    // has no such failure mode for the outside edge — the section only grows — so
+    // applying the guard to a negative radius would reject every legitimate flare. (It
+    // does for a hole, which a flare shrinks; `assertContoursClear` covers that per contour.)
+    if (r > 0) assertRadiusFits(base, r, op)
+
+    // The section as contours — the unit the slices must correspond by (TODO/core-051).
+    const contours = /** @type {Vec2[][]} */ (geometries.geom2.toOutlines(base))
+    /** @type {Map<number, Vec2[][]>} */
+    const ringsAt = new Map([[0, contours]])
+    /** @param {number} inset @returns {Vec2[][]} */
+    const insetRings = (inset) => {
+      let rings = ringsAt.get(inset)
+      if (!rings) {
+        rings = alignInsetContours(contours, expansions.offset({ delta: -inset, corners: 'edge' }, base), inset, op)
+        ringsAt.set(inset, rings)
+      }
+      return rings
+    }
+
+    const steps = Array.from({ length: slices }, (_unused, index) => profile(index / (slices - 1), r))
+    const insets = [...new Set([...steps.map(({ inset }) => inset), ...probeInsets(r)])]
+      .filter((inset) => inset !== 0)
+      .sort((a, b) => Math.abs(a) - Math.abs(b))
+    assertContoursClear(
+      contours,
+      insets.map((inset) => ({ inset, rings: insetRings(inset) })),
+      r,
+      op
+    )
+    // Last, so a radius that is too large for the face is still reported as that.
+    assertWallsFollowSweep({ solid: canonical, contours, steps, cutZ, faceZ, r, op })
+    assertStepsFollowSweep({ solid: canonical, contours, steps, cutZ, faceZ, r, op })
+
+    const sidesOf = sidesInBaseOrder(base, contours, op)
+    return { remainder, base, steps, insetRings, sidesOf }
+  } catch (error) {
+    // The refusal carries the section, so the number search need not cut it again.
+    if (error instanceof TooNarrowError) error.base = base
+    throw error
   }
 }
 
@@ -1259,55 +1455,10 @@ function sweepRim({ solid, radius, orientation, slices, profile, op }) {
  * @param {string} args.op
  * @returns {Geom3}
  */
-function sweepBand({ canonical, bounds, r, cutZ, slices, profile, op }) {
-  const faceZ = bounds[1][2]
-  const remainder = booleans.intersect(canonical, slabOver(bounds, bounds[0][2] - 1, cutZ))
-  const section = snapSectionToSolid(sectionAt(canonical, bounds, cutZ), remainder, cutZ)
-  assertPrismaticBand(section, sectionAt(canonical, bounds, faceZ), op)
-  const base = dropStraightCorners(section)
+function sweepBand(args) {
+  const { cutZ, slices } = args
+  const { remainder, base, steps, insetRings, sidesOf } = checkBand(args)
 
-  // Every slice is built and checked before any of it is lofted, rather than inside
-  // the callback: the check below is a comparison between slices, and depending on
-  // `extrudeFromSlices` to invoke its callback in index order would make a
-  // correctness guard hostage to an implementation detail of the kernel.
-  //
-  // Only for an inward radius: the guard exists because an over-large *inset*
-  // collapses the outline through zero and re-expands it inverted. An outward offset
-  // has no such failure mode for the outside edge — the section only grows — so
-  // applying the guard to a negative radius would reject every legitimate flare. (It
-  // does for a hole, which a flare shrinks; `assertContoursClear` covers that per contour.)
-  if (r > 0) assertRadiusFits(base, r, op)
-
-  // The section as contours — the unit the slices must correspond by (TODO/core-051).
-  const contours = /** @type {Vec2[][]} */ (geometries.geom2.toOutlines(base))
-  /** @type {Map<number, Vec2[][]>} */
-  const ringsAt = new Map([[0, contours]])
-  /** @param {number} inset @returns {Vec2[][]} */
-  const insetRings = (inset) => {
-    let rings = ringsAt.get(inset)
-    if (!rings) {
-      rings = alignInsetContours(contours, expansions.offset({ delta: -inset, corners: 'edge' }, base), inset, op)
-      ringsAt.set(inset, rings)
-    }
-    return rings
-  }
-
-  const steps = Array.from({ length: slices }, (_unused, index) => profile(index / (slices - 1), r))
-  const probes = Array.from({ length: RADIUS_PROBE_SAMPLES - 1 }, (_unused, index) => (r * (index + 1)) / (RADIUS_PROBE_SAMPLES - 1))
-  const insets = [...new Set([...steps.map(({ inset }) => inset), ...probes])]
-    .filter((inset) => inset !== 0)
-    .sort((a, b) => Math.abs(a) - Math.abs(b))
-  assertContoursClear(
-    contours,
-    insets.map((inset) => ({ inset, rings: insetRings(inset) })),
-    r,
-    op
-  )
-  // Last, so a radius that is too large for the face is still reported as that.
-  assertWallsFollowSweep({ solid: canonical, contours, steps, cutZ, faceZ, r, op })
-  assertStepsFollowSweep({ solid: canonical, contours, steps, cutZ, faceZ, r, op })
-
-  const sidesOf = sidesInBaseOrder(base, contours, op)
   const loft = extrusions.extrudeFromSlices(
     {
       numberOfSlices: slices,

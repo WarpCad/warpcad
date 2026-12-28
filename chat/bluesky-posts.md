@@ -7027,3 +7027,17 @@ the card said it and the tools did not -> TODO/done/ai-096 task text
 create, copy and apply_records carry the line -> src/ai/tools/twistNotes.spec.js; driven over the live MCP bridge in a production build, this session
 same sentence as the Slices card -> twistSentence in src/sketch/profile.js, used by SlicePanel.vue and batch.js
 **To Add:** nothing
+
+## [2026-12-28T17:21:10Z] — Fillet and Chamfer say a face is too narrow in plain words (core-211)
+
+**Post:** A Fillet or Chamfer too wide for a narrow face used to answer in the geometry kernel's own words, areas and insets included. WarpCad now says the face is too narrow and, for most faces, names a radius that works. Built with Claude Code. #CAD #OpenSource
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+kernel text with areas and insets shown before -> the old-code e2e run (Received text) and TODO/done/core-211-rim-too-wide-for-the-face-shows-kernel-text.md
+plain sentence and a radius that works -> src/core/kernel/fillet.spec.js and e2e/fillet-chamfer-operation.e2e.js in this commit
+no number on very detailed outlines or hairline faces -> widestRim in src/core/kernel/fillet.js
+only words change -> old-against-new runs this session (hashes identical, nothing newly accepted or refused)
+**To Add:** nothing

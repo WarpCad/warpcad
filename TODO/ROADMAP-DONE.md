@@ -1334,6 +1334,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `testing-082` | The strength panel's side grid check no longer reads three rows: the panel scrolled between two of its six reads, a jump `ui-234` had already removed, and the spec now reads all six buttons at once. [`done/testing-082`](done/testing-082-strength-side-grid-check-reads-three-rows.md) | S |
 | ✅ `core-200` | A Strength check or Stress analysis with a margin below 1 says the part would break: on the card, in the Analyse panel and the Assistant, and in both tools' `warning` | S |
 | ✅ `core-205` | A Fillet or Chamfer is refused, naming how far in the step is, instead of silently cutting off or filling in a small lip, notch, pocket or slit inside its radius. [`done/core-205`](done/core-205-rim-fills-a-small-step.md) | M |
+| ✅ `core-211` | A Fillet or Chamfer too wide for a narrow face says so in plain words and, for most faces, names the widest radius that works. [`done/core-211`](done/core-211-rim-too-wide-for-the-face-shows-kernel-text.md) | S |
 | ✅ `core-212` | A Loft over a circle, ellipse, slot, rounded rectangle, regular polygon or gear, under an outline not symmetric the same way, is the same solid whichever way both outlines face. Some saved Lofts change shape. No task filed. [`done/core-212`](done/core-212-loft-still-depends-on-facing-for-regular-bottoms.md) | Finding | `core-191` ✅ | 9, 17, 38 |
 | ✅ `ai-096` | An AI write that makes a Loft which could not follow a Twist says so: `twistNotes` on `create`, `copy` and `apply_records`, in the Slices card's words. [`done/ai-096`](done/ai-096-assistant-is-not-told-a-loft-twist-was-not-followed.md) | S |
 
@@ -2217,5 +2218,6 @@ convention going forward.
 | `core-200` | 2026-12-28 16:14 | about 21m from the start at 15:53 UTC to this row, the landing run still going; some of it waiting for the test slot |
 | `core-212` | 2026-12-28 16:40 | about 1h34m from the claim at 15:06 UTC to this row, the landing run still to come (Opus half, then Sonnet half); much of the Sonnet half was waiting for the shared test slot. |
 | `ai-096` | 2026-12-28 16:59 | about 21m from the claim at 16:38 UTC to this row, the landing run still going; about 16m of it queued for the landing turn |
+| `core-211` | 2026-12-28 17:20 | about 67m from preflight at 16:13 UTC to this row, the landing run still to come; some of it queued behind other lanes for the slot |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

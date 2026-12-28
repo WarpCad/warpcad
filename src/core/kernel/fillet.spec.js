@@ -13,7 +13,7 @@ import { loftRings } from '../../sketch/resample.js'
 // Heavy kernel/library work: slow-but-correct under full-suite load, so a file-level budget (TODO/testing-004).
 vi.setConfig({ testTimeout: 30_000 })
 
-const { booleans, expansions, geometries, measurements, minkowski, modifiers, primitives, transforms } = modeling
+const { booleans, expansions, extrusions, geometries, measurements, minkowski, modifiers, primitives, transforms } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 
@@ -186,10 +186,10 @@ describe('rim ops reject what they cannot model, rather than returning wrong geo
 
   it('refuses a radius the cross-section cannot absorb, in both profiles', () => {
     const post = primitives.cuboid({ size: [4, 4, 20] })
-    expect(() => filletRim({ radius: 3, segments: 32 }, post)).toThrow(/wider than the cross-section/)
+    expect(() => filletRim({ radius: 3, segments: 32 }, post)).toThrow(/too narrow for a 3 mm Fillet/)
     // The chamfer case is why the guard samples its own fixed inset range: this lofts
     // from two slices, and two samples step straight over the collapse.
-    expect(() => chamferRim({ radius: 3 }, post)).toThrow(/wider than the cross-section/)
+    expect(() => chamferRim({ radius: 3 }, post)).toThrow(/too narrow for a 3 mm Chamfer/)
     expect(volumeOf(filletRim({ radius: 1.5, segments: 32 }, post))).toBeLessThan(320)
   })
 
@@ -674,9 +674,9 @@ describe('rim ops name sloped or curved walls in plain words (TODO/core-176)', (
     expect(() => filletRim({ radius: 12 }, loft(curved))).toThrow(/narrower than the solid's 12mm extent/)
     // Too big for the cross-section itself: half the 6 mm top is 3 mm, and half a 6 mm tall side is too.
     const narrow = loft([block(20, 10), block(16, 6), block(16, 6)], [0, 6, 9.5])
-    expect(() => filletRim({ radius: 3 }, narrow)).toThrow(/wider than the cross-section/)
+    expect(() => filletRim({ radius: 3 }, narrow)).toThrow(/too narrow for a 3 mm Fillet/)
     const twisted = loft([block(20, 20), turned(block(20, 20), 90)])
-    expect(() => filletRim({ radius: 3, orientation: 'x+' }, twisted)).toThrow(/wider than the cross-section/)
+    expect(() => filletRim({ radius: 3, orientation: 'x+' }, twisted)).toThrow(/too narrow for a 3 mm Fillet/)
     // A step inside the band, every wall upright.
     const stepped = booleans.union(cube20(), primitives.cuboid({ size: [6, 6, 2], center: [0, 0, 11] }))
     expect(() => filletRim({ radius: 3 }, stepped)).toThrow(/has a step or floor 2 mm in/)
@@ -1088,5 +1088,95 @@ describe('rim ops refuse a small upright step the sweep would remove or fill (TO
     }
     // A Chamfer is 0.1 mm in at 2.9 mm, past this notch.
     expect(messageOf(filletRim, { radius: 3 }, notch(0.07, 2.9))).toMatch(/has a step or floor 2\.9 mm in/)
+  })
+})
+
+describe('rim ops say a face is too narrow in plain words (TODO/core-211)', () => {
+  const ops = /** @type {const} */ ([['Fillet', filletRim], ['Chamfer', chamferRim]])
+  /** @param {number[]} size @param {number[]} [center] */
+  const box = (size, center = [0, 0, 0]) => primitives.cuboid({ size: /** @type {any} */ (size), center: /** @type {any} */ (center) })
+  const lShaped = () => booleans.union(box([20, 10, 10], [0, 0, 5]), box([8, 10, 10], [-6, 0, 15]))
+  const boss = () => booleans.union(cube20(), box([1, 1, 5], [0, 0, 12.5]))
+  /** @param {typeof filletRim} op @param {{ radius: number, orientation?: string, segments?: number }} options @param {Geom3} solid */
+  const messageOf = (op, options, solid) => {
+    try {
+      op({ segments: 16, ...options }, solid)
+    } catch (error) {
+      return /** @type {Error} */ (error).message
+    }
+    return 'accepted'
+  }
+  /** @param {string} name @param {number} radius @param {number} [limit] */
+  const sentence = (name, radius, limit) =>
+    `modify.${name.toLowerCase()}Rim: This face is too narrow for a ${radius} mm ${name}: ` +
+    (limit === undefined ? 'use a smaller radius, or pick another face.' : `the radius must be ${limit} mm or less here, or pick another face.`)
+
+  it.each([
+    ['the L-shaped part, whose upright is 8 mm wide', lShaped, 9, 3.99],
+    ['a 1 x 1 x 5 mm boss, at half its width', boss, 0.5, 0.49],
+    ['a 1 x 1 x 5 mm boss, near its step', boss, 4, 0.49],
+    ['a 4 mm post', () => box([4, 4, 20]), 3, 1.99],
+  ])('%s', (_label, make, radius, limit) => {
+    for (const [name, op] of ops) {
+      expect(messageOf(op, { radius }, make())).toBe(sentence(name, radius, limit))
+      expect(messageOf(op, { radius: limit }, make())).toBe('accepted')
+    }
+  })
+
+  it('names no number for a hairline face', () => {
+    for (const [name, op] of ops) expect(messageOf(op, { radius: 1 }, box([0.01, 10, 20]))).toBe(sentence(name, 1))
+  })
+
+  it('keeps the step sentence first where the step is what the radius meets', () => {
+    for (const [name, op] of ops) {
+      expect(messageOf(op, { radius: 12 }, lShaped())).toContain(`${name} reaches 12 mm in from the face, but the shape has a step or floor 10 mm in`)
+    }
+  })
+
+  /** @param {Array<[number, number]>} points @param {number} [height] */
+  const prism = (points, height = 30) => extrusions.extrudeLinear({ height }, primitives.polygon({ points }))
+  const circle = (/** @type {number} */ radius, /** @type {number} */ height, center = [0, 0, 0]) =>
+    primitives.cylinder({ radius, height, segments: 64, center: /** @type {any} */ (center) })
+  const star = () =>
+    prism(Array.from({ length: 10 }, (_unused, i) => /** @type {[number, number]} */ ([(i % 2 ? 4 : 10) * Math.cos((i * Math.PI) / 5), (i % 2 ? 4 : 10) * Math.sin((i * Math.PI) / 5)])))
+  /** @type {Array<[string, () => Geom3]>} */
+  const many = [
+    ['square post', () => box([6, 6, 30])],
+    ['thin plate', () => box([40, 3, 30])],
+    ['cylinder', () => circle(3, 30)],
+    ['slot', () => booleans.union(circle(3, 30, [-10, 0, 0]), circle(3, 30, [10, 0, 0]), box([20, 6, 30]))],
+    ['L outline', () => prism([[0, 0], [20, 0], [20, 4], [6, 4], [6, 18], [0, 18]])],
+    ['T outline', () => prism([[0, 0], [20, 0], [20, 4], [12, 4], [12, 20], [8, 20], [8, 4], [0, 4]])],
+    ['star', star],
+    ['ring', () => booleans.subtract(circle(10, 30), circle(7, 90))],
+    ['two separate posts, one narrower', () => booleans.union(box([12, 12, 30]), box([3, 3, 30], [20, 0, 0]))],
+    ['square post, turned and moved', () => transforms.translate([37.1, -12.4, 5], transforms.rotateZ(0.41, box([6, 6, 30])))],
+    ['island in a hole', () => booleans.union(booleans.subtract(box([30, 30, 30]), box([20, 20, 90])), box([4, 4, 30]))],
+    ['tiny post', () => box([0.3, 0.3, 2])],
+    ['large post', () => box([300, 300, 900])],
+    // Past where its outline closes, an inward offset re-opens it inside out; few slices miss that.
+    ['32-sided round post', () => primitives.cylinder({ radius: 3.1, height: 30, segments: 32 })],
+  ]
+  it.each(many)('any number named is accepted: %s', (_label, make) => {
+    const solid = make()
+    let named = 0
+    for (const orientation of RIM_ORIENTATIONS) {
+      const bounds = measurements.measureBoundingBox(solid)
+      const axis = 'xyz'.indexOf(orientation[0])
+      // A radius past half of every width across the face, still shorter than the part along it.
+      const radius = Math.floor((bounds[1][axis] - bounds[0][axis]) * 0.9 * 1000) / 1000
+      for (const [name, op] of ops) {
+        const limit = /This face is too narrow for a [\d.]+ mm \w+: the radius must be ([\d.]+) mm or less here/.exec(messageOf(op, { radius, orientation }, solid))
+        if (!limit) continue
+        named += 1
+        // The Fillet slice count differs by design resolution.
+        for (const share of [1, 0.6]) {
+          for (const segments of [8, 32, 64]) {
+            expect(messageOf(op, { radius: Number(limit[1]) * share, orientation, segments }, solid), `${name} ${orientation} ${limit[1]} x${segments}`).toBe('accepted')
+          }
+        }
+      }
+    }
+    expect(named).toBeGreaterThan(0)
   })
 })

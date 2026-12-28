@@ -96,7 +96,7 @@ describe('impactOf — what a variant change would break', () => {
     expect(breakages).toHaveLength(1)
     expect(breakages[0].dependentRecordId).toBe('rim-1')
     expect(breakages[0].missingPieces).toEqual([])
-    expect(breakages[0].reason).toMatch(/wider than the cross-section/)
+    expect(breakages[0].reason).toMatch(/too narrow for a 4 mm Fillet/)
     expect(breakages[0].relationship).toBe('Fillet')
   })
 
@@ -271,7 +271,7 @@ describe('variableImpactOf — a variable edit is an edit of every bound record 
     const rim = breakages.find((breakage) => breakage.dependentRecordId === 'rim-1')
     expect(rim?.dependentName).toBe('Base 1')
     expect(rim?.relationship).toBe('Fillet')
-    expect(rim?.reason).toMatch(/wider than the cross-section/)
+    expect(rim?.reason).toMatch(/too narrow for a [\d.]+ mm Fillet/)
     expect(JSON.stringify(document.entries)).toBe(text)
   })
 
@@ -302,7 +302,7 @@ describe('formulaImpactOf — a formula edit is checked like a value edit (TODO/
     expect(consumers.map((consumer) => consumer.recordId)).toEqual(['base-1', 'base-1'])
     const rim = breakages.find((breakage) => breakage.dependentRecordId === 'rim-1')
     expect(rim?.relationship).toBe('Fillet')
-    expect(rim?.reason).toMatch(/wider than the cross-section/)
+    expect(rim?.reason).toMatch(/too narrow for a [\d.]+ mm Fillet/)
     expect(JSON.stringify(document.entries)).toBe(text)
   })
 

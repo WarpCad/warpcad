@@ -256,6 +256,25 @@ Both the outer edge and the edge of the hole come out bevelled by 2 mm:
 Several holes, a hole near a corner, round holes, and an island standing inside a
 hole all work the same way.
 
+### When the face is too narrow
+
+A radius has to stay under half the width of the face, at its narrowest part,
+because the rim is cut in from both sides. A wider one is refused and the shape is
+left alone, with the widest radius that works there. Try it:
+
+1. Drag a **Cube** into the view, and in the Inspector set **Size X** to **4**, **Size Y** to **20** and
+   **Size Z** to **20**.
+2. Click **Fillet**, leave **Face** at **Top (+Z)**, type **3** and press **Fillet**. The popover says:
+
+   > This face is too narrow for a 3 mm Fillet: the radius must be 1.99 mm or less here, or pick another face.
+
+3. Type **1.99** and press **Fillet**. It builds.
+
+The number is given in hundredths of a millimetre, and on a round face it can sit
+a little under the largest radius that would still be accepted. On a face only a
+hair wide, or one whose outline has many hundreds of corners, no number is given:
+use a smaller radius, or pick another face.
+
 ### When the radius is too big for the wall
 
 Because the cut eats into the material from **both** sides of a wall, a wall
@@ -263,18 +282,14 @@ between a hole and the outside edge (or between two holes) can only take a radiu
 under half its width. A larger radius is refused and the shape is left alone. For
 a 2 mm wall and a radius of 1.5:
 
-> radius 1.5mm is too large for this face — the wall between a hole and the
+> Radius 1.5mm is too large for this face — the wall between a hole and the
 > outside edge is only 2.00mm wide, and the rim cuts into it by 1.5mm from each
 > side, so the two cuts would run into each other. Use a radius under 1.00mm.
-
-(On a very thin plate, a radius that would use up the whole cross-section is
-refused earlier, with a message that says the radius is wider than the
-cross-section can absorb. The fix is the same: use a smaller radius.)
 
 A negative radius (a flare) goes the other way: it makes every hole smaller, and
 one that is too small to take it is refused too:
 
-> a 3mm flare closes a hole in this face — a flare shrinks every hole by 3mm on
+> A 3mm flare closes a hole in this face — a flare shrinks every hole by 3mm on
 > each side, and this one is too small to take it. Use a smaller flare, or fill
 > the hole first.
 

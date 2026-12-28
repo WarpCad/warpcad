@@ -13,6 +13,26 @@ describe('userReason (TODO/ui-129)', () => {
     )
   })
 
+  it('shows the too-narrow sentence without its op prefix, numbered or not (TODO/core-211)', () => {
+    for (const sentence of [
+      'This face is too narrow for a 9 mm Fillet: the radius must be 3.99 mm or less here, or pick another face.',
+      'This face is too narrow for a 1 mm Chamfer: use a smaller radius, or pick another face.',
+    ]) {
+      expect(userReason(`modify.filletRim: ${sentence}`)).toBe(sentence)
+      expect(userReason(`can't be built: modify.chamferRim: ${sentence}`)).toBe(`can't be built: ${sentence}`)
+    }
+  })
+
+  it('shows the thin-wall and closing-hole refusals without their op prefix too (TODO/core-211)', () => {
+    for (const raw of [
+      'radius 1.5mm is too large for this face — the wall between two holes is only 2.00mm wide. Use a radius under 1.00mm.',
+      'a 1.5mm flare is too large for this face — a gap in this face is only 2.00mm wide. Use a flare under 1.00mm.',
+      'a 3mm flare closes a hole in this face — a flare shrinks every hole by 3mm on each side.',
+    ]) {
+      expect(userReason(`modify.chamferRim: ${raw}`)).toBe(raw.charAt(0).toUpperCase() + raw.slice(1))
+    }
+  })
+
   it('reads through a broken step\'s reason and a refusal naming the step (TODO/core-204)', () => {
     const sentence = 'Chamfer needs walls square to the face for 3 mm back from it, but here they slope or curve: pick another face.'
     expect(userReason(`can't be built: modify.chamferRim: ${sentence}`)).toBe(`can't be built: ${sentence}`)

@@ -3186,6 +3186,8 @@ reopens with the result intact, and **Edit sketch** on a fresh tube still opens 
 outlines after a reload. Step 10 works with no modifier key; at 390 px the toolbar clears
 the orientation gizmo (finding #2) and nothing pops up over the drawing plane (finding #3).
 
+**Last run**: 2026-12-28 17:12 UTC (`core-211`, lane a2; by spec) — **PASS**: `sketch-primitive.e2e.js` green on chromium-phone, chromium-laptop and webkit-tablet (134 passed, 16 skipped by the spec). The change is the words of a Fillet or Chamfer refusal; the refusal itself was looked at at 390x844, 820x1180 and 1440x900, light and dark, in the built app.
+
 **Last run**: 2026-12-28 16:40 UTC (`core-212`, lane a1, uncommitted tree; spec, plus a drive of the changed part) — **PASS**: `sketch-primitive.e2e.js` green on chromium-laptop, firefox-laptop and webkit-laptop, with a new circle-to-L Loft in both facings. Driven by script on a production build, Chromium, Firefox and WebKit 1440x900: a circle under an L (617.836 mm3 as drawn and turned) and under a NACA 2412 (1213.676 mm3), each then unioned with a Cube and exported with 0 open sides. Step 10 (phone, touch) was not part of this run.
 
 **Last run**: 2026-12-28 16:09 UTC (`core-205`, lane a2; by spec) — **PASS**: `sketch-primitive.e2e.js` green on chromium-phone, chromium-laptop and webkit-tablet, and in the landing pair chromium-laptop + firefox-phone. Re-driven because the rim Fillet and Chamfer, which an extruded sketch can take, refuse more.
