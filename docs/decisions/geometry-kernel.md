@@ -621,7 +621,7 @@ What a saved worm does now:
 - A left hand's bore was pinched and is now clear to its flats (Ø8 at Normal: smallest radius 3.879 → 3.951 mm).
 - A bored worm has 13 to 24 % fewer polygons. 45 other gear and twisted-sketch builds are unchanged.
 
-## Loft corner matching (`core-168`, `core-172`, `core-173`, `core-180`, `core-181`, 2026-12-26)
+## Loft corner matching (`core-168`, `core-172`, `core-173`, `core-180`, `core-181`, 2026-12-26; `core-195`, 2026-12-28)
 
 Neighbouring outlines with the same number of points are joined vertex by vertex when that gives clearly flatter walls
 than joining by distance round the outline (`core-168`). The full rules are in the comments of `src/sketch/resample.js`.
@@ -636,8 +636,9 @@ share along the matching side of every other ring, so no drawn point is lost.
 - One outline alone: points are only looked past if what remains is a polygon by the existing rule (fewer than 8
   corners, or every corner at least 25 degrees), so a curve is left whole. Never fewer than 3 corners. Rounded outlines
   are decided against a neighbour (`core-181` below).
-- The new matching is used only if it joins some pair corner to corner that was not before and no pair loses that
-  (`core-180` below says what counts as before). Otherwise the matching with every point counted runs unchanged.
+- The new matching is used only if it joins some pair corner to corner that was not before (`core-180` below says what
+  counts as before). A pair that would lose that keeps every point counted, and only that pair (`core-195` below).
+  Otherwise the matching with every point counted runs unchanged.
 
 | Rejected | Why |
 |---|---|
@@ -907,8 +908,8 @@ Twist).
 
 Limits:
 
-- When one outline has more real corners than another, a side point can still be joined to a corner. In three slices,
-  one such neighbour can keep a pair with equal corners matched by every point too, since one plan serves the whole Loft.
+- When one outline has more real corners than its neighbour, a side point can still be joined to a corner. `core-195`
+  below stops that pair deciding for the other pairs of the same Loft.
 - A wrong corner is still joined in about 10 of 2,800 plain cases, 14 drawn turned and 34 twisted.
 - Side points on the same side of each outline, at different shares, are still joined one to one (8 to 9 % of two-slice
   cases). It matters only where the wall is curved.
@@ -919,6 +920,56 @@ Limits:
 Time, before and after (Node, median of 9): 40 circles by 200 points 37.5 and 37.9 ms; a 40-slice twisted wing 55 and
 65 ms; 40 random outlines of 250 points 71 and 71 ms; 40 irregular outlines of 250 points, mostly in line, 72 and
 130 ms.
+
+### One slice with another number of corners (`core-195`)
+
+The choice between counting corners and counting every point was made once for the whole Loft. With three or more
+slices, one with another number of corners could make a pair lose the match it had by every point, so corners-only
+matching was refused for all of them, and a pair with equal corners stayed joined corner to side point. Now only the
+pair that would lose its match counts every point again; the rest stay on corners. Ring length and station order are
+still shared, so:
+
+- A counted pair can put a side point somewhere other than its share of the way along. The pairs above bend their scale
+  there too, so they still join each point of a side to the same share of the matching side.
+- A point on a side that a counted pair joins to a corner shares that corner's station, and no station repeats on both
+  rings of a pair.
+- The mixed plan is refused where its walls, built with their Twist, would cross and those of the plan with every point
+  counted would not.
+
+Examples, slices 6 mm apart. 20 x 10 with a point halfway along the bottom side, 16 x 6 with one halfway along the top
+side, then a house 12 wide, 5 to the eaves and 3 more to the ridge: the lower pair goes from 870.79 to 872 mm3 and the
+whole Loft is 1396 mm3. 20 x 10, 8 x 16 and a house 8 x 12 + 4, the same way: the lower pair goes from 956 to 1056 mm3.
+A house 20 x 10 + 5 under three rectangles with side points: two upper pairs go from 1139 to 1160 and from 708.96 to
+756 mm3.
+
+| Rejected, on 348 random Lofts whose mend was cancelled | Why |
+|---|---|
+| Always counting corners only | Leaves 2 cancelled, but loses a drawn match (a ridge over the point drawn for it) in all 363 pairs that had one, and 13 new crossings |
+| No crossing check | Leaves 15, with 12 new crossings |
+| No bent scale above a counted pair | Leaves 124 |
+| Chosen | Leaves 26, no new crossing |
+
+Measured on random shapes.
+
+- 7,700 Lofts of 3 to 5 slices, some twisted: 494 had a cancelled mend before, 48 after. 467 changed as drawn; median
+  change 0.4 to 1.4 % by group, largest 15.0 %. Whole-Loft volume ended nearer that of the same Loft without its side
+  points in 301 and farther in 166, because errors that used to cancel no longer do. Pair by pair in the untwisted runs,
+  pairs with equal corners got nearer 347 times and farther 3 times (under 0.5 %).
+- 21,211 Lofts of 2 to 5 slices (rectangles, trapezoids, houses, arrows, Ls, triangles, hexagons, circles): 947 changed,
+  none newly crossed itself and no drawn point was lost. All 5,285 two-slice Lofts and every Loft without side points
+  were unchanged. Among the changed ones, 19 depended on the way they faced by over 0.1 % before and 19 after.
+- Project Lofts: 668 captured from the specs, both tugboats and the end-to-end ones rebuilt by script are bit-identical.
+  `airfoil-wing.json` and `wing-loads.json` were not compared directly.
+
+**Saved Lofts of three or more slices with points along straight sides can change shape**, by the figures above.
+
+Limits:
+
+- One twisted four-slice Loft in the design set (1 of 700) does newly cross.
+- In a few Lofts a dependence on the way the outlines face is new, at most 3.9 %.
+
+Planning time is unchanged on ordinary Lofts (a 24-slice wing 8.4 ms, a gear under an L 34 ms); 24 rectangles with two
+houses among them went from 10.7 to 11.5 ms (Node).
 
 ### Straight sides of rounded outlines (`core-181`)
 

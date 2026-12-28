@@ -291,6 +291,43 @@ test('Cancel on a brand-new sketch leaves no body at all', async ({ page }) => {
   await expect(page.getByTestId('undo-button')).toBeDisabled()
 })
 
+// Three slices: two 5-point rectangles with the extra point on different sides, under a house.
+// The house has another number of corners, which used to leave the two rectangles joined point by point.
+test('Loft keeps two slices on their corners under a slice with another number: 1776 mm³ (TODO/core-195)', async ({ page }) => {
+  await openNewSketch(page)
+  const clicks = [
+    [[-40, -20], [0, -30], [40, -20], [40, 20], [-40, 20]],
+    [[-40, -20], [40, -20], [40, 20], [0, 30], [-40, 20]],
+    [[-40, -20], [40, -20], [40, 20], [0, 30], [-40, 20]],
+  ]
+  const pointsMm = [
+    [[-10, -5], [0, -5], [10, -5], [10, 5], [-10, 5]],
+    [[-4, -8], [4, -8], [4, 8], [0, 8], [-4, 8]],
+    [[-4, -6], [4, -6], [4, 6], [0, 10], [-4, 6]],
+  ]
+  for (const [index, corners] of pointsMm.entries()) {
+    if (index > 0) {
+      await page.getByTestId('sketch-slices-toggle').click()
+      await page.getByTestId('sketch-slice-add').click()
+      await expect(page.getByTestId(`sketch-slice-row-${index}`)).toHaveAttribute('data-active', 'true')
+      const z = page.getByTestId(`sketch-slice-z-${index}`)
+      await z.fill(String(6 * index))
+      await z.press('Enter')
+      await page.getByTestId('sketch-slices-toggle').click()
+    }
+    await typedOutline(page, clicks[index], corners, [clicks[index][2][0], 0])
+  }
+  await extrude(page, 'loft')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-preview', 'ok')
+  await page.getByTestId('sketch-done').click()
+
+  const bodies = await sceneBodies(page)
+  expect(bodies).toHaveLength(1)
+  expect(bodies[0].bounds[5] - bodies[0].bounds[2]).toBeCloseTo(12, 3)
+  // 1056 up to the second slice, as without the points. Joined point by point there it was 100 less.
+  expect(bodies[0].volume).toBeCloseTo(1776, 1)
+})
+
 test('a three-slice Loft skins one solid through all the ribs', async ({ page }) => {
   await openNewSketch(page)
   await drawCircle(page, 30)

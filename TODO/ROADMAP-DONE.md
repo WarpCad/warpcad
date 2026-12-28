@@ -1336,6 +1336,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-205` | A Fillet or Chamfer is refused, naming how far in the step is, instead of silently cutting off or filling in a small lip, notch, pocket or slit inside its radius. [`done/core-205`](done/core-205-rim-fills-a-small-step.md) | M |
 | ✅ `core-211` | A Fillet or Chamfer too wide for a narrow face says so in plain words and, for most faces, names the widest radius that works. [`done/core-211`](done/core-211-rim-too-wide-for-the-face-shows-kernel-text.md) | S |
 | ✅ `core-212` | A Loft over a circle, ellipse, slot, rounded rectangle, regular polygon or gear, under an outline not symmetric the same way, is the same solid whichever way both outlines face. Some saved Lofts change shape. No task filed. [`done/core-212`](done/core-212-loft-still-depends-on-facing-for-regular-bottoms.md) | Finding | `core-191` ✅ | 9, 17, 38 |
+| ✅ `core-195` | In a Loft of three or more slices, one slice with another number of corners no longer stops the other pairs joining corner to corner. Some saved Lofts change shape. No task filed. [`done/core-195`](done/core-195-one-loft-plan-for-every-slice.md) | M |
 | ✅ `ai-096` | An AI write that makes a Loft which could not follow a Twist says so: `twistNotes` on `create`, `copy` and `apply_records`, in the Slices card's words. [`done/ai-096`](done/ai-096-assistant-is-not-told-a-loft-twist-was-not-followed.md) | S |
 | ✅ `ai-097` | The Claude desktop extension (1.0.7) says a call that broke partway may have completed, so it is checked before it is repeated. It could say only that WarpCad was not reachable. [`done/ai-097`](done/ai-097-extension-retry-that-breaks-says-not-reachable.md) | S |
 
@@ -2221,5 +2222,6 @@ convention going forward.
 | `ai-096` | 2026-12-28 16:59 | about 21m from the claim at 16:38 UTC to this row, the landing run still going; about 16m of it queued for the landing turn |
 | `core-211` | 2026-12-28 17:20 | about 67m from preflight at 16:13 UTC to this row, the landing run still to come; some of it queued behind other lanes for the slot |
 | `ai-097` | 2026-12-28 17:41 | about 3m from the preflight at 17:38 UTC to this row, the landing run still going. Sonnet wrote, drove and landed it. |
+| `core-195` | 2026-12-28 18:00 | 1h00m from the start of the Opus half at 17:00 UTC to this row, the landing run still going; some of it waiting for the shared test slot. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

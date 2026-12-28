@@ -6,8 +6,19 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-27 (found while building core-180)
 depends: [core-180]
-status: open
+status: done
 ---
+
+**Shipped (2026-12-28).** Each neighbouring pair now decides for itself. The corners-only matching is planned for the whole
+Loft, and only a pair that would lose the corner match it has goes back to counting every point; a mixed plan whose walls
+would cross where the old ones do not is refused. Driven by script on a production build, Chromium, Firefox and WebKit
+1440x900: the two Lofts of three slices read 1776 mm3 (20 x 10, 8 x 16, house; 1676 before, in Chromium on a build of
+`HEAD`) and 1396 mm3 (20 x 10, 16 x 6, house), and both exported with 0 open sides. **Saved Lofts of three or more slices
+with such points can change shape**, covered by `TODO/OWNER.md` Q328. Rules, figures, rejected rules and leftovers are in
+`docs/decisions/geometry-kernel.md`, `core-195`.
+
+**For the release notes** (`CHANGELOG.md` is generated from commit subjects): "In a Loft of three or more slices, one
+slice with another number of corners no longer stops the others joining corner to corner; some saved Lofts change shape."
 
 ## Problem
 

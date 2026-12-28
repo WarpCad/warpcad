@@ -3,6 +3,7 @@
 // on the smooth surface.
 import { describe, expect, it } from 'vitest'
 import modeling from '@jscad/modeling'
+import { loftRings } from '../../sketch/resample.js'
 import { FLAT_WALL_RATIO, buildLoft } from './loft.js'
 
 const { extrusions, geometries, measurements } = modeling
@@ -42,6 +43,19 @@ describe('buildLoft', () => {
   ])('%s has flat walls: the same polygons as extrudeFromSlices, in the same order', (_label, rings) => {
     const list = /** @type {LoftRing[]} */ (rings)
     expect(vertices(buildLoft(list))).toEqual(vertices(kernelLoft(list)))
+  })
+
+  it('is closed where one pair is joined on its corners and the next on every point (TODO/core-195)', () => {
+    /** @type {Ring[]} */
+    const outlines = [
+      [[-10, -5], [0, -5], [10, -5], [10, 5], [-10, 5]],
+      [[-8, -3], [8, -3], [8, 3], [0, 3], [-8, 3]],
+      [[-6, -2.5], [6, -2.5], [6, 2.5], [0, 5.5], [-6, 2.5]],
+    ]
+    const solid = buildLoft(loftRings(outlines.map((pointsMm, index) => at(6 * index, pointsMm)), 0))
+    expect(() => geometries.geom3.validate(solid)).not.toThrow()
+    // 872 without the points on the sides, and 524 up to the house.
+    expect(measurements.measureVolume(solid)).toBeCloseTo(1396, 6)
   })
 
   it('leaves a wall alone up to the flat limit and divides it just past it, at any size', () => {

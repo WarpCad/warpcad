@@ -941,22 +941,23 @@ function carry(from, to, value) {
  * Where each of a ring's vertices sits on the shared scale. A vertex within
  * {@link SHARED_STATION_EPS} of a knot lands on it: the scale can stretch a side, which would
  * otherwise pull apart two vertices that distance counts as one station. A point on a straight side
- * never does, since the knots are corners.
+ * never does, since those knots are corners.
  *
  * @param {RingScale} scale
  * @param {readonly number[]} fractions {@link vertexFractions} of the ring.
  * @param {SideFlags} sideFlags
+ * @param {RingScale} [corners] The knots to land on, where some of the scale's are not corners.
  * @returns {number[]}
  */
-function toShared(scale, fractions, sideFlags) {
-  if (scale === null) return [...fractions]
+function toShared(scale, fractions, sideFlags, corners = scale) {
+  if (scale === null || corners === null) return [...fractions]
   let used = -1
   return fractions.map((fraction, vertex) => {
     if (sideFlags[vertex]) return carry(scale.own, scale.shared, fraction)
-    const knot = scale.own.findIndex((own, index) => index > used && Math.abs(own - fraction) < SHARED_STATION_EPS)
+    const knot = corners.own.findIndex((own, index) => index > used && Math.abs(own - fraction) < SHARED_STATION_EPS)
     if (knot < 0) return carry(scale.own, scale.shared, fraction)
     used = knot
-    return scale.shared[knot]
+    return corners.shared[knot]
   })
 }
 
@@ -1045,6 +1046,7 @@ function twistedRing({ pointsMm, untwistedMm }) {
  * @typedef {object} LoftPlan
  * @property {Vec2Mm[][]} started
  * @property {SideFlags[]} sideFlags Per started ring; empty lists when every vertex is a corner.
+ * @property {readonly boolean[]} counted {@link planLoftFrom}'s.
  * @property {RingScale[]} scales
  * @property {{ fraction: number, vertexOf: number[] }[]} stations
  * @property {Joint[]} joints One per neighbouring pair, from the bottom.
@@ -1052,61 +1054,73 @@ function twistedRing({ pointsMm, untwistedMm }) {
  */
 
 /**
- * Which corner of a pair's upper ring corresponds to one of its lower ring, and how far apart the two
- * shapes then lie ({@link shapesApart}).
+ * Which vertex of a pair's upper ring corresponds to one of its lower ring, and how far apart the two
+ * shapes then lie ({@link shapesApart}). `null` for a lower vertex the pair looks past.
  *
- * @typedef {(pair: number, lowerCorner: number) => { start: number, off: number }} StartMatcher
+ * @typedef {(pair: number, lowerVertex: number) => { start: number, off: number } | null} StartMatcher
  */
 
+/** @template T @param {readonly T[]} perVertex @param {SideFlags} flags @returns {T[]} */
+const atCorners = (perVertex, flags) => perVertex.filter((_, vertex) => !flags[vertex])
+
 /**
- * The start matching of every neighbouring pair of rings, on their corners only, each worked out once:
+ * The start matching of every neighbouring pair of rings, on the vertices it counts, each worked out once:
  * the starts tried for the bottom ring mostly meet the same corners again higher up.
  *
  * @param {readonly TwistedRing[]} rings Ascending Z.
  * @param {readonly boolean[]} asTheyStand {@link planLoftFrom}'s.
  * @param {readonly SideFlags[]} flagsByRing {@link planLoftFrom}'s.
+ * @param {readonly boolean[]} counted {@link planLoftFrom}'s.
  * @returns {StartMatcher}
  */
-function startMatcher(rings, asTheyStand, flagsByRing) {
+function startMatcher(rings, asTheyStand, flagsByRing, counted) {
   /** @template T @param {(key: number) => T} make @returns {(key: number) => T} */
   const once = (make) => {
     /** @type {T[]} */
     const made = []
     return (key) => (made[key] ??= make(key))
   }
-  /** @param {'built' | 'untwisted'} view */
-  const shapes = (view) =>
+  /** @param {'built' | 'untwisted'} view @param {boolean} all Count the points on straight sides too. */
+  const shapes = (view, all) =>
     once((level) => {
-      const corners = rings[level][view].filter((_, vertex) => !flagsByRing[level]?.[vertex])
-      return { corners, signatureFrom: once((start) => shapeSignature(corners, start)) }
+      const ring = rings[level][view]
+      const flags = all ? [] : (flagsByRing[level] ?? [])
+      const corners = atCorners(ring, flags)
+      return { vertices: atCorners([...ring.keys()], flags), corners, signatureFrom: once((start) => shapeSignature(corners, start)) }
     })
-  const views = { built: shapes('built'), untwisted: shapes('untwisted') }
+  const views = [false, true].map((all) => ({ built: shapes('built', all), untwisted: shapes('untwisted', all) }))
   const pairs = asTheyStand.map((stands, pair) => {
-    const shape = views[stands ? 'built' : 'untwisted']
-    return once((lowerCorner) => {
-      const target = shape(pair).signatureFrom(lowerCorner)
-      const { corners, signatureFrom } = shape(pair + 1)
+    const shape = views[counted[pair] ? 1 : 0][stands ? 'built' : 'untwisted']
+    return once((lowerVertex) => {
+      const lower = shape(pair)
+      const corner = lower.vertices.indexOf(lowerVertex)
+      if (corner < 0) return null
+      const target = lower.signatureFrom(corner)
+      const { vertices, corners, signatureFrom } = shape(pair + 1)
       const start = matchingStart(target, corners, signatureFrom)
-      return { start, off: shapesApart(signatureFrom(start), target) }
+      return { start: vertices[start], off: shapesApart(signatureFrom(start), target) }
     })
   })
-  return (pair, lowerCorner) => pairs[pair](lowerCorner)
+  return (pair, lowerVertex) => pairs[pair](lowerVertex)
 }
 
 /**
- * Start and join the rings, matching them on their corners only: the vertices not flagged.
+ * Start and join the rings, matching each pair on its corners only, the vertices not flagged, unless it
+ * is counted.
  *
  * @param {readonly TwistedRing[]} rings Ascending Z.
  * @param {readonly boolean[]} asTheyStand Per neighbouring pair, from the bottom: match them with
  *   their twist on, instead of before it.
  * @param {readonly SideFlags[]} flagsByRing {@link onStraightSide} of each; empty, every vertex is
  *   a corner.
- * @param {number} bottomCorner Which of its corners the bottom ring starts at.
+ * @param {readonly boolean[]} counted Per neighbouring pair: match it on every vertex, flagged or not.
+ * @param {number} bottomVertex Which of its vertices the bottom ring starts at: a corner of its pair.
  * @param {StartMatcher | readonly Joint[]} match Of the same rings; or how each pair is joined, when
  *   every ring is already listed from its corresponding corner: nothing is matched then.
- * @returns {LoftPlan}
+ * @returns {LoftPlan | null} `null` when a ring would start at a point that the pair above looks past.
+ *   Only a counted pair can lead there.
  */
-function planLoftFrom(rings, asTheyStand, flagsByRing, bottomCorner, match) {
+function planLoftFrom(rings, asTheyStand, flagsByRing, counted, bottomVertex, match) {
   /** @type {Vec2Mm[][]} */
   const started = []
   /** @type {SideFlags[]} */
@@ -1121,54 +1135,99 @@ function planLoftFrom(rings, asTheyStand, flagsByRing, bottomCorner, match) {
   const scales = []
   /** @type {number[][]} */
   const positions = []
-  /** @template T @param {readonly T[]} perVertex @param {SideFlags} flags */
-  const atCorners = (perVertex, flags) => perVertex.filter((_, vertex) => !flags[vertex])
   /** @template T @param {readonly T[]} list @param {number} first */
   const from = (list, first) => [...list.slice(first), ...list.slice(0, first)]
-  // The ring below, from its start: its corners as built and before its twist.
-  /** @type {TwistedRing} */
-  let below = { built: [], untwisted: [] }
   /** @type {TwistedRing[]} */
   const turned = []
-  /** Which of its corners the ring starts at. */
-  let corner = bottomCorner
-  rings.forEach((ring, level) => {
+  /** Which of its vertices the ring starts at. */
+  let first = bottomVertex
+  for (const [level, ring] of rings.entries()) {
     const flags = flagsByRing[level] ?? []
+    const pair = level - 1
+    // What the pair below this ring looks past, on this ring and on the one under it.
+    const passed = counted[pair] ? [] : flags
+    const passedUnder = counted[pair] ? [] : (sideFlags[pair] ?? [])
     /** @type {Joint | null} */
     let joint = null
     if (level > 0) {
       if (typeof match === 'function') {
-        const view = asTheyStand[level - 1] ? 'built' : 'untwisted'
-        const corners = atCorners(ring[view], flags)
-        const { start } = match(level - 1, corner)
-        joint = jointBetween(below[view], from(corners, start))
-        corner = (start + (joint.shift ?? 0)) % corners.length
+        const matched = match(pair, first)
+        if (matched === null) return null
+        const view = asTheyStand[pair] ? 'built' : 'untwisted'
+        const vertices = atCorners([...ring[view].keys()], passed)
+        const corners = from(vertices, vertices.indexOf(matched.start))
+        joint = jointBetween(atCorners(turned[pair][view], passedUnder), corners.map((vertex) => ring[view][vertex]))
+        first = corners[joint.shift ?? 0]
       } else {
-        joint = match[level - 1]
-        corner = 0
+        joint = match[pair]
+        first = 0
       }
       joints.push(joint)
     }
-    const first = atCorners([...ring.built.keys()], flags)[corner]
     turned.push({ built: from(ring.built, first), untwisted: from(ring.untwisted, first) })
     started.push(turned[level].built)
     sideFlags.push(from(flags, first))
     const fractions = vertexFractions(started[level])
-    if (joint === null) scales.push(null)
-    else if (joint.shift === null) scales.push(scales[level - 1])
-    else {
-      scales.push({
-        own: atCorners(fractions, sideFlags[level]),
-        shared: atCorners(positions[level - 1], sideFlags[level - 1]),
-      })
+    const passedHere = counted[pair] ? [] : sideFlags[level]
+    if (joint === null) {
+      scales.push(null)
+      positions.push(fractions)
+      continue
     }
-    positions.push(toShared(scales[level], fractions, sideFlags[level]))
-    below = {
-      built: atCorners(started[level], sideFlags[level]),
-      untwisted: atCorners(turned[level].untwisted, sideFlags[level]),
+    const inOrder = joint.shift !== null
+    // The vertices this pair joins, on the scale of the upper ring and on the shared one.
+    const corners = {
+      own: inOrder ? atCorners(fractions, passedHere) : atCorners(vertexFractions(started[pair]), passedUnder),
+      shared: atCorners(positions[pair], passedUnder),
     }
-  })
-  return { started, sideFlags, scales, stations: sharedStations(positions, sideFlags), joints, turned }
+    const uneven = counted.includes(true)
+    if (!inOrder) scales.push(scales[pair])
+    else scales.push(uneven ? withKnotsBelow(scales[pair], positions[pair], corners) : corners)
+    positions.push(toShared(scales[level], fractions, passedHere, uneven ? corners : undefined))
+  }
+  const stations = sharedStations(positions, besideCorners(positions, sideFlags, counted))
+  return { started, sideFlags, counted, scales, stations, joints, turned }
+}
+
+/**
+ * The scale of a ring joined in order, bent wherever the scale of the ring below is. A counted pair can
+ * put a point on a side elsewhere than its share of the way along; so the pairs above still join each
+ * point of a side to the same share of the other.
+ *
+ * @param {RingScale} below
+ * @param {readonly number[]} positionsBelow The vertices of the ring below, on the shared scale.
+ * @param {{ own: readonly number[], shared: readonly number[] }} atJoined The two rings' joined vertices only.
+ * @returns {RingScale}
+ */
+function withKnotsBelow(below, positionsBelow, { own, shared }) {
+  /** @param {number} at On the shared scale. @returns {number} On the ring below's own. */
+  const under = (at) => (below === null ? at : carry(below.shared, below.own, at))
+  const knots = [...new Set([...(below?.shared ?? []), ...positionsBelow])].sort((a, b) => a - b)
+  const joined = shared.map(under)
+  return { own: knots.map((at) => carry(joined, own, under(at))), shared: knots }
+}
+
+/**
+ * The flags again, without those of the points on a straight side that a counted pair joins to a
+ * corner: they share its station.
+ *
+ * @param {readonly number[][]} positions Per ring, its vertices on the shared scale.
+ * @param {SideFlags[]} sideFlags Per ring.
+ * @param {readonly boolean[]} counted {@link planLoftFrom}'s.
+ * @returns {SideFlags[]} `sideFlags` itself when no pair is counted.
+ */
+function besideCorners(positions, sideFlags, counted) {
+  if (!counted.includes(true)) return sideFlags
+  const flags = sideFlags.map((along) => [...along])
+  /** @param {number} from @param {number} to */
+  const hand = (from, to) => {
+    const corners = atCorners(positions[from], flags[from])
+    flags[to] = flags[to].map((along, vertex) => along && !corners.some((corner) => Math.abs(corner - positions[to][vertex]) < SHARED_STATION_EPS))
+  }
+  // Up, then down, so that it carries through several counted pairs in a row.
+  counted.forEach((all, pair) => all && hand(pair, pair + 1))
+  for (let pair = counted.length - 1; pair >= 0; pair -= 1) if (counted[pair]) hand(pair + 1, pair)
+  return flags
 }
 
 /**
@@ -1288,21 +1347,24 @@ function wallTravel(plan, asTheyStand) {
  * @param {boolean} ranked Whether to rank the starts of an outline that could start anywhere, or to keep
  *   to its farthest +X and −X ends.
  * @param {readonly SideFlags[]} [flagsByRing] {@link planLoftFrom}'s.
- * @returns {LoftPlan}
+ * @param {readonly boolean[]} [counted] {@link planLoftFrom}'s.
+ * @returns {LoftPlan | null} `null` when {@link planLoftFrom} has none from any start.
  */
-function planLoft(rings, asTheyStand, ranked, flagsByRing = []) {
+function planLoft(rings, asTheyStand, ranked, flagsByRing = [], counted = []) {
   // The bottom ring starts by the same rule as the pair it belongs to.
   const bottom = rings[0][asTheyStand[0] ? 'built' : 'untwisted']
-  const corners = bottom.filter((_, vertex) => !flagsByRing[0]?.[vertex])
-  const match = startMatcher(rings, asTheyStand, flagsByRing)
+  const vertices = atCorners([...bottom.keys()], counted[0] ? [] : (flagsByRing[0] ?? []))
+  const corners = vertices.map((vertex) => bottom[vertex])
+  const match = startMatcher(rings, asTheyStand, flagsByRing, counted)
   /** How far apart the pairs lie in all, each matched from where the one below it was. @param {number} corner */
   const mismatch = (corner) => {
     let total = 0
-    let at = corner
+    let at = vertices[corner]
     for (let pair = 0; pair < asTheyStand.length; pair += 1) {
-      const { start, off } = match(pair, at)
-      total += off
-      at = start
+      const matched = match(pair, at)
+      if (matched === null) return Number.MAX_VALUE
+      total += matched.off
+      at = matched.start
     }
     return total
   }
@@ -1318,7 +1380,8 @@ function planLoft(rings, asTheyStand, ranked, flagsByRing = []) {
     /** @type {{ plan: LoftPlan, travel: number }[]} */
     let tried = []
     for (const corner of group) {
-      const plan = planLoftFrom(rings, asTheyStand, flagsByRing, corner, match)
+      const plan = planLoftFrom(rings, asTheyStand, flagsByRing, counted, vertices[corner], match)
+      if (plan === null) continue
       const travel = wallTravel(plan, asTheyStand)
       tried.push({ plan, travel })
       // The same shape all the way up: nothing can beat it, and it saves matching a circle twice.
@@ -1333,7 +1396,7 @@ function planLoft(rings, asTheyStand, ranked, flagsByRing = []) {
       tried = tried.filter((other) => other.plan !== plan)
     }
   }
-  return /** @type {LoftPlan} */ (usual)
+  return usual
 }
 
 /**
@@ -1572,7 +1635,7 @@ function asMatched(rings, asTheyStand) {
  * @returns {LoftPlan | null}
  */
 function evenedOut(plan, asTheyStand) {
-  const { joints, scales, sideFlags, started, turned } = plan
+  const { counted, joints, scales, sideFlags, started, turned } = plan
   if (joints.every(({ matched }) => matched)) return plan
   const matchedRings = asMatched(turned, asTheyStand)
   const direction = sharedMirrorDirection(matchedRings)
@@ -1625,9 +1688,11 @@ function evenedOut(plan, asTheyStand) {
     const { after, share } = starts[level]
     return [false, ...along.slice(after + 1), ...along.slice(0, share === 0 ? after : after + 1)]
   })
-  const cornerCounts = rings.map(({ built }, level) => built.length - flags[level].filter((along) => along).length)
-  if (joints.some(({ shift }, index) => shift !== null && cornerCounts[index] !== cornerCounts[index + 1])) return null
-  const lined = planLoftFrom(rings, asTheyStand, flags, 0, joints.map(({ shift, matched }) => ({ shift: shift === null ? null : 0, matched })))
+  /** @param {number} pair @param {number} level */
+  const cornerCount = (pair, level) => atCorners(rings[level].built, counted[pair] ? [] : flags[level]).length
+  if (joints.some(({ shift }, pair) => shift !== null && cornerCount(pair, pair) !== cornerCount(pair, pair + 1))) return null
+  const joined = joints.map(({ shift, matched }) => ({ shift: shift === null ? null : 0, matched }))
+  const lined = /** @type {LoftPlan} */ (planLoftFrom(rings, asTheyStand, flags, counted, 0, joined))
   // No outline has a vertex on the line there: the crossings have served.
   const stations = starts.every(({ share }) => share > 0) ? lined.stations.slice(1) : lined.stations
   if (stations.length > MAX_LOFT_POINTS) return null
@@ -1645,7 +1710,9 @@ function evenedOut(plan, asTheyStand) {
 
 /**
  * The plan matched on corners alone when that joins a pair corner to corner which counting every
- * vertex does not, and otherwise exactly the plan with every vertex counted.
+ * vertex does not, and otherwise exactly the plan with every vertex counted. In the first, a pair that
+ * only every vertex joins corner to corner is still matched on all of them, so no pair decides for
+ * another (`TODO/core-195`).
  *
  * @param {readonly TwistedRing[]} rings Ascending Z.
  * @param {readonly boolean[]} asTheyStand {@link planLoft}'s.
@@ -1653,15 +1720,24 @@ function evenedOut(plan, asTheyStand) {
  * @returns {LoftPlan}
  */
 function cornerPlan(rings, asTheyStand, ranked) {
-  const plan = planLoft(rings, asTheyStand, ranked)
+  const plan = /** @type {LoftPlan} */ (planLoft(rings, asTheyStand, ranked))
   /** @param {readonly SideFlags[]} flagsByRing @returns {LoftPlan | null} */
   const mended = (flagsByRing) => {
     if (!flagsByRing.some((flags) => flags.includes(true))) return null
-    const onCorners = planLoft(rings, asTheyStand, ranked, flagsByRing)
     const meet = cornersMeet(rings, plan, flagsByRing)
-    const mends = onCorners.joints.some(({ shift }, index) => shift !== null && !meet[index])
-    const loses = onCorners.joints.some(({ matched }, index) => !matched && meet[index])
-    return mends && !loses && onCorners.stations.length <= MAX_LOFT_POINTS ? onCorners : null
+    /** @param {readonly boolean[]} counted @returns {LoftPlan | null} */
+    const tried = (counted) => {
+      const onCorners = planLoft(rings, asTheyStand, ranked, flagsByRing, counted)
+      if (!onCorners?.joints.some(({ shift }, pair) => shift !== null && !meet[pair])) return null
+      // A pair that would lose the corners it has is matched on every vertex again, and only that one.
+      const loses = onCorners.joints.map(({ matched }, pair) => !matched && meet[pair])
+      if (loses.some((lost, pair) => lost && !counted[pair])) return tried(loses.map((lost, pair) => lost || counted[pair]))
+      if (loses.includes(true) || onCorners.stations.length > MAX_LOFT_POINTS) return null
+      // The walls as they are built, Twist and all: sound ones are never given up for crossing ones.
+      const built = asTheyStand.map(() => true)
+      return counted.includes(true) && planCrosses(onCorners, built) && !planCrosses(plan, built) ? null : onCorners
+    }
+    return tried(asTheyStand.map(() => false))
   }
   const flagsByRing = rings.map(({ untwisted }) => onStraightSide(untwisted))
   const rounded = withRoundedSides(rings, asTheyStand, flagsByRing)

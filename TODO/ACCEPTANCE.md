@@ -3186,6 +3186,8 @@ reopens with the result intact, and **Edit sketch** on a fresh tube still opens 
 outlines after a reload. Step 10 works with no modifier key; at 390 px the toolbar clears
 the orientation gizmo (finding #2) and nothing pops up over the drawing plane (finding #3).
 
+**Last run**: 2026-12-28 18:00 UTC (`core-195`, lane a1, uncommitted tree; by spec, plus a drive of the changed part) — **PASS**: `sketch-primitive.e2e.js` green on chromium-laptop, firefox-laptop, webkit-laptop and chromium-phone (step 10), with a new three-slice Loft. Driven by script on a production build, Chromium, Firefox and WebKit 1440x900: two three-slice Lofts (1776 and 1396 mm3), each exported with 0 open sides.
+
 **Last run**: 2026-12-28 17:12 UTC (`core-211`, lane a2; by spec) — **PASS**: `sketch-primitive.e2e.js` green on chromium-phone, chromium-laptop and webkit-tablet (134 passed, 16 skipped by the spec). The change is the words of a Fillet or Chamfer refusal; the refusal itself was looked at at 390x844, 820x1180 and 1440x900, light and dark, in the built app.
 
 **Last run**: 2026-12-28 16:40 UTC (`core-212`, lane a1, uncommitted tree; spec, plus a drive of the changed part) — **PASS**: `sketch-primitive.e2e.js` green on chromium-laptop, firefox-laptop and webkit-laptop, with a new circle-to-L Loft in both facings. Driven by script on a production build, Chromium, Firefox and WebKit 1440x900: a circle under an L (617.836 mm3 as drawn and turned) and under a NACA 2412 (1213.676 mm3), each then unioned with a Cube and exported with 0 open sides. Step 10 (phone, touch) was not part of this run.
@@ -4435,6 +4437,8 @@ wing** (no new body, its span about 20 % longer) rather than building a second o
 **Repeatable number** (`ai-011`): `ANTHROPIC_API_KEY=… npm run eval:ai -- --case airfoil-wing` runs this
 sentence several times and scores the geometry (`bench/ai/README.md`); it never runs in CI.
 
+**Last run**: 2026-12-28 18:00 UTC (`core-195`, lane a1, uncommitted tree; by spec) — **PASS for what this task can affect (Loft)**: `e2e/sketch-airfoil.e2e.js` green on chromium-laptop, firefox-laptop, webkit-laptop and chromium-phone; `ai-scripted.e2e.js` and `ai-wing.e2e.js` green in the dev run of the landing. No live model; no slicer.
+
 **Last run**: 2026-12-28 16:40 UTC (`core-212`, lane a1, uncommitted tree; by spec) — **PASS for what this task can affect (Loft)**: `e2e/sketch-airfoil.e2e.js` (three laptop projects) and `e2e/ai-scripted.e2e.js`, `e2e/ai-wing.e2e.js` (dev-only run, chromium-phone + webkit-tablet) green. No live model; no slicer.
 
 **Last run**: 2026-12-28 06:14 UTC (`core-190`, lane a1, uncommitted tree; by spec) — **PASS for what this task can affect (kernel booleans on a wing)**: `ai-wing.e2e.js` and `sketch-airfoil.e2e.js` green, pair chromium-phone + webkit-tablet. No live model.
@@ -5668,6 +5672,8 @@ sentence and nothing changes; the stall speed comes from the same result, with C
 19.6 N per half; the ring reads **Wing root** without a spar and the peak stress with one (the panel folds to its title
 row and buttons while the ring is shown, and does not cover it; **See the figures** unfolds it); the spar adds its peak, margins and the g for PLA and PETG; the wrong spar and the
 block are refused in sentences that name only what the panel offers; nothing in the project changes.
+
+**Last run**: 2026-12-28 18:00 UTC (`core-195`, lane a1, uncommitted tree; by spec) — **PASS (step 6 and Wing loads, by spec)**: `e2e/analysis-panel.e2e.js` green on chromium-laptop, firefox-laptop, webkit-laptop and chromium-phone; `ai-wing.e2e.js` green in the dev run of the landing. No live model.
 
 **Last run**: 2026-12-28 16:40 UTC (`core-212`, lane a1, uncommitted tree; by spec) — **PASS (scripted half and step 6, by spec)**: `e2e/analysis-panel.e2e.js` (three laptop projects) and `e2e/ai-wing.e2e.js` (dev-only run, chromium-phone + webkit-tablet) green. No live model.
 

@@ -1,5 +1,19 @@
 # BlueSky Posts
 
+## [2026-12-28T18:00:00Z] — Each pair of Loft slices decides for itself (core-195)
+
+**Post:** WarpCad fix, not released yet: in a Loft of 3+ slices, one with a different number of corners could stop the others joining corner to corner. A test block's lower part read 956 mm3; it now reads the correct 1056. Some saved Lofts change shape. #CAD #OpenSource
+
+Built with Claude Code.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+956 to 1056 -> app drive figures, this task (whole Loft 1676 to 1776, production builds, driven by script)
+some saved Lofts change shape -> random-shape script, 467 of 7,700 changed
+not released yet -> committed, not pushed
+**Not checked:** nothing was printed or opened in a slicer; no real phone or tablet
+
 ## [2026-12-28T06:30:00Z] — Cut a wing, get a closed file (core-190)
 
 **Post:** A box joined to or cut from a lofted wing in WarpCad could export with open sides and no warning. In one test 10 of 90 tries did; none do now. Every solid boolean merges flat faces the corrected way. Not released yet. #CAD #3DPrinting

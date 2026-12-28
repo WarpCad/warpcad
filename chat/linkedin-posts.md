@@ -1,5 +1,23 @@
 # LinkedIn Posts
 
+## [2026-12-28T18:00:00Z] — One odd slice no longer spoils the rest (core-195)
+
+**Post:** A Loft in WarpCad joins one outline to the next, corner to corner where their corners match. With three or more outlines, one with a different number of corners could switch that off for all of them, and a corner was joined to a point lying along a side.
+
+Each neighbouring pair now decides for itself. In a test shape of two rectangles under a house outline, the lower section went from 956 to the correct 1056 mm3.
+
+Saved Lofts of this kind can change shape: in 7,700 random ones, the typical change among those that moved was about 1 % and the largest 15 %. Not released yet.
+
+Built with Claude Code.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+956 to 1056 -> app drive figures and unit maths, this task; whole Loft 1676 to 1776 on production builds, driven by script
+about 1 % typical, 15 % largest -> script over 7,700 random Lofts of 3 to 5 slices, 467 changed (medians 0.4 to 1.4 % by group)
+not released yet -> committed, not pushed
+**Not checked:** nothing was printed or opened in a slicer; no real phone or tablet
+
 ## [2026-12-28T06:30:00Z] — The wing that exported with holes (core-190)
 
 **Post:** A slicer needs a closed surface. WarpCad could give it one with holes: join a box to a lofted wing, or cut one out, export, and some placements wrote open sides while the app reported a normal export. In 90 tries with one test wing, 10 results were open.

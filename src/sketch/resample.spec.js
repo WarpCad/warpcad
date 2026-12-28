@@ -845,6 +845,84 @@ describe('loftRings looks past side points on slices of equal point counts too (
   })
 })
 
+describe('loftRings keeps a pair on its corners whatever the other slices are (TODO/core-195)', () => {
+  const roll = (ring, by) => [...ring.slice(by), ...ring.slice(0, by)]
+  const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
+  const house = (w, h, ridge) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [0, h / 2 + ridge], [-w / 2, h / 2]]
+  /** `ring` with a point added `share` of the way along one side. */
+  const withPoint = (ring, side, share) => {
+    const next = ring[(side + 1) % ring.length]
+    const point = [ring[side][0] + (next[0] - ring[side][0]) * share, ring[side][1] + (next[1] - ring[side][1]) * share]
+    return [...ring.slice(0, side + 1), point, ...ring.slice(side + 1)]
+  }
+  const loft = (outlines) => loftRings(outlines.map((pointsMm, index) => ({ zMm: 6 * index, pointsMm })), 0).map((ring) => ring.pointsMm)
+  /** Of each pair, 6 mm tall. */
+  const volumes = (rings) =>
+    rings.slice(1).map((b, index) => {
+      const a = rings[index]
+      const middle = a.map((point, i) => [(point[0] + b[i][0]) / 2, (point[1] + b[i][1]) / 2])
+      return signedAreaMm2(a) + 4 * signedAreaMm2(middle) + signedAreaMm2(b)
+    })
+  /** No drawn point lost, and no two stations at one place on both rings of a pair. */
+  const expectWhole = (rings, outlines, label = '') => {
+    outlines.forEach((outline, level) => {
+      for (const point of outline) expect(hasPoint(rings[level], point, 1e-12), `${label} ${level}: ${point}`).toBe(true)
+    })
+    const stays = (ring, index) => Math.hypot(ring[index][0] - ring[(index + 1) % ring.length][0], ring[index][1] - ring[(index + 1) % ring.length][1]) < 1e-9
+    rings.slice(1).forEach((ring, pair) => ring.forEach((_, index) => expect(stays(ring, index) && stays(rings[pair], index), `${label} ${pair} ${index}`).toBe(false)))
+  }
+  const [low, high] = [withPoint(rect(20, 10), 0, 0.5), withPoint(rect(16, 6), 2, 0.5)]
+
+  it('two rectangles under a house: 872 mm³ as without their points, and the house on the point under its ridge', () => {
+    const outlines = [low, high, house(12, 5, 3)]
+    const rings = loft(outlines)
+    expect(volumes(rings)[0]).toBeCloseTo(872, 6)
+    expect(rings[2][rings[1].findIndex(([x, y]) => x === 0 && y === 3)]).toEqual([0, 5.5])
+    expectWhole(rings, outlines)
+  })
+
+  it('from any first points, either way round, and with the house below', () => {
+    for (let first = 0; first < 5; first += 1) {
+      for (const lower of [roll(low, first), roll(low, first).reverse()]) {
+        for (let from = 0; from < 5; from += 1) {
+          const outlines = [lower, roll(high, from), house(12, 5, 3)]
+          expect(volumes(loft(outlines))[0], `${first} ${from}`).toBeCloseTo(872, 6)
+          expect(volumes(loft([...outlines].reverse()))[1], `${first} ${from} below`).toBeCloseTo(872, 6)
+        }
+      }
+    }
+  })
+
+  it('pairs on both sides of the house', () => {
+    const outlines = [withPoint(rect(24, 12), 0, 0.5), withPoint(rect(16, 12), 2, 0.5), house(16, 10, 4), withPoint(rect(14, 12), 2, 0.5), withPoint(rect(20, 6), 1, 0.5)]
+    const rings = loft(outlines)
+    expect(volumes(rings)[0]).toBeCloseTo(1440, 6)
+    expect(volumes(rings)[3]).toBeCloseTo(900, 6)
+    expectWhole(rings, outlines)
+  })
+
+  it('every pair above the house, not only the next one', () => {
+    const outlines = [house(20, 10, 5), withPoint(rect(20, 12), 2, 0.5), withPoint(rect(10, 14), 3, 0.3), withPoint(rect(16, 6), 0, 0.6)]
+    const rings = loft(outlines)
+    expect(volumes(rings)[1]).toBeCloseTo(1160, 6)
+    expect(volumes(rings)[2]).toBeCloseTo(756, 6)
+    expectWhole(rings, outlines)
+  })
+
+  it('joins the points of a side at the same share of it, also when the pair below puts one elsewhere', () => {
+    // The ridge is a quarter of the way along, its point halfway: sides that lean show any difference.
+    const ridge = [[-10, -5], [10, -5], [10, 5], [5, 9], [-10, 5]]
+    const trapezoid = [[-6, -5], [9, -4], [4, 5], [-4, 6]]
+    for (const extra of [[], [rect(9, 12)]]) {
+      const outlines = [ridge, withPoint(rect(18, 10), 2, 0.5), withPoint(trapezoid, 0, 0.4), ...extra]
+      const [, plain, ...above] = volumes(loft([rect(20, 10), rect(18, 10), trapezoid, ...extra]))
+      const [, now, ...nowAbove] = volumes(loft(outlines))
+      expect(now).toBeCloseTo(plain, 6)
+      nowAbove.forEach((volume, index) => expect(volume).toBeCloseTo(above[index], 6))
+    }
+  })
+})
+
 describe('loftRings looks past a point on a straight side of a rounded outline (TODO/core-181)', () => {
   const roll = (ring, by) => [...ring.slice(by), ...ring.slice(0, by)]
   const mirror = (ring) => ring.map(([x, y]) => [-x, y])
