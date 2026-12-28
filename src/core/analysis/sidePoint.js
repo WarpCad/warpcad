@@ -5,9 +5,9 @@
  * panel's strength check can give `check_strength` the `heldAtMm` and `loadAtMm` it needs without a
  * person typing coordinates.
  *
- * - **A side's point** ({@link sidePointOf}) is the centroid of the body's vertices within
- *   {@link EXTREME_TOLERANCE_MM} of its extreme along that side's axis: for a bar's end, the middle of
- *   the end face. A lone extreme vertex (a cone's apex) is returned as it is.
+ * - **A side's point** ({@link sidePointOf}) is the middle, by area, of the flat face at the body's extreme along that
+ *   side's axis (`TODO/core-215`: by its corners, one rounded corner moved it). Where that extreme is an edge or a
+ *   point, it is the centroid of the vertices within {@link EXTREME_TOLERANCE_MM} of it.
  * - **A beam's points** ({@link beamPointsOf}) are the two ends of one axis (the supports) and the load
  *   midway between them, moved along the load's direction onto the body's surface: the first point the
  *   reverse ray from outside meets, so the point is on the body as the tool requires.
@@ -25,6 +25,7 @@
 import modeling from '@jscad/modeling'
 
 import { triangleSoup } from '../kernel/meshQuery.js'
+import { faceMiddleMm } from './loadLine.js'
 import { closedShellsOf } from './massProperties.js'
 
 const { geometries } = modeling
@@ -115,7 +116,7 @@ export function sidePointOf(geometry, side) {
   if (parsed === null) return { ok: false, reason: `"${side}" is not a side: use −X, +X, −Y, +Y, −Z or +Z.` }
   const found = verticesOf(geometry)
   if (!found.ok) return found
-  return { ok: true, pointMm: centroidAtExtreme(found.vertices, parsed.axis, parsed.sign) }
+  return { ok: true, pointMm: middleAtExtreme(found, parsed.axis, parsed.sign) }
 }
 
 /**
@@ -148,12 +149,16 @@ export function endPointsOf(geometry, side, middles = {}) {
 }
 
 /**
- * @param {Vec3[]} vertices
+ * @param {{ vertices: Vec3[], shells: Geom3[] }} body
  * @param {0 | 1 | 2} axis
  * @param {1 | -1} sign
  * @returns {Vec3}
  */
-function centroidAtExtreme(vertices, axis, sign) {
+function middleAtExtreme({ vertices, shells }, axis, sign) {
+  const whole = shells.length === 1 ? shells[0] : geometries.geom3.create(shells.flatMap((shell) => geometries.geom3.toPolygons(shell)))
+  const side = `${sign < 0 ? '-' : '+'}${'xyz'[axis]}`
+  const middle = faceMiddleMm(triangleSoup(whole), /** @type {keyof FaceMiddles} */ (stressSideName(side)))
+  if (middle !== null) return middle
   let extreme = -Infinity
   for (const vertex of vertices) extreme = Math.max(extreme, sign * vertex[axis])
   /** @type {Vec3} */
@@ -232,7 +237,7 @@ export function beamPointsOf(geometry, axis, loadDirection, middles = {}) {
   const found = verticesOf(geometry)
   if (!found.ok) return found
   const saved = savedEndsOf(`-${axis}`, middles)
-  const [first, second] = saved ?? [centroidAtExtreme(found.vertices, index, -1), centroidAtExtreme(found.vertices, index, 1)]
+  const [first, second] = saved ?? [middleAtExtreme(found, index, -1), middleAtExtreme(found, index, 1)]
   /** @type {Vec3} */
   const middle = [(first[0] + second[0]) / 2, (first[1] + second[1]) / 2, (first[2] + second[2]) / 2]
   // Start the ray outside the body, behind the load, and take the first surface it meets.

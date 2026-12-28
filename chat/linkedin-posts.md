@@ -1,5 +1,24 @@
 # LinkedIn Posts
 
+## [2026-12-28T20:20:00Z] — The groove that fell between the slices (core-215)
+
+**Post:** WarpCad's quick Strength check cuts a part into cross-sections along its length and reports the worst. A groove narrower than the gap between two cuts was simply not there: on a test bar, a 2 mm groove 5 mm deep gave the same stress as no groove at all, and nothing warned of it.
+
+It now reads the whole part between the cuts and cuts again where something is thinner. That bar goes from 142 to about 1590 MPa, which includes the factor for a sharp inside corner that wider grooves already got. The same change fixes the opposite fault: one rounded corner on the end of a bar made it read about 12 times too high.
+
+It is still a hand calculation. A part that is not straight can read low (about a third low on one Z-shaped test part), and a groove cut at an angle can too. Use the full stress analysis for those. Not released yet.
+
+Built with Claude Code.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+142 to 1590 MPa -> production builds driven by script, 80 x 30 x 10 mm bar, 2 x 5 mm groove 5 mm from the held end, 200 lbf down
+about 12 times too high -> same drive: 560 MPa for a plain bar's 47.4, now 47.5
+about a third low -> Node, Z-shaped joggle: 75.8 MPa for the full analysis's 111
+not released yet -> committed, not pushed
+**Not checked:** nothing was printed or broken; no real phone or tablet
+
 ## [2026-12-28T18:00:00Z] — One odd slice no longer spoils the rest (core-195)
 
 **Post:** A Loft in WarpCad joins one outline to the next, corner to corner where their corners match. With three or more outlines, one with a different number of corners could switch that off for all of them, and a corner was joined to a point lying along a side.

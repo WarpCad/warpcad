@@ -6,8 +6,26 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-28 (found by core-214)
 depends: [core-214]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-28).** As proposed, both together: a cut near a flat end of a tilted member is moved in to where
+it clears the end and keeps the larger moment, the member is also cut parallel to that end, and the middle of an end is by
+area (`sidePoint.js`). Also fixed, found on the way: a groove, notch or cross hole narrower than the gap between two
+stations was never cut (`sectionProfile.js`), and `sectionOf` could lose a corner of a section (`cleanLoop`). The rounded
+bar now reads 47.5 MPa sideways and 142 down, the plain bar 47.4 and 142; a 2 mm groove 5 mm deep near the held end went
+from 142 to 1,590. Figures, rejected rules and limits: `docs/decisions/3d-print-analysis.md`, `core-215`. Parts that are
+not straight can still read low, and `docs/strength-checks.md` says so.
+
+**Release note.** Strength check could read far too low on a part with a narrow groove, notch or cross hole, and did not
+notice it; it now looks between its sections and finds them. A bar with one rounded end corner no longer reads many times
+too high.
+
+**Driven (2026-12-28), by script, production builds.** Chromium, Firefox and WebKit at 1440 x 900, Chromium also at
+820 x 1180 and 390 x 844, the same figures everywhere and no page errors: the rounded bar +Y 47.5, -Z 142, +X 3.56 MPa
+(a build of `HEAD`: 560, 285, 24.5); the groove 1590 (`HEAD` 142); a 3 mm cross hole +Y 63.5 (`HEAD` 47.4); a shallow L
+bracket held at its plate +Y 134, -Z 1620 (`HEAD` 128, 1050). Spec: `e2e/analysis-panel.e2e.js` (`core-215`) green on all
+nine projects, red with the old source.
 
 ## Problem
 

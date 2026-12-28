@@ -433,7 +433,8 @@ function cleanLoop(points, tolerance) {
     for (let index = 0; index < ring.length; index += 1) {
       const previous = kept.length > 0 ? kept[kept.length - 1] : ring[ring.length - 1]
       const point = ring[index]
-      const following = ring[(index + 1) % ring.length]
+      // The last point's neighbour is the first one kept: the first ones of all may have been dropped for the last.
+      const following = ring[index + 1] ?? kept[0] ?? ring[0]
       const ax = point[0] - previous[0]
       const ay = point[1] - previous[1]
       const bx = following[0] - point[0]

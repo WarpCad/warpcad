@@ -1348,8 +1348,8 @@ under a straight 200 lbf pull read 48.9 MPa at an inside corner, where the plain
 
 **Rule.** Where `faceMiddlesMm` gives a middle for **both** ends (the held side and the one across from it, or the two
 supports of a beam), those are the held and loaded points (`endPointsOf` and `beamPointsOf`, `core/analysis/sidePoint.js`).
-With one alone, or none, both ends are read off the body as before: one right end and one wrong one can tilt the line
-more than two wrong ones. A beam whose saved load line misses the body is read off the body too. Lighten saves a middle
+With one alone, or none, both ends are read off the body (since `core-215`, the middle of each end face by area, not by
+its corners): one right end and one wrong one can tilt the line more than two wrong ones. A beam whose saved load line misses the body is read off the body too. Lighten saves a middle
 for loaded and kept faces only. The Assistant's `check_strength` takes points from its caller and is not changed.
 
 **Figures**, Node. The `pull` mesh, cantilever held at -X, 200 lbf:
@@ -1362,16 +1362,92 @@ for loaded and kept faces only. The Assistant's `check_strength` takes points fr
 
 On the block-shaped parts of `bench/lighten-spread.mjs`, lightened, a straight pull is refused on all 11, as on their
 plain blocks, and a sideways load is nearer the full analysis in 14 of 18 cases. On the parts that are not straight bars
-(`corner`, `corner-55`, `post`) it is farther from it in 6 of 6, and the two corners read lower than before (`corner-55`
--Y: 79 → 27 MPa, against 312). The user page says to use Stress analysis for such a part.
+(`corner`, `corner-55`, `post`) it was farther from it in 6 of 6, and the two corners read lower than before (`corner-55`
+-Y: 79 → 27 MPa, against 312). Those are `core-214`'s figures; `core-215`, below, moved them. The user page says to use
+Stress analysis for such a part.
 
-**Why both ends.** With one saved end used alone, `long-z`'s pull went from 25.1 to 90.2 MPa and its -Y from 163 to 2,276.
+**Why both ends.** With one saved end used alone, `long-z`'s pull went from 25.1 to 90.2 MPa and its -Y from 163 to 2,276
+(measured before `core-215`, not repeated).
 
 **Cost.** Once per check: about 2 ms for a usual mesh, 10 to 16 ms at 12,500 triangles, 58 to 78 ms at 80,000, and
 0.03 ms for an ordinary body.
 
-**Limits.** A mesh with one end saved, or landed before `core-202`, still reads a straight pull as bending. Beams and
+**Limits.** A mesh with one end saved, or landed before `core-202`, can still read a straight pull as bending (what each
+reads since `core-215` is below). Beams and
 columns take the saved points too; the beam figures have no independent reference.
+
+### Strength check on a member that is a little off its axis, or has a narrow weak place (`core-215`, 2026-12-28)
+
+**Faults.** The panel and `check_strength` cut sections along the line from the held point to the load. (1) With that
+line tilted at all (one rounded end corner is enough), the first cut ran out through the held end, held half of it and
+was read as an inside corner: too high, with no message. (2) A groove, notch or cross hole narrower than the gap between
+two stations (about length / 24) was never cut: too low, with no message. (3) `sectionOf` could lose a corner of a
+section when a cut passed very close to it (`cleanLoop`).
+
+**Rule** (`core/analysis/loadCases.js`, `sidePoint.js`, `sectionProfile.js`).
+- The middle of an end is by area of the flat face there. An edge or a point has none, and keeps the corners' middle.
+- A tilted cut near a flat end is moved in to where it clears the end and keeps the larger moment. The member is also
+  cut parallel to that end, and the worst of both sets is the answer. A round tip, an edge, or a line more than 45 degrees
+  off every end face is handled as before.
+- The whole member is read at every corner of the body along it, and a place weaker than both neighbouring stations by
+  more than 2 % is cut too. It can only raise an answer. `beam` and `column` do the same; `snap_fit` reads one root
+  section and does not search.
+
+**Figures.** 80 x 30 x 10 mm bar, held at -X, 200 lbf at +X, Node:
+
+| Body | Sideways +Y, MPa | Down -Z | Straight pull +X |
+|---|---|---|---|
+| Plain bar | 47.4 | 142.3 | refused |
+| One end corner rounded r 2, before → after | 471 → 47.5 | 285 → 142.4 | 36.7 → 3.6 |
+
+The 3.6 MPa is real: the middle of that end is about 1 mm off the bar's axis. In the built app (Chromium, Firefox and
+WebKit at 1440 x 900, Chromium at 820 x 1180 and 390 x 844, all the same) the rounded bar went from 560, 285 and 24.5
+to 47.5, 142 and 3.56.
+
+A groove 2 mm wide and 5 mm deep, 5 mm from the held end, load down: 142.3 MPa before, the same as with no groove;
+1,594 after. The plain hand formula at the groove is 541, and the inside-corner factor (2.95) that wide grooves already
+got makes the rest. In the app, 142 became 1590. A 3 mm cross hole 5 mm from the held end, load sideways, went from
+47.4 to 63.5 in the app, the hand figure.
+
+A shallow L bracket (40 x 20 x 4 mm arm, 4 x 20 x 12 mm plate, held at the plate) went from 1050 to 1620 MPa under a
+load down: the step is now read as 12 to 4 mm, its real depths, where a slanted cut had smeared it to 9.48 to 4.01.
+
+**Sweeps.** 26,249 random bars (plain, stepped, grooved, notched, drilled, some with a rounded or bevelled end corner)
+against cuts 0.15 mm apart: 1,700 were below 0.98 of the hand figure before, 24 after. 23 of the 24 are grooves cut at
+an angle across the bar, the lowest 0.78; the other is 0.977. 4,000 other bars: 140 below 0.98 before, none after, the
+lowest 0.990. Beams and columns with slots and ring grooves: none low (up to 202 of about 250 before).
+
+**Rejected.** The area middle alone: a bar with a slot in its end went from the right 47.4 MPa to 560. Stopping at the
+moved cuts and the parallel set, with no search between stations: the narrow groove above was still not seen.
+
+**Cost.** Once per check: under 1 ms for an ordinary body, 25 to 36 ms at 2,316 triangles, 0.18 to 0.23 s for a
+9,360-triangle mesh, 0.2 to 0.41 s when it is tilted.
+
+**Limits.**
+- A part that is not straight can read low, since the hand formula has no twist and no factor for a bend: a Z-shaped
+  joggle loaded sideways 75.8 MPa where the full analysis gives 111, a bracket 13.5 for 16.1, a wedge 17.8 for 21.2
+  (145.8, 25.0 and 35.6 before). No section is missed.
+- A groove cut at an angle across the bar can read low (above).
+- A tapered column reads up to 6 % low on area and 11.5 % low on the weakest I, as before.
+- A place narrower than 0.05 mm, or length / 2000, can be passed over, and the corners of a narrow rib or collar are not
+  read.
+- A held end with rounded corners reads high (r 2: 101 MPa for 47). Holes get no concentration factor, which the reply
+  already says.
+- **Lightened meshes.** With both ends' middles the `pull` mesh is unchanged (420 MPa for -Z, 612 for +Y, the pull
+  refused). With one end saved the results are mixed: some are now below the full analysis and one is over three times
+  above it (598 MPa for 174). `slab-edge` and `slab-90` under -Z read well below it (31 for 79, 39 for 82), no lower
+  than before.
+- **Lightened parts that are not straight bars**, both ends' middles saved, cantilever at 200 lbf, Strength check as
+  `core-214` left it → now, against the full analysis on 40,000 cells, MPa:
+
+  | Mesh | Pull | First sideways load | Second sideways load |
+  |---|---|---|---|
+  | `corner` | 81 → 101 (1,221) | -Y 18 → 19 (390) | -Z 50 → 88 (106) |
+  | `corner-55` | 45 → 97 (358) | -Y 27 → 28 (286) | -Z 83 → 127 (111) |
+  | `post` | 87 → 83 (30) | -X 172 → 103 (76) | -Y 181 → 243 (108) |
+
+  Five of the six sideways figures are nearer the full analysis than before and `post` -Y is farther. The two corners
+  still read many times too low: use Stress analysis.
 
 ## A faster static solve
 

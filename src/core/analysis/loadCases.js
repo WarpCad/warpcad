@@ -23,6 +23,25 @@
  *   computed for it at all (`docs/decisions/3d-print-analysis.md`, Safety); the caller adds the
  *   fixed warning.
  *
+ * ## A line that is not square to the end it starts from (`TODO/core-215`)
+ *
+ * The middle of an end that has lost a corner is a little off the member's axis, so the line is tilted. A cut square to
+ * it near an end runs out through that end and holds a part of the section: half of it, however small the tilt. So such
+ * a cut is moved along to where it clears the end ({@link endFaceOf}), and keeps the larger of the two moments. Any
+ * tilted cut also smears a step, and misses what a groove or a neck leaves. So the member is cut a second time parallel
+ * to the end's face, which is square to a straight part, and the worst of both is the answer. Those second cuts count
+ * whatever they hold, since all of the moment passes through it. A line more than 45° off every face at its ends has no
+ * end to clear, and a line square to its end has one set, as ever.
+ *
+ * ## Between the stations
+ *
+ * A groove, a notch or a cross hole can be narrower than the gap between two stations. So the whole member is also read
+ * at every corner of the body along it (`./sectionProfile.js`), and where a place is weaker than both of its
+ * neighbouring stations by more than {@link HIDDEN_RATIO}, it is cut as well ({@link hiddenBetween}). Past the outermost
+ * stations it must be weaker than the member's own end too: an end that is only rounded or bevelled is not a groove. A
+ * body with no such place has the cuts it always had, and a place found can only raise the answer. A rib or collar that
+ * fits between two stations is not weaker than they are, so its corners are not read.
+ *
  * ## Stress raisers
  *
  * Between two stations whose depth (the section's extent across the bending axis) differs by more
@@ -44,6 +63,7 @@
  * @module core/analysis/loadCases
  */
 
+import { triangleSoup } from '../kernel/meshQuery.js'
 import {
   cantileverPointLoad,
   eulerBuckling,
@@ -56,7 +76,8 @@ import {
 } from './formulas/index.js'
 import { closedShellsOf, massPropertiesOf } from './massProperties.js'
 import { knownMaterials, printedAllowables } from './materials.js'
-import { sectionOf } from './sectionProperties.js'
+import { sectionProfileOf } from './sectionProfile.js'
+import { sectionFrameOf, sectionOf, sectionToWorld } from './sectionProperties.js'
 
 /** @typedef {[number, number, number]} Vec3 */
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
@@ -75,12 +96,28 @@ export const END_CONDITIONS = Object.freeze({ 'pinned-pinned': 1, 'fixed-free': 
 const STATIONS = 24
 /** Adjacent sections whose depths differ by more than this are a step (an inside corner). */
 const STEP_RATIO = 1.05
+/** A place between two stations this much weaker than both is cut too. */
+const HIDDEN_RATIO = 1.02
+/** A side runs along a member's cuts when it is this many times nearer to square to them than to the other set's. */
+const SIDE_SHARE = 0.1
+/** Sides of the other kind under this share of the area are none. */
+const FEW_SIDES = 0.01
 /** Bisection stops when the step is located to within this, mm. */
 const LOCATE_MM = 0.02
 /** Below this share of sections on the body, the line is not a member: refused rather than read. */
 const MIN_ON_BODY = 0.5
 /** How far off a section's extent a point on the member may lie and still be on it, mm. */
 const ON_SECTION_MM = 1
+/** How far off a flat end the point given for it may lie, mm (`./sidePoint.js`'s for a side). */
+const ON_END_MM = 0.01
+/** An end face looks along the member to within 45° (its cosine); a face further round is a side of it. */
+const END_FACE_COS = Math.SQRT1_2
+/** Faces whose normals are within this cosine (0.8°) are one face. */
+const ONE_FACE_COS = 1 - 1e-4
+/** One less the cosine of a tilt too small to matter: 1.4 millionths of a radian. */
+const SQUARE = 1e-12
+/** Said when a member was cut a second way ({@link Member}). */
+const ALONG_END = 'That line is not square to the end of the part, so the part is also cut parallel to that end, and the worst section of all is used.'
 /** Extreme fibres within this fraction of each other are a tie, reported on the tension side. */
 const FIBRE_TIE = 0.005
 /** A peak this close to the held point is described as at the held end, mm. */
@@ -187,7 +224,7 @@ export function checkLoadCase(geometry, request) {
   }
 }
 
-/** @typedef {{ geometry: Geom3 | Group, request: LoadCaseRequest, buildDirection: Vec3, loadDirection: Vec3 }} Context */
+/** @typedef {{ geometry: Geom3 | Group, request: LoadCaseRequest, buildDirection: Vec3, loadDirection: Vec3, soups?: import('../kernel/meshQuery.js').TriangleSoup[] }} Context */
 
 /** @param {string} reason @returns {Refusal} */
 const refusal = (reason) => ({ ok: false, reason })
@@ -200,12 +237,72 @@ const refusal = (reason) => ({ ok: false, reason })
  * @property {Vec3} originMm The held point (the first support).
  * @property {Vec3} axis Unit, from the held point towards the load (or the second support).
  * @property {number} lengthMm
+ * @property {Vec3} normal Unit, the way its cuts face: along the axis, or square to the face of an end.
+ * @property {number} fromMm The first place along it where a cut clears the end it starts from; 0 when square to it.
+ * @property {number} toMm The last where one clears the other end.
  */
+
+/**
+ * The flat end of a member at one of its points.
+ *
+ * @param {Context} context
+ * @param {Vec3} at On the end, to within {@link ON_END_MM}.
+ * @param {Vec3} inward Unit, along the member and into it.
+ * @returns {{ normal: Vec3, cornersMm: Vec3[] } | null} The face's inward normal, and its outline round the point (all
+ *   its outlines when the point is between them: another leg's foot in the same plane is no part of this end). No
+ *   corners when the line is square to it. `null` for no flat end: a round one, or an edge between two faces.
+ */
+function endFaceOf(context, at, inward) {
+  /** @type {Vec3 | null} */
+  let normal = null
+  /** @type {Vec3} */
+  let onFaceMm = at
+  let cos = END_FACE_COS
+  for (const { count, positions: p, normals: n } of soupsOf(context)) {
+    for (let t = 0; t < count; t += 1) {
+      const along = -(n[3 * t] * inward[0] + n[3 * t + 1] * inward[1] + n[3 * t + 2] * inward[2])
+      if (!(along > END_FACE_COS)) continue
+      const off = (p[9 * t] - at[0]) * n[3 * t] + (p[9 * t + 1] - at[1]) * n[3 * t + 1] + (p[9 * t + 2] - at[2]) * n[3 * t + 2]
+      if (Math.abs(off) > ON_END_MM) continue
+      if (normal !== null && Math.abs(n[3 * t] * normal[0] + n[3 * t + 1] * normal[1] + n[3 * t + 2] * normal[2]) < ONE_FACE_COS) return null
+      if (!(along > cos)) continue
+      cos = along
+      normal = [-n[3 * t], -n[3 * t + 1], -n[3 * t + 2]]
+      onFaceMm = add(at, scale(normal, -off))
+    }
+  }
+  if (normal === null) return null
+  if (cos >= 1 - SQUARE) return { normal, cornersMm: [] }
+  const face = sectionOf(context.geometry, { pointMm: onFaceMm, normal })
+  if (!face.ok || face.empty) return null
+  const outlines = face.loops.filter((loop) => !loop.hole).map((loop) => loop.pointsMm)
+  const own = outlines.filter((points) => [0, 1].every((k) => points.some((point) => point[k] <= 0) && points.some((point) => point[k] >= 0)))
+  return { normal, cornersMm: (own.length > 0 ? own : outlines).flat().map((point) => sectionToWorld(face.frame, point)) }
+}
+
+/**
+ * The member with its cuts facing one way, and how far in from each end they clear it.
+ *
+ * @param {{ from: Vec3, to: Vec3, axis: Vec3, lengthMm: number }} line
+ * @param {Vec3} normal
+ * @param {Vec3[]} startMm The corners of the end it starts from; none when it is square to it.
+ * @param {Vec3[]} endMm Those of the other end.
+ * @returns {Member}
+ */
+function memberCut({ from, to, axis, lengthMm }, normal, startMm, endMm) {
+  const pace = dot(axis, normal)
+  const start = Math.max(0, ...startMm.map((corner) => dot(sub(corner, from), normal))) / pace
+  const end = Math.max(0, ...endMm.map((corner) => dot(sub(to, corner), normal))) / pace
+  // Short and tilted so far that no cut clears both: the place where it is out of each by the same share.
+  const share = Math.min(1, lengthMm / (start + end))
+  return { originMm: from, axis, lengthMm, normal, fromMm: start * share, toMm: lengthMm - end * share }
+}
 
 /**
  * @param {Context} context
  * @param {{ points: number, what: string }} held
- * @returns {{ member: Member, held: Vec3[] } | Refusal}
+ * @returns {{ member: Member, alongEnd: Member | null, held: Vec3[] } | Refusal} `alongEnd` is the same member cut parallel
+ *   to the end it starts from (the other end where that one is not flat), when its line is not square to it.
  */
 function memberOf(context, held) {
   const { request } = context
@@ -237,26 +334,35 @@ function memberOf(context, held) {
         : 'The held point and the load point are the same; give two different points.',
     )
   }
-  return { member: { originMm: points[0], axis: scale(span, 1 / lengthMm), lengthMm }, held: points }
+  const axis = scale(span, 1 / lengthMm)
+  const line = { from: points[0], to, axis, lengthMm }
+  const start = endFaceOf(context, points[0], axis)
+  const end = endFaceOf(context, to, scale(axis, -1))
+  const corners = /** @type {const} */ ([start?.cornersMm ?? [], end?.cornersMm ?? []])
+  const flat = start ?? end
+  const alongEnd = flat === null || flat.cornersMm.length === 0 ? null : memberCut(line, start === null ? scale(flat.normal, -1) : flat.normal, ...corners)
+  return { member: memberCut(line, axis, ...corners), alongEnd, held: points }
 }
 
 /**
- * The section square to the member at x, with u the bending axis (so `aboutU` is the bending
- * properties and +v points to `-bendDirection`).
+ * The section across the member at x (moved in to where it clears the member's ends), with u the bending axis (so
+ * `aboutU` is the bending properties and +v points to `-bendDirection`).
  *
  * @param {Context} context
  * @param {Member} member
  * @param {Vec3} bendAxis Unit, square to the member: the axis the section bends about.
  * @param {number} xMm From the held point.
- * @returns {{ xMm: number, section: SectionProperties | null, depthMm: number }}
+ * @param {boolean} [anyMetal] Take a cut the line passes beside; by default only one that is not square to it.
+ * @returns {{ xMm: number, cutMm: number, section: SectionProperties | null, depthMm: number }}
  */
-function stationAt(context, member, bendAxis, xMm) {
-  const section = sectionOf(context.geometry, { pointMm: add(member.originMm, scale(member.axis, xMm)), normal: member.axis, uAxis: bendAxis })
-  if (!section.ok || section.empty || !section.extremeFibreMm) return { xMm, section: null, depthMm: 0 }
-  // The plane cuts the whole body; the member must run through this cut, not beside it.
-  if (!onSection(section)) return { xMm, section: null, depthMm: 0 }
+function stationAt(context, member, bendAxis, xMm, anyMetal = member.normal !== member.axis) {
+  const cutMm = Math.min(Math.max(xMm, member.fromMm), member.toMm)
+  const section = sectionOf(context.geometry, { pointMm: add(member.originMm, scale(member.axis, cutMm)), normal: member.normal, uAxis: bendAxis })
+  if (!section.ok || section.empty || !section.extremeFibreMm) return { xMm, cutMm, section: null, depthMm: 0 }
+  // The plane cuts the whole body; a station of the member itself must run through this cut, not beside it.
+  if (!anyMetal && !onSection(section)) return { xMm, cutMm, section: null, depthMm: 0 }
   const fibre = section.extremeFibreMm.aboutU
-  return { xMm, section, depthMm: fibre.positiveMm + fibre.negativeMm }
+  return { xMm, cutMm, section, depthMm: fibre.positiveMm + fibre.negativeMm }
 }
 
 /**
@@ -292,6 +398,146 @@ function stationsAt(context, member, bendAxis, xs) {
   return xs.map((x) => stationAt(context, member, bendAxis, x))
 }
 
+/** @typedef {Omit<import('./sectionProfile.js').ProfileCut, 'hMm'>} Reading */
+
+/**
+ * What a cut is judged weak by: larger is weaker.
+ *
+ * @typedef {(cut: Reading, xMm: number) => number} Weakness
+ */
+
+/**
+ * The weak places hidden between a run of stations, or between the outermost and the member's ends, each cut.
+ *
+ * @param {Context} context
+ * @param {Member} member
+ * @param {Vec3} bendAxis
+ * @param {ReturnType<typeof stationAt>[]} every The stations, in order along the member. One the line passes beside is no
+ *   neighbour: a slot deeper than half the bar leaves its metal beside the line, and all of the moment goes through it.
+ * @param {Weakness[]} weaknesses A place is hidden by each on its own.
+ * @returns {{ found: ReturnType<typeof stationAt>[], pairs: [ReturnType<typeof stationAt>, ReturnType<typeof stationAt>][] }}
+ *   `pairs`: each with the stations beside it, to read its corners.
+ */
+function hiddenBetween(context, member, bendAxis, every, weaknesses) {
+  const stations = every.filter((station) => station.section !== null)
+  const pace = dot(member.axis, member.normal)
+  const frame = sectionFrameOf({ pointMm: member.originMm, normal: member.normal, uAxis: bendAxis })
+  const cuts = sectionProfileOf(soupsOf(context), frame, member.fromMm * pace, member.toMm * pace)
+    .map((cut) => ({ ...cut, xMm: cut.hMm / pace }))
+  /** @type {ReturnType<typeof stationAt>[]} */
+  const found = []
+  /** @type {[ReturnType<typeof stationAt>, ReturnType<typeof stationAt>][]} */
+  const pairs = []
+  let next = 0
+  for (let index = 0; index <= stations.length; index += 1) {
+    const first = next
+    while (next < cuts.length && (index === stations.length || cuts[next].xMm < stations[index].cutMm)) next += 1
+    if (next === first) continue
+    const between = cuts.slice(first, next)
+    // Past the outermost stations, the last place read before the member's end stands in for one.
+    const sides = [readingOf(stations[index - 1]) ?? between[0], readingOf(stations[index]) ?? between[between.length - 1]]
+    // Where the depth steps between the two, `stepBetween` reads the thin side at the corner already.
+    const steps = Math.max(sides[0].depthMm, sides[1].depthMm) > STEP_RATIO * Math.min(sides[0].depthMm, sides[1].depthMm)
+    /** @type {Set<number>} */
+    const places = new Set()
+    for (const weakness of weaknesses) {
+      const worstBeside = Math.max(...sides.map((side) => weakness(side, side.xMm)))
+      const over = between.map((cut) => {
+        const weak = weakness(cut, cut.xMm)
+        const asSection = weak > HIDDEN_RATIO * Math.max(...sides.map((side) => weakness(side, cut.xMm)))
+        return asSection || (!steps && weak > HIDDEN_RATIO * worstBeside) ? weak : 0
+      })
+      for (const peak of peaksOver(over)) places.add(between[peak].xMm)
+    }
+    const here = [...places].sort((p, q) => p - q).map((xMm) => stationAt(context, member, bendAxis, xMm, true)).filter((station) => station.section !== null)
+    if (here.length === 0) continue
+    found.push(...here)
+    const row = [stations[index - 1], ...here, stations[index]].filter((station) => station !== undefined)
+    for (let k = 0; k + 1 < row.length; k += 1) pairs.push([row[k], row[k + 1]])
+  }
+  return { found, pairs }
+}
+
+/**
+ * Which sets of cuts to search for hidden places. A slanted cut across a plain step holds a part of each side and reads
+ * weaker than both, so where the body's sides all run one of the two ways, only the set square to them is searched. A
+ * body with sides of both kinds, or of neither, is searched both ways: its steps may read high, and no groove is lost.
+ *
+ * @param {Context} context
+ * @param {Member} member
+ * @param {Member | null} alongEnd
+ * @returns {Member[]}
+ */
+function searchedOf(context, member, alongEnd) {
+  if (alongEnd === null) return [member]
+  let square = 0
+  let slanted = 0
+  for (const { count, normals: n, areas } of soupsOf(context)) {
+    for (let t = 0; t < count; t += 1) {
+      /** @param {Vec3} way */
+      const out = (way) => Math.abs(n[3 * t] * way[0] + n[3 * t + 1] * way[1] + n[3 * t + 2] * way[2])
+      const offSquare = out(member.normal)
+      const offSlanted = out(alongEnd.normal)
+      if (offSquare < SIDE_SHARE * offSlanted) square += areas[t]
+      else if (offSlanted < SIDE_SHARE * offSquare) slanted += areas[t]
+    }
+  }
+  if (square < FEW_SIDES * slanted) return [alongEnd]
+  if (slanted < FEW_SIDES * square) return [member]
+  return [member, alongEnd]
+}
+
+/**
+ * A station's section, as the search reads one.
+ *
+ * @param {ReturnType<typeof stationAt> | undefined} station
+ * @returns {(Reading & { xMm: number }) | null} `null` for no section there.
+ */
+function readingOf(station) {
+  const section = station?.section
+  if (!station || !section?.principal || !section.extremeFibreMm) return null
+  const fibre = section.extremeFibreMm.aboutU
+  return {
+    xMm: station.xMm,
+    areaMm2: section.areaMm2,
+    secondMomentMm4: /** @type {number} */ (section.IxxMm4),
+    weakestMm4: section.principal.I2Mm4,
+    extremeFibreMm: Math.max(fibre.positiveMm, fibre.negativeMm),
+    depthMm: station.depthMm,
+  }
+}
+
+/**
+ * @param {number[]} values
+ * @returns {number[]} The index of the largest value in each run of values over zero.
+ */
+function peaksOver(values) {
+  /** @type {number[]} */
+  const peaks = []
+  let inRun = false
+  values.forEach((value, index) => {
+    const over = value > 0
+    if (over && !inRun) peaks.push(index)
+    else if (over && value > values[peaks[peaks.length - 1]]) peaks[peaks.length - 1] = index
+    inRun = over
+  })
+  return peaks
+}
+
+/**
+ * The body's closed shells as triangles, once per check.
+ *
+ * @param {Context} context
+ * @returns {import('../kernel/meshQuery.js').TriangleSoup[]} None for a body that is not closed, which its cuts refuse.
+ */
+function soupsOf(context) {
+  if (context.soups === undefined) {
+    const closed = closedShellsOf(context.geometry)
+    context.soups = closed.ok ? closed.shells.map(triangleSoup) : []
+  }
+  return context.soups
+}
+
 /**
  * The extreme fibre of a station's section, as a world point, and which side it is.
  *
@@ -320,9 +566,10 @@ function fibreOf(section, tensionSide) {
  * @param {Vec3} bendAxis
  * @param {ReturnType<typeof stationAt>} a
  * @param {ReturnType<typeof stationAt>} b
+ * @param {boolean} [anyMetal] As in {@link stationAt}: for a place the search found.
  * @returns {{ smallXMm: number, small: ReturnType<typeof stationAt>, largeDepthMm: number, smallDepthMm: number, filletRadiusMm: number } | null}
  */
-function stepBetween(context, member, bendAxis, a, b) {
+function stepBetween(context, member, bendAxis, a, b, anyMetal) {
   if (a.section === null || b.section === null) return null
   const ratio = Math.max(a.depthMm, b.depthMm) / Math.min(a.depthMm, b.depthMm)
   if (!(ratio > STEP_RATIO)) return null
@@ -333,7 +580,7 @@ function stepBetween(context, member, bendAxis, a, b) {
   let hi = large.xMm
   let lastSmall = small
   while (Math.abs(hi - lo) > LOCATE_MM) {
-    const mid = stationAt(context, member, bendAxis, (lo + hi) / 2)
+    const mid = stationAt(context, member, bendAxis, (lo + hi) / 2, anyMetal)
     if (mid.section !== null && near(mid.depthMm, small.depthMm)) {
       lo = mid.xMm
       lastSmall = mid
@@ -343,7 +590,7 @@ function stepBetween(context, member, bendAxis, a, b) {
   let from = lo
   let to = large.xMm
   while (Math.abs(to - from) > LOCATE_MM) {
-    const mid = stationAt(context, member, bendAxis, (from + to) / 2)
+    const mid = stationAt(context, member, bendAxis, (from + to) / 2, anyMetal)
     if (mid.section !== null && near(mid.depthMm, large.depthMm)) to = mid.xMm
     else from = mid.xMm
   }
@@ -368,7 +615,7 @@ function bending(context) {
   const isBeam = request.loadCase === 'beam'
   const found = memberOf(context, isBeam ? { points: 2, what: 'the two points it rests on' } : { points: 1, what: 'the point where it is clamped or fixed' })
   if ('ok' in found) return found
-  const { member } = found
+  const { member, alongEnd } = found
   if (isBeam && request.loadAtMm === undefined) {
     return refusal('Say where the load acts: give loadAtMm, a point in world millimetres between the two supports. If the user has not said, ask them; do not guess.')
   }
@@ -428,22 +675,32 @@ function bending(context) {
     const section = /** @type {SectionProperties} */ (station.section)
     const props = sectionBendingProperties(section, 'aboutU')
     if (props.ok !== true) return null
-    const M = momentAt(station.xMm)
+    const M = Math.max(momentAt(station.xMm), momentAt(station.cutMm))
     const axial = Math.abs(Faxial) / section.areaMm2
     return { M, props, stressMPa: (M * props.extremeFibreMm) / props.secondMomentMm4 + axial, axialMPa: axial }
   }
 
+  /** @type {Weakness} */
+  const stressOf = (at, xMm) => (momentAt(xMm) * at.extremeFibreMm) / at.secondMomentMm4 + Math.abs(Faxial) / at.areaMm2
+  const searched = searchedOf(context, member, alongEnd)
+  const runs = (alongEnd === null ? [member] : [member, alongEnd]).map((way) => {
+    const at = way === member ? stations : stationsAt(context, way, bendAxis, xs)
+    const hidden = searched.includes(way) ? hiddenBetween(context, way, bendAxis, at, [stressOf]) : { found: [], pairs: [] }
+    const beside = at.slice(1).map((station, index) => ({ before: at[index], after: station, anyMetal: undefined }))
+    return { member: way, stations: [...at, ...hidden.found], pairs: [...beside, ...hidden.pairs.map(([before, after]) => ({ before, after, anyMetal: true }))] }
+  })
   /** @type {{ station: ReturnType<typeof stationAt>, stressMPa: number, nominalMPa: number, kt: any } | null} */
   let worst = null
-  for (const station of cut) {
+  for (const station of runs.flatMap((each) => each.stations)) {
+    if (station.section === null) continue
     const stress = stressAt(station)
     if (stress === null) continue
     if (worst === null || stress.stressMPa > worst.stressMPa) worst = { station, stressMPa: stress.stressMPa, nominalMPa: stress.stressMPa, kt: null }
   }
   /** @type {any} */
   let concentration = null
-  for (let index = 0; index + 1 < stations.length; index += 1) {
-    const step = stepBetween(context, member, bendAxis, stations[index], stations[index + 1])
+  for (const { way, before, after, anyMetal } of runs.flatMap((each) => each.pairs.map((pair) => ({ way: each.member, ...pair })))) {
+    const step = stepBetween(context, way, bendAxis, before, after, anyMetal)
     if (step === null) continue
     const stress = stressAt(step.small)
     if (stress === null) continue
@@ -504,6 +761,7 @@ function bending(context) {
   }
   const assumptions = [
     `The member is the straight line from ${isBeam ? 'the first support to the second' : 'the held point to the load point'} (${round(L)} mm); sections are cut square to it, each the whole cut of the body by that plane.`,
+    ...(alongEnd === null ? [] : [ALONG_END]),
     isBeam
       ? 'Both supports are simple: free to rotate, holding it up but not clamping it.'
       : 'The held end is fully fixed: it neither moves nor turns. A screw or a soft clamp lets it turn a little, which moves the stress, not the answer’s order.',
@@ -566,7 +824,7 @@ function column(context) {
   const { request } = context
   const found = memberOf(context, { points: 1, what: 'the point at its base (the end it stands on)' })
   if ('ok' in found) return found
-  const { member } = found
+  const { member, alongEnd } = found
   const reason = forceReason(request.loadN)
   if (reason) return refusal(reason)
   if (request.endCondition === undefined || !Object.hasOwn(END_CONDITIONS, request.endCondition)) {
@@ -584,7 +842,8 @@ function column(context) {
   // Sections at the middle of each of the stations' spans, clear of the end faces.
   const xs = Array.from({ length: STATIONS }, (_, index) => (member.lengthMm * (index + 0.5)) / STATIONS)
   const anyAxis = perpendicularTo(member.axis)
-  const cut = stationsAt(context, member, anyAxis, xs).filter((station) => station.section !== null)
+  const stations = stationsAt(context, member, anyAxis, xs)
+  const cut = stations.filter((station) => station.section !== null)
   if (cut.length === 0) {
     return refusal('The line from the base to the top does not pass through the body; give points on the body, in world millimetres.')
   }
@@ -593,9 +852,20 @@ function column(context) {
       `Most of the line from the base to the top runs outside the body (${xs.length - cut.length} of ${xs.length} sections miss it), so it is not one straight column. Give heldAtMm and loadAtMm at the two ends of the same leg or post.`,
     )
   }
+  /** @type {Weakness[]} */
+  const weaknesses = [(at) => 1 / at.weakestMm4, (at) => 1 / at.areaMm2]
+  const all = [...stations]
+  const searched = searchedOf(context, member, alongEnd)
+  if (searched.includes(member)) all.push(...hiddenBetween(context, member, anyAxis, stations, weaknesses).found)
+  if (alongEnd !== null) {
+    const more = stationsAt(context, alongEnd, anyAxis, xs)
+    all.push(...more)
+    if (searched.includes(alongEnd)) all.push(...hiddenBetween(context, alongEnd, anyAxis, more, weaknesses).found)
+  }
   let weakest = cut[0]
   let smallest = cut[0]
-  for (const station of cut) {
+  for (const station of all) {
+    if (station.section === null) continue
     const s = /** @type {SectionProperties} */ (station.section)
     if ((s.principal?.I2Mm4 ?? Infinity) < (/** @type {SectionProperties} */ (weakest.section).principal?.I2Mm4 ?? Infinity)) weakest = station
     if (s.areaMm2 < /** @type {SectionProperties} */ (smallest.section).areaMm2) smallest = station
@@ -674,6 +944,7 @@ function column(context) {
     orientation: orientation.summary(materials),
     assumptions: [
       `The column is the straight line from the base to the top (${round(member.lengthMm)} mm), loaded along it; the weakest I (${round(I)} mm⁴) and smallest area (${round(smallSection.areaMm2)} mm²) found on the sections cut along it are used.`,
+      ...(alongEnd === null ? [] : [ALONG_END]),
       `End condition ${request.endCondition}, K = ${K}.`,
       'A straight, centrally loaded column; any initial bow or off-centre load lowers the buckling load.',
       'Crushing is judged against the tensile allowable, since no printed compressive figure is in the table.',

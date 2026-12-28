@@ -1342,6 +1342,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-238` | No list bullet shows beside the buttons held at the Analyse panel's foot: the held row reaches both sides of the panel, at every width. [`done/ui-238`](done/ui-238-stray-list-bullet-beside-the-held-analyse-buttons.md) | S |
 | ✅ `ui-240` | While the **Connect an agent** card is offered, a tablet-width window 700 px tall or more keeps the Assistant's message box and **Send** inside the sheet, and the card is no longer a sliver. [`done/ui-240`](done/ui-240-connect-card-half-sheet-on-a-tablet-from-700-px.md) | S |
 | ✅ `core-214` | Strength check no longer reads a straight pull on a lightened bar as bending: it holds and loads the mesh where the original faces had their middles, when both ends have one. Filed `core-215`. [`done/core-214`](done/core-214-strength-check-bends-a-pulled-lightened-mesh.md) | M |
+| ✅ `core-215` | Strength check no longer reads far too low on a part with a narrow groove, notch or cross hole, which fell between its sections, and a bar with one rounded end corner reads as the plain bar does. [`done/core-215`](done/core-215-strength-check-cuts-half-an-end-with-a-rounded-corner.md) | M |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2229,5 +2230,6 @@ convention going forward.
 | `ui-238` | 2026-12-28 18:45 | about 40m from the start at 18:07 UTC to this row, the landing run still going; much of it queued for the shared test slot behind other lanes. |
 | `ui-240` | 2026-12-28 18:57 | about 49m from the preflight at 18:08 UTC to this row, the landing run still going; much of it queued behind other lanes for the slot and the landing turn. |
 | `core-214` | 2026-12-28 19:30 | about 1h10m from the start of the Opus half at 18:21 UTC to this row, the landing run included; much of it queued behind other lanes for the slot and the landing turn. Opus wrote the code and tests; Sonnet drove, documented and landed it. |
+| `core-215` | 2026-12-28 20:20 | from the Opus half, started after `core-214` landed, to this row; the landing run still to come, and some of it queued for the shared test slot. Opus wrote the code and tests; Sonnet drove, documented and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

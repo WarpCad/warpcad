@@ -1,5 +1,19 @@
 # BlueSky Posts
 
+## [2026-12-28T20:20:00Z] — A groove Strength check did not see (core-215)
+
+**Post:** WarpCad fix, not released yet: its quick Strength check could miss a narrow groove. On a test bar with a 2 mm groove it gave the same stress as with no groove; it now reads about 11 times higher. Still a hand estimate, not proof a part will hold. #CAD #3DPrinting
+
+Built with Claude Code.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+2 mm groove, same as no groove, about 11 times higher -> production builds driven by script, 80 x 30 x 10 mm bar, 200 lbf down: 142 MPa before, 1590 MPa after
+a hand estimate -> docs/strength-checks.md; parts that are not straight can still read low
+not released yet -> committed, not pushed
+**Not checked:** nothing was printed or broken; no real phone or tablet
+
 ## [2026-12-28T18:00:00Z] — Each pair of Loft slices decides for itself (core-195)
 
 **Post:** WarpCad fix, not released yet: in a Loft of 3+ slices, one with a different number of corners could stop the others joining corner to corner. A test block's lower part read 956 mm3; it now reads the correct 1056. Some saved Lofts change shape. #CAD #OpenSource

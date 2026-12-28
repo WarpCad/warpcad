@@ -181,7 +181,8 @@ cut face shows the section colour, not the stress inside.
 Every reply lists what the check assumed and what it did not check. The main points:
 
 - **The middle of an end.** In the panel, tapping a side (**−X**, **+Z** and the rest) holds or loads the middle of that end
-  of the part, found from its own shape, not a corner and not a point you typed.
+  of the part: the middle, by area, of the flat face there, not a corner and not a point you typed. One rounded corner
+  moves it only a little. An end that is a point or an edge has no flat face, so the middle of its corners is used.
 - **The ends of a lightened mesh.** A mesh from [Lighten](#lighten-a-part) has lopsided ends, so the panel uses the
   middles the original's faces had, where it has them for **both** ends of the member. Lighten saves one for each flat
   face that was loaded or kept solid (a face that was only held is not enough). Moving, turning, resizing or mirroring the
@@ -196,8 +197,20 @@ Every reply lists what the check assumed and what it did not check. The main poi
   the plain bar. Choose **−Z** instead and it gives a stress.
 - **A straight member.** The part between where it is held and where the load acts is treated as one straight
   bar. The check cuts sections across it along its length and uses the worst one, so a hollow part is read
-  with its hole. An L-shaped hook is read correctly when it is held at the plate and loaded at the arm's tip;
-  a line that wanders off the part is flagged in the reply.
+  with its hole. It also looks between those sections for a narrow place, such as a groove, a notch or a cross hole,
+  and cuts there too. When the line from the held point to the load is not square to the end of the part, the part is
+  also cut parallel to that end, and **Assumptions** says so. A groove cut at an angle across the bar can still read
+  low. An L-shaped hook is read correctly when it is held at the plate and loaded at the arm's tip; a line that
+  wanders off the part is flagged in the reply.
+
+  For example, **Cube** 80 × 30 × 10 mm at X `0`, Y `0`, Z `5`, then a second **Cube** 2 × 40 × 10 mm at X `-35`,
+  Y `0`, Z `10`. Select the bar, then the small cube, and **Subtract**: a groove 2 mm wide and 5 mm deep, 5 mm from
+  the −X end. In **Strength check** hold **−X** and put `200` lb **Down**: it gives about 1590 MPa at the inside
+  corner of the groove, where the plain bar gives 142 MPa.
+- **A part that is not straight.** A sideways load that acts above or below the middle of the held end also twists the
+  part, and a bend in the part raises the stress at its inside corner. Strength check includes neither, so it can read
+  low: about a third low on one Z-shaped part. Use
+  [Stress analysis](#full-analysis-where-a-part-is-stressed-and-how-it-vibrates).
 - **Inside corners.** Where the part steps in thickness, the stress is higher at the corner. The check finds a
   step, multiplies by a stress concentration factor, and says when the corner is sharper than its chart
   covers, which means the real stress is higher still. A fillet on that corner helps more than anything else.

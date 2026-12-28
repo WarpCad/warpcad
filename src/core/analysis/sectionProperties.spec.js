@@ -345,6 +345,22 @@ describe('sectionOf — degenerate planes and bodies (TODO/FIND-core-135)', () =
   })
 })
 
+describe('sectionOf — a cut a hair from a corner (TODO/core-215)', () => {
+  it('keeps the corner when the crossings bunched at it are where the loop starts and ends', () => {
+    const [length, width, height] = [110.5, 6.3, 3.2]
+    const tube = booleans.subtract(primitives.cuboid({ size: [length, width, height] }), primitives.cuboid({ size: [2 * length, 3.4, 1.7] }))
+    const area = width * height - 3.4 * 1.7
+    // Square to a line 0.13° off the tube's length, from just clear of its end face to well inside.
+    const [y, z] = [-0.22, 0.095]
+    for (const xMm of [0.0078, 0.009, 0.012, 0.015, 0.1, 5]) {
+      const share = xMm / length
+      const result = ok(sectionOf(tube, { pointMm: [-length / 2 + xMm, y * share, z * share], normal: [length, y, z] }))
+      expectRelative(result.areaMm2, area, 1e-3)
+      expect(result.holes).toBe(1)
+    }
+  })
+})
+
 describe('sectionOf — closed findings re-run (TODO/FIND-core-135)', () => {
   it('core-093: a 24-tooth helical gear cuts into one clean loop per edge of the profile, no spurious zero-area loops', () => {
     const gear = evaluateOp('gear.spur', { teeth: 24, moduleMm: 2, thicknessMm: 10, helixAngleDeg: 25 })

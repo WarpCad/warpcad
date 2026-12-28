@@ -51,6 +51,19 @@ describe('sidePointOf (TODO/ui-208)', () => {
     expectPoint(point(rod, '-z'), [0, 0, -20])
   })
 
+  it('weighs an end by area, not by how many corners it has (TODO/core-215)', () => {
+    // One corner of the end rounded r 2, as a Subtract and a Union make it.
+    const rounded = modeling.booleans.union(modeling.booleans.subtract(box([80, 30, 10]), box([2, 2, 10], [39, 14, 0])), primitives.cylinder({ radius: 2, height: 10, center: [38, 13, 0], segments: 32 }))
+    const [x, y, z] = point(rounded, '+x')
+    expect(x).toBeCloseTo(40, 6)
+    // The flat that is left of the end runs from y −15 to 13.
+    expect(y).toBeCloseTo(-1, 3)
+    expect(z).toBeCloseTo(0, 6)
+    // A plain bar drawn as an outline, whose sides are cut into triangles.
+    const drawn = modeling.extrusions.extrudeLinear({ height: 10 }, primitives.rectangle({ size: [80, 30] }))
+    expectPoint(point(drawn, '+x'), [40, 0, 5])
+  })
+
   it('uses world axes for a rotated body', () => {
     // The 60 mm bar turned a quarter about Z now lies along Y.
     const turned = transforms.rotateZ(Math.PI / 2, box([60, 12, 6]))

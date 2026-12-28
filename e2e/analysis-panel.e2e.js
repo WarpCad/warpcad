@@ -663,6 +663,63 @@ test.describe('TODO/core-214 — Strength check on a lightened mesh acts where t
   })
 })
 
+/**
+ * An 80 × 30 × 10 mm bar, selected, changed by the boolean steps given, held at −X with 200 lb in the panel.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {object[]} records Appended after the bar `bar`; the last one is selected.
+ */
+async function checkCutBar(page, records) {
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  await page.evaluate(async (records) => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    const documentStore = useDocumentStore()
+    const bar = { id: 'bar', op: 'primitive.cuboid', name: 'Bar', params: { size: [80, 30, 10], center: [0, 0, 5] } }
+    for (const record of [bar, ...records]) documentStore.append(/** @type {any} */ (record), { origin: 'local' })
+    useSelectionStore().select(/** @type {any} */ (records[records.length - 1]).id)
+  }, records)
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  await tapStrengthCheck(page)
+  await page.getByTestId('analysis-panel-strength-unit-lb').click()
+  // The field commits on blur; until then Check is off.
+  await page.getByTestId('analysis-panel-strength-load').fill('200')
+  await page.getByTestId('analysis-panel-strength-load').blur()
+}
+
+/** Choose a direction, check, and read the peak stress. @param {import('@playwright/test').Page} page @param {string} direction @param {string} peak */
+async function expectPeak(page, direction, peak) {
+  await page.getByTestId('analysis-panel-strength-direction').selectOption({ label: direction })
+  await page.getByTestId('analysis-panel-strength-check').click()
+  await expect(page.getByTestId('analysis-panel-strength-result')).toHaveAttribute('data-stale', 'false')
+  await expect(number(page, 'Peak stress')).toHaveText(peak)
+}
+
+test.describe('TODO/core-215 — Strength check on a bar with a rounded end corner, or a narrow groove', () => {
+  // The plain bar reads 47.4 MPa sideways and 142 MPa down.
+  test('one end corner rounded r 2 reads as the plain bar does, and says the part is also cut parallel to its end', async ({ page }) => {
+    await checkCutBar(page, [
+      { id: 'corner', op: 'primitive.cuboid', name: 'Corner', params: { size: [2, 2, 10], center: [39, 14, 5] } },
+      { id: 'cut', op: 'boolean.subtract', name: 'Cut', target: 'bar', operands: ['corner'], consumes: ['bar', 'corner'] },
+      { id: 'rod', op: 'primitive.cylinder', name: 'Rod', params: { diameter: 4, height: 10, center: [38, 13, 5] } },
+      { id: 'rounded', op: 'boolean.union', name: 'Rounded', target: 'cut', operands: ['rod'], consumes: ['cut', 'rod'] },
+    ])
+    await expectPeak(page, 'Towards +Y', '47.5 MPa')
+    await expect(page.getByTestId('analysis-panel-assumptions')).toContainText('not square to the end of the part')
+    await expectPeak(page, 'Down (−Z)', '142 MPa')
+  })
+
+  test('a 2 mm groove 5 mm deep near the held end is found between the sections', async ({ page }) => {
+    await checkCutBar(page, [
+      { id: 'tool', op: 'primitive.cuboid', name: 'Tool', params: { size: [2, 40, 10], center: [-35, 0, 10] } },
+      { id: 'grooved', op: 'boolean.subtract', name: 'Grooved', target: 'bar', operands: ['tool'], consumes: ['bar', 'tool'] },
+    ])
+    await expectPeak(page, 'Down (−Z)', '1590 MPa')
+    await expect(page.getByTestId('analysis-panel-where')).toContainText('where the depth steps from 10 to 5 mm')
+  })
+})
+
 test.describe('TODO/ui-209 — Analyse → Stress analysis, without the Assistant', () => {
   test('the bracket held at −X and pushed down 222 N at +X shows a progress bar, a peak stress, colours, and Stop', async ({ page }, info) => {
     test.setTimeout(240_000)
