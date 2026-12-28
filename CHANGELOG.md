@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.37.0](https://github.com/WarpCad/warpcad/compare/v1.36.0...v1.37.0) (2026-12-24)
+
+### Features
+
+* **ai:** analyse_tipping, the angle a standing part tips over at (TODO/ai-085) ([21790d2](https://github.com/WarpCad/warpcad/commit/21790d2f20b4ffc8344235ac5b918cb69ba6739e))
+* **inspector:** add Stress analysis with progress and Stop ([39c5b53](https://github.com/WarpCad/warpcad/commit/39c5b53a2589bd99abfa5177c9ab0ce6c72cb40d))
+* **ui:** an Analyse section in the Inspector, starting with Will it tip? (TODO/ui-206) ([5737f16](https://github.com/WarpCad/warpcad/commit/5737f163db19480ceae19ae512e7c6d4c3cfad30))
+* **ui:** Strength check in the Analyse section (TODO/ui-208) ([8c28681](https://github.com/WarpCad/warpcad/commit/8c2868136dbbcef28d5a44adf731d4be6ef5f527))
+* **ui:** Where does it float? in the Analyse section (TODO/ui-207) ([d8a002d](https://github.com/WarpCad/warpcad/commit/d8a002d98cbd737a633c2599ec4d0748c2168072))
+
 ## [1.36.0](https://github.com/WarpCad/warpcad/compare/v1.35.0...v1.36.0) (2026-12-23)
 
 ### Features

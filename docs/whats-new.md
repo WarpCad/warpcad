@@ -3,6 +3,14 @@
 What each release lets you do, newest first. The web app [updates itself](help.md#updating-warpcad). Every change, fixes included, is in the
 [full changelog](https://github.com/WarpCad/warpcad/blob/main/CHANGELOG.md).
 
+## 1.37.0 (24 December 2026)
+
+- Analyse_tipping, the angle a standing part tips over at
+- Add Stress analysis with progress and Stop
+- An Analyse section in the Inspector, starting with Will it tip?
+- Strength check in the Analyse section
+- Where does it float? in the Analyse section
+
 ## 1.36.0 (23 December 2026)
 
 - Analyse_frame splits a load between legs, struts and rails
