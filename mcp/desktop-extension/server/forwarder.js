@@ -26,6 +26,9 @@
  *   while WarpCad is closed, or before it was opened, re-runs that `initialize` (searching the ports
  *   again) and sends the call. After a refused connection the call is sent once more; after any other
  *   failure it is not, because it may have landed.
+ * - **Never calls a call unsent when it may have landed** (`TODO/ai-097`). *WarpCad is not reachable*
+ *   alone is said only when no send can have reached the app. A send, first or repeated, that breaks
+ *   any other way is answered as possibly done, whether or not the app can then be reached.
  * - **Reads both reply shapes.** The app answers a POST as JSON or as an event stream; both
  *   come out as one JSON-RPC message per line.
  * - **Passes notifications on as they arrive** (`TODO/ai-095`). While a call is running the app sends
@@ -70,6 +73,12 @@ export const CLOSE_TIMEOUT_MS = 1_000
 
 const NOT_OPEN_MESSAGE =
   'WarpCad is not reachable. Open the WarpCad app on this computer, then turn on Assistant → Live MCP access, and try again.'
+/** A call broke partway and the app answers again. */
+const DROPPED_MESSAGE =
+  'WarpCad dropped the connection during this call and has been reconnected. The call may or may not have completed; check before repeating it.'
+/** A call broke partway and the app does not answer now. */
+const LOST_MESSAGE =
+  'WarpCad cannot be reached, and this call got no answer. The call may or may not have completed. Open the WarpCad app on this computer, then turn on Assistant → Live MCP access, and check before repeating it.'
 
 /**
  * @typedef {object} JsonRpcMessage
@@ -402,6 +411,23 @@ export function createForwarder(options = {}) {
   }
 
   /**
+   * The answer to a send that broke and is not sent again (`TODO/ai-097`). Only a refused connection
+   * says the app never had the call. After anything else it may have, so the app is looked for again
+   * and the answer says to check.
+   *
+   * @param {JsonRpcMessage} message
+   * @param {unknown} error What the send threw.
+   * @returns {Promise<JsonRpcMessage[]>}
+   */
+  async function brokenReply(message, error) {
+    forgetFoundEndpoint()
+    if (isRefused(error)) return errorReply(message, NOT_OPEN_MESSAGE)
+    const back = await reconnect()
+    if (isTimeout(error)) return unansweredReply(message)
+    return errorReply(message, back ? DROPPED_MESSAGE : LOST_MESSAGE)
+  }
+
+  /**
    * @param {JsonRpcMessage} message
    * @returns {number} How long to wait for the reply to it.
    */
@@ -424,22 +450,12 @@ export function createForwarder(options = {}) {
     try {
       reply = await post(endpoint, message, limitFor(message), options.onNotification)
     } catch (error) {
-      forgetFoundEndpoint()
-      if (isTimeout(error)) {
-        await reconnect()
-        return unansweredReply(message)
+      // Resend only a refused connection, once: any other failure may have landed the call.
+      if (!retried && isRefused(error)) {
+        forgetFoundEndpoint()
+        return (await reconnect()) ? send(message, true) : errorReply(message, NOT_OPEN_MESSAGE)
       }
-      if (retried) return errorReply(message, NOT_OPEN_MESSAGE)
-      const back = await reconnect()
-      // Resend only when the connection was refused: any other failure may have landed the call.
-      if (back && isRefused(error)) return send(message, true)
-      if (back) {
-        return errorReply(
-          message,
-          'WarpCad dropped the connection during this call and has been reconnected. The call may or may not have completed; check before repeating it.',
-        )
-      }
-      return errorReply(message, NOT_OPEN_MESSAGE)
+      return brokenReply(message, error)
     }
     if (reply.status === 404 && initializeMessage && message.method !== 'initialize') {
       // The app restarted and forgot the session: start another and retry once.
@@ -447,7 +463,7 @@ export function createForwarder(options = {}) {
       try {
         reply = await post(endpoint, message, limitFor(message), options.onNotification)
       } catch (error) {
-        return isTimeout(error) ? unansweredReply(message) : errorReply(message, NOT_OPEN_MESSAGE)
+        return brokenReply(message, error)
       }
     }
     if (reply.status === 401 || reply.status === 403) {

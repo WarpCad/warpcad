@@ -1337,6 +1337,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-211` | A Fillet or Chamfer too wide for a narrow face says so in plain words and, for most faces, names the widest radius that works. [`done/core-211`](done/core-211-rim-too-wide-for-the-face-shows-kernel-text.md) | S |
 | ✅ `core-212` | A Loft over a circle, ellipse, slot, rounded rectangle, regular polygon or gear, under an outline not symmetric the same way, is the same solid whichever way both outlines face. Some saved Lofts change shape. No task filed. [`done/core-212`](done/core-212-loft-still-depends-on-facing-for-regular-bottoms.md) | Finding | `core-191` ✅ | 9, 17, 38 |
 | ✅ `ai-096` | An AI write that makes a Loft which could not follow a Twist says so: `twistNotes` on `create`, `copy` and `apply_records`, in the Slices card's words. [`done/ai-096`](done/ai-096-assistant-is-not-told-a-loft-twist-was-not-followed.md) | S |
+| ✅ `ai-097` | The Claude desktop extension (1.0.7) says a call that broke partway may have completed, so it is checked before it is repeated. It could say only that WarpCad was not reachable. [`done/ai-097`](done/ai-097-extension-retry-that-breaks-says-not-reachable.md) | S |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2219,5 +2220,6 @@ convention going forward.
 | `core-212` | 2026-12-28 16:40 | about 1h34m from the claim at 15:06 UTC to this row, the landing run still to come (Opus half, then Sonnet half); much of the Sonnet half was waiting for the shared test slot. |
 | `ai-096` | 2026-12-28 16:59 | about 21m from the claim at 16:38 UTC to this row, the landing run still going; about 16m of it queued for the landing turn |
 | `core-211` | 2026-12-28 17:20 | about 67m from preflight at 16:13 UTC to this row, the landing run still to come; some of it queued behind other lanes for the slot |
+| `ai-097` | 2026-12-28 17:41 | about 3m from the preflight at 17:38 UTC to this row, the landing run still going. Sonnet wrote, drove and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

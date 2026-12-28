@@ -786,6 +786,12 @@ If WarpCad stops answering in the middle of a request, the extension gives up af
 Claude is told the change may or may not have happened, and to check before repeating it; the
 extension does not send it again by itself.
 
+The same is true if the connection breaks during a request, for example because WarpCad is quit while
+a change is running. From extension 1.0.7, *not reachable* on its own means the request never got to
+WarpCad. For example, if you ask *add a 40 mm cube* and quit WarpCad before Claude hears back, open
+WarpCad again, turn access on, and look in **History** for the cube before asking again. To get 1.0.7,
+choose **Install for Claude desktop** again from a Mac app built after this change.
+
 To reach WarpCad on another device (an iPad with **Allow devices on this Wi-Fi** on), open the
 extension's settings in Claude and fill in **WarpCad address** and **Access token** from the
 **Live MCP access** sheet. The token goes only to that address. With **WarpCad address** empty

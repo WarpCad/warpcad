@@ -7041,3 +7041,16 @@ plain sentence and a radius that works -> src/core/kernel/fillet.spec.js and e2e
 no number on very detailed outlines or hairline faces -> widestRim in src/core/kernel/fillet.js
 only words change -> old-against-new runs this session (hashes identical, nothing newly accepted or refused)
 **To Add:** nothing
+
+## [2026-12-28T17:59:47Z] — The Claude desktop extension says when a broken call may have landed (ai-097)
+
+**Post:** WarpCad's Claude desktop extension could answer "not reachable" for a change the app had already received, so Claude might make it again. Extension 1.0.7 says it may or may not have happened, and to check first. Built with Claude Code. #CAD #OpenSource
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+not reachable for a received call -> old index.js driven over stdio against a fake loopback app this session
+Claude might make it again -> the task file's Problem section (a risk, not observed)
+1.0.7 says it may or may not have happened -> the same drive with the new code; mcp/desktop-extension/server/forwarder.spec.js
+**To Add:** nothing

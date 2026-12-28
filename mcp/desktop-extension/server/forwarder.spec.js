@@ -829,3 +829,124 @@ describe('the extension process (ai-095)', () => {
     }
   })
 })
+
+describe('createForwarder says when a broken call may have landed (ai-097)', () => {
+  const EDIT = { jsonrpc: '2.0', id: 12, method: 'tools/call', params: { name: 'add_feature' } }
+  const DONE = { jsonrpc: '2.0', id: 12, result: {} }
+  const NOT_OPEN =
+    'WarpCad is not reachable. Open the WarpCad app on this computer, then turn on Assistant → Live MCP access, and try again.'
+  const RECONNECTED =
+    'WarpCad dropped the connection during this call and has been reconnected. The call may or may not have completed; check before repeating it.'
+  const NOT_BACK =
+    'WarpCad cannot be reached, and this call got no answer. The call may or may not have completed. Open the WarpCad app on this computer, then turn on Assistant → Live MCP access, and check before repeating it.'
+  const UNANSWERED =
+    'WarpCad did not answer this call in time. The call may or may not have completed; check before repeating it.'
+
+  /** @returns {Response} An event stream that delivers one notification, then breaks. */
+  const breaksPartway = (error = new TypeError('terminated')) => {
+    let sent = false
+    const body = new ReadableStream({
+      pull(controller) {
+        if (sent) return controller.error(error)
+        sent = true
+        controller.enqueue(new TextEncoder().encode('data: {"jsonrpc":"2.0","method":"notifications/progress"}\n\n'))
+      },
+    })
+    return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+  }
+  const forgotten = () => new Response('gone', { status: 404 })
+  /** @returns {never} */
+  const broken = () => {
+    throw new TypeError('terminated')
+  }
+  /** @returns {never} */
+  const timedOut = () => {
+    throw new DOMException('timed out', 'TimeoutError')
+  }
+  const ok = () => json(DONE)
+
+  /**
+   * An app that answers the n-th send of the call with `sends[n]`. `gone` closes it after that send,
+   * so no new session can be had.
+   *
+   * @param {(() => Response)[]} sends
+   * @param {{ gone?: boolean }} [options]
+   */
+  async function appWith(sends, { gone = false } = {}) {
+    let sent = 0
+    const { fetch, calls } = fakeFetch((url, init) => {
+      const message = JSON.parse(String(init.body))
+      if (message.method === 'tools/call') return sends[sent++]()
+      if (gone && sent === sends.length) return refused()
+      if (message.method === 'initialize') return json(WARPCAD_INIT, { 'mcp-session-id': 's1' })
+      return new Response(null, { status: 202 })
+    })
+    const forwarder = createForwarder({ fetch, endpoint: 'http://127.0.0.1:5184/mcp' })
+    await forwarder.forward(INIT)
+    return {
+      forwarder,
+      sends: () => calls.filter((c) => String(c.init.body).includes('add_feature')).length,
+    }
+  }
+
+  /** @param {import('./forwarder.js').JsonRpcMessage[]} replies */
+  const said = (replies) => replies.filter((r) => r.id === 12).map((r) => r.error?.message)
+
+  it.each([
+    ['the retry after a 404 breaks partway', [forgotten, breaksPartway], {}, RECONNECTED, 2],
+    ['the retry after a 404 breaks before a reply', [forgotten, broken], {}, RECONNECTED, 2],
+    ['the retry after a 404 breaks and the app is gone', [forgotten, broken], { gone: true }, NOT_BACK, 2],
+    ['the stream of that retry breaks with a refusal', [forgotten, () => breaksPartway(new TypeError('ECONNREFUSED'))], {}, RECONNECTED, 2],
+    ['the retry after a 404 times out', [forgotten, timedOut], {}, UNANSWERED, 2],
+    ['the retry after a 404 is refused', [forgotten, refused], {}, NOT_OPEN, 2],
+    ['the app is gone before the retry after a 404', [forgotten], { gone: true }, NOT_OPEN, 1],
+    ['the resend after a refusal breaks partway', [refused, breaksPartway], {}, RECONNECTED, 2],
+    ['the resend after a refusal breaks and the app is gone', [refused, broken], { gone: true }, NOT_BACK, 2],
+    ['the resend after a refusal is refused', [refused, refused], {}, NOT_OPEN, 2],
+    ['the resend after a refusal times out', [refused, timedOut], {}, UNANSWERED, 2],
+    ['the first send breaks and the app is gone', [broken], { gone: true }, NOT_BACK, 1],
+    ['the first send is refused and the app is gone', [refused], { gone: true }, NOT_OPEN, 1],
+    ['the retry after a resend and a 404 breaks', [refused, forgotten, broken], {}, RECONNECTED, 3],
+  ])('answers once when %s', async (_name, sends, options, words, count) => {
+    const app = await appWith(sends, options)
+    expect(said(await app.forwarder.forward(EDIT))).toEqual([words])
+    expect(app.sends()).toBe(count)
+  })
+
+  it('gives the answer when the resend after a refusal works', async () => {
+    const app = await appWith([refused, ok])
+    expect(await app.forwarder.forward(EDIT)).toEqual([DONE])
+  })
+
+  it('writes nothing for a notification that broke', async () => {
+    const app = await appWith([forgotten, broken], { gone: true })
+    expect(await app.forwarder.forward({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'add_feature' } })).toEqual([])
+  })
+
+  it.each([
+    ['breaks', broken],
+    ['times out', timedOut],
+  ])('looks for the app again when the retry after a 404 %s', async (_name, fail) => {
+    let port = FIRST_PORT
+    let sent = 0
+    const { fetch, calls } = fakeFetch((url, init) => {
+      if (!url.includes(`:${port}/`)) return refused()
+      const message = JSON.parse(String(init.body))
+      if (message.method === 'initialize') return json(WARPCAD_INIT, { 'mcp-session-id': 's1' })
+      if (message.method !== 'tools/call') return new Response(null, { status: 202 })
+      sent += 1
+      if (sent === 1) return forgotten()
+      if (sent === 2) {
+        port = FIRST_PORT + 2
+        return fail()
+      }
+      return ok()
+    })
+    const forwarder = createForwarder({ fetch })
+    await forwarder.forward(INIT)
+    await forwarder.forward(EDIT)
+    const before = calls.length
+    expect(await forwarder.forward(EDIT)).toEqual([DONE])
+    expect(calls.slice(before).map((c) => c.url)).toEqual([`http://127.0.0.1:${FIRST_PORT + 2}/mcp`])
+  })
+})

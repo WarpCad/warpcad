@@ -10193,3 +10193,23 @@ plain sentence and a radius that works -> src/core/kernel/fillet.spec.js and e2e
 no number on very detailed outlines or hairline faces -> widestRim in src/core/kernel/fillet.js
 only words change -> old-against-new runs this session (hashes identical, nothing newly accepted or refused)
 **To Add:** nothing
+
+## [2026-12-28T17:59:47Z] — The Claude desktop extension says when a broken call may have landed (ai-097)
+
+**Post:** WarpCad's Claude desktop extension had an answer that could be wrong. If a request was sent again after the app restarted, and that second send broke, the extension said WarpCad was not reachable even when the app had received it. A model that believed this could make the same edit twice.
+
+Extension 1.0.7 keeps "not reachable" on its own for requests that never got to the app. Anything else that breaks partway is reported as possibly done, with a note to check before repeating it. Installing it again from a Mac app built after this change picks it up.
+
+I reproduced the old answer by running the extension over stdio against a fake app on the same machine. I have not seen it happen with the Claude desktop app itself.
+
+Built with Claude Code.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+second send that broke answered not reachable -> old index.js driven this session; removed lines in forwarder.js
+never-received requests keep the sentence -> forwarder.spec.js (ai-097 table)
+reinstall from a newly built Mac app -> docs/mcp.md; warpcad-native scripts/build-web.mjs packs the extension
+not seen with Claude desktop -> the app was not run
+**To Add:** nothing
