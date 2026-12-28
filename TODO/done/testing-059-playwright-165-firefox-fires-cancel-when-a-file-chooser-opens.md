@@ -6,8 +6,16 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-05 from a dependency update
 depends: []
-status: open
+status: done
 ---
+
+**Done 2026-12-28:** `@playwright/test` 1.66.1 (1.66.0 had a patch release by then), pinned exactly. A bare page on
+Firefox 162.0.1, Chromium 161.0.8219.4 and WebKit 27.2 fired no `cancel` with the chooser open, 40 of 40 each. The full
+matrix on it: 8821 passed, 3227 skipped, 26 failed, all picture comparisons (12 Firefox, 14 Chromium docs stills). The
+same tests under 1.64.1 on the same code showed only shifts of about 1 px and edge shading, so all 26 were re-recorded.
+Three of them also pick up earlier app changes that had stayed within tolerance (the `SelectInput` dropdown, the
+`CheckboxRow` tick box, new Help pages). The five dev-only stills differ for older app changes and were left
+(`TODO/NOTICED.md`). Nothing under `src/` changed.
 
 **Decided 2026-12-17:** wait for the stable 1.66.0 release, not a nightly (`TODO/OWNER.md` Q187).
 

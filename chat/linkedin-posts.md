@@ -10042,3 +10042,22 @@ two causes, flat area then one extrusion -> diff (text.js, region.js) and TODO/d
 less volume, saved labels redraw -> TODO/done/core-213 file
 not released -> not pushed, lane landing
 **To Add:** before and after screenshot of an "8" engraved in a plate
+
+## [2026-12-28T05:24:48Z] — Playwright 1.66.1 and the browser drift (testing-059)
+
+**Post:** WarpCad's test suite moved to Playwright 1.66.1. We had held it back because the 1.65 Firefox fired a cancel event the moment a file chooser opened, so picked files never loaded. A bare page on 1.66.1 showed no such event in 40 tries on each of the three engines.
+
+The full matrix then failed 26 picture comparisons. Two Firefox pictures looked as if the new browser had restyled a dropdown and moved a tick box. Running the old Playwright on the same code showed otherwise: our own earlier refactor had changed both, and the difference had stayed inside the tests' tolerance. Old browser against new, the changes were about a pixel.
+
+So when a new browser changes a screenshot, compare it with the old browser on today's code, not only with the committed picture.
+
+Built with Claude Code.
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #Playwright #OpenSource #CAD
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+held because of early cancel in 1.65 -> TODO/done/testing-059 file, Problem and Evidence sections
+40 of 40 bare page on three engines -> probe run this session
+26 picture failures, nothing else -> full matrix log this session
+only about 1 px old vs new; dropdown and tick box were earlier app changes -> same tests run under 1.64.1 this session
+**To Add:** nothing

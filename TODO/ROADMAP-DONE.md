@@ -1329,6 +1329,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-197` | Lighten says how much support the faces it must keep need, when they would print over nothing. [`done/core-197`](done/core-197-lighten-accepts-a-face-over-air.md) | M |
 | ✅ `core-213` | Every Text label tried is a closed solid: the area its strokes cover is found flat and extruded once, so `Label`, `8` and `208` export with 0 bad sides. `8` gets its holes back; saved labels with overlapping strokes report less volume. No task filed. [`done/core-213`](done/core-213-text-labels-export-an-open-stl.md) | Finding | M |
 | ✅ `core-198` | Lighten says when more is kept than prints that way up: how much needs support, about what share needs none, and which beds take it all. [`done/core-198`](done/core-198-lighten-over-the-overhang-limit-is-not-told.md) | M |
+| ✅ `testing-059` | The tests run on Playwright 1.66.1, whose Firefox no longer drops the picked file; 26 pictures re-recorded after comparing old and new browsers on the same code. [`done/testing-059`](done/testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) | Finding | — | all (the e2e suite) |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2203,5 +2204,6 @@ convention going forward.
 | `core-197` | 2026-12-28 03:00 | about 63m from the claim at 01:56 UTC to this row (Opus half, then Sonnet half), during the landing run; some of it queued behind other lanes for the slot |
 | `core-213` | 2026-12-28 04:25 | about 2h05m from the claim at 02:22 UTC to this row (Opus half, then Sonnet half); about an hour of it queued behind other lanes for the slot |
 | `core-198` | 2026-12-28 04:35 | about 1h25m from the claim at 03:12 UTC to this row (Opus half, then Sonnet half), during the landing run; much of it queued behind other lanes for the slot |
+| `testing-059` | 2026-12-28 05:10 | about 2h07m from the claim at 03:03 UTC to this row, the landing run still going; most of it test runs (the full matrix alone 55 minutes) and waiting for the shared test slot. Sonnet did it, Haiku ran the tests. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

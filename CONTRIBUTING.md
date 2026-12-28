@@ -106,6 +106,9 @@ step23mf session `land check` runs every check itself: the website's build, link
 `npm run test:record`, or step23mf's typecheck and tests, plus the app's suites when the task changed the app. In a
 lane, the website's tests use port 4170 inside the heavy-work slot, and `npm run serve` uses the lane's port.
 
+**After `main` moves `package-lock.json`,** run `npm ci` and `npx playwright install` in each checkout, the
+main one first: nothing checks what is installed, and a lane refresh copies the main checkout's `node_modules`.
+
 **Read the status** from any checkout with `lane.mjs status`. It lists each lane's clones (branch,
 uncommitted files, unlanded commits), who holds the heavy-work slot and the landing turn, every claim, and
 `running` or `stopped: <why>`. A claim that is `waiting on` files needs you to commit or drop your own

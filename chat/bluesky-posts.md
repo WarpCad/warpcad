@@ -6929,3 +6929,18 @@ default Label open, no warning -> TODO/done/core-213 file, Problem section
 merged flat, extruded once, "8" holes -> diff and this session's outline comparison
 not released -> not pushed, lane landing
 **To Add:** screenshot of an engraved "8"
+
+## [2026-12-28T05:24:48Z] — Playwright 1.66.1 and the browser drift (testing-059)
+
+**Post:** WarpCad's tests are on Playwright 1.66.1. 26 pictures differed. Rather than trust the old baselines, I retook them with the old browsers on the same code: only shifts of about 1 px. Two that looked like browser restyles were our own old pictures.
+
+Built with Claude Code. #Playwright #OpenSource
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #Playwright #OpenSource #CAD
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+held because of early cancel in 1.65 -> TODO/done/testing-059 file, Problem and Evidence sections
+40 of 40 bare page on three engines -> probe run this session
+26 picture failures, nothing else -> full matrix log this session
+only about 1 px old vs new; dropdown and tick box were earlier app changes -> same tests run under 1.64.1 this session
+**To Add:** nothing

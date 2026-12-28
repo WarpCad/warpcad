@@ -638,6 +638,31 @@ those normals can cancel the real ones; and an outline that crosses itself after
 **Fix / Prevention:** ask the function, don't re-derive its rule. `leftOutOfFile` runs `snapPolygons` on the face, and
 where one is left out of an otherwise closed surface, `openEdgesOf` counts the triangles `generalize` returns.
 
+---
+
+### 2026-12-28 — Playwright 1.66.1: Firefox baselines that looked restyled by the new browser were stale since an app refactor
+
+**What happened:** taking 1.66.1 (the early `cancel` of the 1.65 entries above is gone: a bare page fired no event with
+the chooser open, 40 of 40 on Firefox 162.0.1, Chromium 161 and WebKit 27.2), the full matrix failed 26 picture
+comparisons and nothing else. Two Firefox pictures looked restyled: a white dropdown turned grey with another arrow,
+and a tick box moved 4 px.
+
+**Why it happened:** neither came from the browser. The baselines predated the 2026-12-18 `SelectInput` and
+`CheckboxRow` refactors, and the difference had stayed inside the specs' tolerance on the old browser. The browser's
+own change (text about 1 px higher) pushed them over.
+
+**Fix / Prevention:** `@playwright/test` is pinned to exactly `1.66.1`. Before calling a picture difference browser
+drift or a browser fault, take the same pictures on the same code with the old Playwright: compare old against new,
+not the committed baseline against new.
+
+**Steps taken to resolve:**
+
+1. Copied the tree to a scratch folder (`git archive`, a copy of `node_modules` and `mcp/node_modules`) and put the
+   three old Playwright packages in it (`npm pack`); the old browsers were still in the cache.
+2. Ran the failing tests there with `--update-snapshots=all`, inside the test slot (`scripts/agents/slot.mjs`).
+3. Compared those pictures with the new browser's: only shifts of about 1 px and edge shading, so the 26 were
+   re-recorded.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 
 ---
