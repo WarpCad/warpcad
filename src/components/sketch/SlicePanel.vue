@@ -23,6 +23,7 @@
 import ReferenceImagePanel from './ReferenceImagePanel.vue'
 import NumberField from '../controls/NumberField.vue'
 import { useSketchEditorStore } from '../../stores/sketchEditor.js'
+import { twistSentence } from '../../sketch/profile.js'
 import BaseButton from '../controls/BaseButton.vue'
 
 const editor = useSketchEditorStore()
@@ -64,8 +65,7 @@ function transformValue(slice, which) {
  */
 function twistMessage(slice) {
   const note = editor.previewTwistNotes[slice.id]
-  if (!note) return ''
-  return `Too much twist from Slice ${note.fromRow} to follow, so other corners are joined. Bring the two Twists closer, or add a slice in between with Twist ${note.halfwayDeg}°.`
+  return note ? twistSentence(note) : ''
 }
 
 /** @param {number} index */

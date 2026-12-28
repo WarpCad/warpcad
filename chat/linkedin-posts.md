@@ -10158,3 +10158,20 @@ Built with Claude Code.
 best matching starts, least travel, no crossing -> diff (src/sketch/resample.js)
 saved Lofts change, nearly always fuller, rare cases remain -> docs/decisions/geometry-kernel.md, core-212
 **To Add:** before and after pictures of the circle under the L
+
+## [2026-12-28T17:00:02Z] — An AI write says when a Loft could not follow a Twist (ai-096)
+
+**Post:** WarpCad's Slices card warns when the twist between two slices of a loft is too large to follow. A sketch made by an AI agent got no such warning: the tool answered as if the solid were what had been asked for.
+
+The result of the write now carries one line for each pair of slices that fell back, in the card's own words, with the twist to give a slice in between. It is read from the solid already built, so nothing is built twice.
+
+Built with Claude Code.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+the card said it and the tools did not -> TODO/done/ai-096 task text
+create, copy and apply_records carry the line -> src/ai/tools/twistNotes.spec.js; driven over the live MCP bridge in a production build, this session
+same sentence as the Slices card -> twistSentence in src/sketch/profile.js, used by SlicePanel.vue and batch.js
+**To Add:** nothing

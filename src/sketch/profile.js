@@ -732,6 +732,17 @@ export function setSliceTransform(params, sliceIndex, change) {
  */
 
 /**
+ * The sentence for one note: what the Slices card shows under the row, and what an AI write
+ * returns (`TODO/ai-096`).
+ *
+ * @param {TwistNote} note
+ * @returns {string}
+ */
+export function twistSentence({ fromRow, halfwayDeg }) {
+  return `Too much twist from Slice ${fromRow} to follow, so other corners are joined. Bring the two Twists closer, or add a slice in between with Twist ${halfwayDeg}°.`
+}
+
+/**
  * The notes for the pairs a Loft could not follow, keyed by the upper slice's id. A pair with no
  * turn between its Twists is left out: no Twist would mend it.
  *

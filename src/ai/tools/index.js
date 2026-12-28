@@ -90,7 +90,8 @@
  * thin wrappers over `src/core/variables.js` — see `./variables.js` for their result shapes.
  *
  * A write returns `{ applied: [{ batchStep, tool, bodyId, recordIds }], scene }`, the
- * new state rather than a bare "ok". A refused write returns `{ error, step, reason,
+ * new state rather than a bare "ok", plus `twistNotes` when a Loft it made could not follow a
+ * Twist (`TODO/ai-096`, `./batch.js`). A refused write returns `{ error, step, reason,
  * batchStep }`, where `error` is the document's own `ReplayRejection` sentence when the
  * fold refused it (`Step 4 (Fillet Cube 1) can't be built: …`), and the document is
  * unchanged. A cap returns `{ error, limit, stop: true }`, and the turn is over.

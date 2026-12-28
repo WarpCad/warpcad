@@ -46,6 +46,15 @@
  * writes no prompt either. An empty prompt, or one over the cap, refuses the call before
  * anything is built.
  *
+ * ## Twists that could not be followed (`TODO/ai-096`)
+ *
+ * A Loft whose Twist is too large for a pair of slices joins other corners and still builds, so a
+ * step that makes one says so in the result: `twistNotes`, one `{ bodyId, note }` per pair, in the
+ * Slices card's words (`twistSentence`). It is read off the solid the step's own fold just built,
+ * before a later step can use it up, so nothing is matched or built twice. Only the call that
+ * makes a Loft says it, and these three tools are the only ones that can: `set_params` does not
+ * take `slices`, and a Twist cannot be bound to a variable.
+ *
  * ## Origin
  *
  * Every record is appended with `ctx.origin`, `ai` or `mcp`, never `local`, so none of it
@@ -59,6 +68,8 @@
 import { applyViewHides } from '../../core/groupMerge.js'
 import { ReplayRejection } from '../../core/document.js'
 import { composeIntent } from '../../core/intent.js'
+import { unfollowedTwistsOf } from '../../core/kernel/registry.js'
+import { twistNotes, twistSentence } from '../../sketch/profile.js'
 import { buildCopyRecords, buildCreateRecords, copyInputSchema, createInputSchema, validateCreateInput } from './create.js'
 import { buildOperateRecords, operateInputSchema, validateOperateInput } from './operate.js'
 import { assertWriteOrigin } from './limits.js'
@@ -128,13 +139,34 @@ function resolveBatchRef(id, applied, batchStep) {
 }
 
 /**
+ * The sentences for the Loft a step has just landed, or none.
+ *
+ * @param {ToolContext['document']} document
+ * @param {import('./create.js').BuiltStep} built
+ * @returns {Array<{ bodyId: string, note: string }>}
+ */
+function twistNotesOf(document, built) {
+  const sketch = built.records.find((record) => record.op === 'primitive.sketch')
+  if (!sketch) return []
+  const body = document.bodies().find((candidate) => candidate.id === built.bodyId)
+  const pairs = body && unfollowedTwistsOf(body.geometry)
+  const slices = /** @type {import('../../sketch/profile.js').Slice[]} */ (sketch.params?.slices)
+  // The card shows the sentence under the upper slice's row, so here it has to name that slice.
+  return Object.entries(twistNotes(slices, pairs)).map(([upperId, note]) => ({
+    bodyId: built.bodyId,
+    note: `Slice ${slices.findIndex((slice) => slice.id === upperId) + 1}: ${twistSentence(note)}`,
+  }))
+}
+
+/**
  * Build and land a list of steps as one atomic append.
  *
  * @param {ToolContext} ctx
  * @param {Step[]} steps
  * @param {Registry} ops
  * @param {string} [rationale] The model's one-line reason for this call (`TODO/ai-003`).
- * @returns {Record<string, any>} `{ applied, scene }` on success; `{ error, step, reason,
+ * @returns {Record<string, any>} `{ applied, scene }` on success, with `twistNotes` when a Loft
+ *   it made could not follow a Twist; `{ error, step, reason,
  *   batchStep }` for a step that would not build; a {@link import('./limits.js').LimitHit}
  *   for a cap.
  */
@@ -151,6 +183,8 @@ export function applySteps(ctx, steps, ops, rationale) {
 
   /** @type {AppliedStep[]} */
   const applied = []
+  /** @type {Array<{ bodyId: string, note: string }>} */
+  const notes = []
   let total = 0
   try {
     document.batch(() => {
@@ -177,6 +211,7 @@ export function applySteps(ctx, steps, ops, rationale) {
           throw new StepFailure(batchStep, at + 1, error)
         }
         total += built.records.length
+        notes.push(...twistNotesOf(document, built))
         applied.push({
           batchStep,
           tool,
@@ -193,7 +228,7 @@ export function applySteps(ctx, steps, ops, rationale) {
     throw failure
   }
   turn.commitRecords(total)
-  return { applied, scene: sceneSummary(document) }
+  return { applied, ...(notes.length === 0 ? {} : { twistNotes: notes }), scene: sceneSummary(document) }
 }
 
 /**

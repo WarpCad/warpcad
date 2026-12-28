@@ -7014,3 +7014,16 @@ Stress analysis margin is across layers only -> layerCheck in src/core/analysis/
 start taken from the rings above -> diff (src/sketch/resample.js)
 not released -> not pushed, lane landing
 **To Add:** picture of the circle under the L
+
+## [2026-12-28T17:00:02Z] — An AI write says when a Loft could not follow a Twist (ai-096)
+
+**Post:** Ask an AI to loft two slices with a big twist in WarpCad and the walls join different corners. The person drawing it was told; the AI was not. Now its tool result says so, in the same words. Built with Claude Code. #CAD #OpenSource
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+the card said it and the tools did not -> TODO/done/ai-096 task text
+create, copy and apply_records carry the line -> src/ai/tools/twistNotes.spec.js; driven over the live MCP bridge in a production build, this session
+same sentence as the Slices card -> twistSentence in src/sketch/profile.js, used by SlicePanel.vue and batch.js
+**To Add:** nothing

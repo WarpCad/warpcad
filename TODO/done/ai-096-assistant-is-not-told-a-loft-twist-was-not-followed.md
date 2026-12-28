@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-27 (found while building ui-230)
 depends: [ui-230]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-28).** As proposed, on every write that can make such a Loft: `create`, `copy` and `apply_records`. Each adds `twistNotes`, one `{ bodyId, note }` per pair, where the note is the Slices card's sentence with the upper slice named in front ("Slice 2: Too much twist from Slice 1 to follow, ..."). It is read off the solid the step's own fold built, so nothing is built twice. `set_params` does not take `slices` and a slice's Twist cannot be bound to a variable, so no other write can change one. A write that makes no Loft does not repeat it, and `describe_body` and `describe_step` do not say it (`TODO/NOTICED.md`).
 
 ## Problem
 
