@@ -16,6 +16,7 @@ closed task's file, a decision record, a spec). No task file, no roadmap row, no
 
 | Date | Seen by | What | Detail |
 |---|---|---|---|
+| 2026-12-28 | `ui-237` | At 844 x 390, with any Analyse panel open, the **Navigation controls** toggle is under the panel (panel y 145 to 382, toggle y 338 to 382, or 285 to 329 with the offline strip; three engines). The same before `ui-237`: the panel's 240 px floor (`ui-221`) | [`done/ui-237`](done/ui-237-short-phone-windows-navigation-and-analyse-panel-over-the-toolbar.md) |
 | 2026-12-28 | `core-204` | Editing a step that was already unbuildable to another value that still can't be built is accepted; the row stays broken with the new reason (Chamfer 3 mm to 2 mm and 0.1 mm on the leaning Loft) | [`done/core-204`](done/core-204-open-keeps-the-good-steps.md), `docs/timeline.md` |
 | 2026-12-28 | `core-204` | A `leftBroken` flag set by a merge or by the user stays in the file after the step builds again | [`docs/decisions/document-sync.md`](../docs/decisions/document-sync.md), "As built: `core-204`" |
 | 2026-12-27 | `core-193` | About 1 seeded cut in 240 through a worm still exports open after `makeWatertight` (18 of 4,320), the gap usually on the thread. One, traced on an earlier version, was a strip 0.23 um wide against a weld of 0.2265 um in `watertight.js`; the others were not traced. No slicer was tried | [`docs/decisions/geometry-kernel.md`](../docs/decisions/geometry-kernel.md), "A worm's thread" |
@@ -27,6 +28,7 @@ One row per test and project. Add the date and task to **Seen** each time. On th
 
 | Test | Project | Seen | What it read |
 |---|---|---|---|
+| `e2e/help.e2e.js`, "File ▾ → Help opens Getting started; an in-page link stays in the sheet and Back returns" | `webkit-laptop` | 2026-12-28 `ui-237` | `help-sheet` kept `data-page` `getting-started` for 5 s after the in-page link (`run-it-yourself` expected), on an idle Mac (5.9 of 14 CPUs); passed alone |
 | `e2e/share-link-heavy.e2e.js`, "Make my own copy → Replace loads the heavy project without freezing the tab" | `firefox-phone` | 2026-12-27 `ui-235` | `shared-view` stayed `incomplete` to the 80 s limit. Parked as [`testing-083`](FIND-testing-083-heavy-share-link-copy-stays-incomplete-on-firefox-phone.md) |
 | `e2e/analysis-panel.e2e.js`, "the bracket as it sits: in two sketches" | `firefox-laptop` | 2026-12-27 `ui-234` | Lighten's 5 minutes read as spent after 141 s. Parked as [`testing-084`](FIND-testing-084-two-axis-lighten-test-runs-out-of-time-under-load.md) |
 

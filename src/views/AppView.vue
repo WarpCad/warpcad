@@ -32,6 +32,7 @@ import SaveStatus from '../components/display/SaveStatus.vue'
 import UnbuiltBanner from '../components/display/UnbuiltBanner.vue'
 import FileMenu from '../components/storage/FileMenu.vue'
 import { bootStorage } from '../composables/useStorageBoot.js'
+import { useNavigationBesideToolbar } from '../composables/useNavigationBesideToolbar.js'
 import { useDeleteShortcut } from '../composables/useDeleteShortcut.js'
 import { useHelpShortcut } from '../composables/useHelpShortcut.js'
 import { useVisibilityShortcut } from '../composables/useVisibilityShortcut.js'
@@ -316,6 +317,9 @@ function onBodyTransitionEnd(event) {
   panelLayout.finishTrackAnimation()
 }
 
+/** On a phone, where the navigation toggle docks when lifting it over the Analyse panel would reach the toolbar (`TODO/ui-237`). */
+const navBesideLeftPx = useNavigationBesideToolbar(() => analysisPanel.open && !analysisPanel.covered)
+
 /** `.app__body`'s inline custom properties: the side tracks, the gizmo reserve, and the linked chat's height. */
 const bodyStyle = computed(() => {
   /** @type {Record<string, string>} */
@@ -330,6 +334,7 @@ const bodyStyle = computed(() => {
   }
   if (chatSheet.value === 'linked' && aiChat.linkedHeight > 0) style['--layout-chat-linked-height'] = `${aiChat.linkedHeight}px`
   if (analysisPanel.sheetHeightPx > 0) style['--layout-analysis-panel-height'] = `${analysisPanel.sheetHeightPx}px`
+  if (navBesideLeftPx.value !== null) style['--layout-nav-beside-left'] = `${navBesideLeftPx.value}px`
   return style
 })
 
@@ -417,6 +422,7 @@ function onInspectorClaim() {
       :data-tilt-panel="tiltTest.step === 'tilt' ? 'true' : 'false'"
       :data-overlap-panel="overlapCheck.open ? 'true' : 'false'"
       :data-analysis-panel="analysisPanel.sheetHeightPx > 0 ? 'true' : 'false'"
+      :data-nav-beside="navBesideLeftPx !== null ? 'true' : 'false'"
       @transitionend="onBodyTransitionEnd"
     >
       <LibraryPanel
@@ -781,10 +787,27 @@ function onInspectorClaim() {
     );
   }
 
+  /* A window too short to lift the toggle over that panel (`TODO/ui-237`): it docks beside the toolbar, at
+     the view's top, where nothing else is. */
+  .app__body[data-nav-beside='true'] :deep(.chrome--collapsed) {
+    top: 8px;
+    bottom: auto;
+    left: var(--layout-nav-beside-left);
+  }
+
   .app__body[data-timeline-sheet='open'] {
     --layout-viewport-bottom-inset: calc(
       var(--layout-bottom-panel-bottom) + var(--layout-bottom-panel-height) + 12px
     );
+  }
+}
+
+/* `TODO/ui-237`: on a phone held sideways the analysis panel stands beside the Operations toolbar
+   (`AnalysisPanel.vue`, the same media query), so only the two tabs cover the view's foot. Counting its height
+   there would frame a shown marker into the top edge of the view. */
+@media (min-width: 480px) and (max-width: 640px) and (max-height: 449px) {
+  .app__body[data-analysis-panel='true'] {
+    --layout-viewport-bottom-inset: calc(var(--layout-library-tab-height) + var(--layout-inspector-tab-height));
   }
 }
 

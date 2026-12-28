@@ -1,5 +1,22 @@
 # LinkedIn Posts
 
+## [2026-12-28T01:14:00Z] — 42 pixels
+
+**Post:** On a small phone held sideways (568 x 320), WarpCad's analysis panel covered the toolbar, and with the offline notice up the camera button was off the top of the screen.
+
+There was no height to trim: between the toolbar and the bottom tabs there were 42 px. So in that shape the panel now stands beside the toolbar.
+
+Keeping its buttons pinned at the foot still left too little room. At 480 px wide they wrapped to two rows and left 10 px for everything else. They now scroll with the content, which gives 109 px: one field at a time, with Done a scroll away.
+
+In short upright windows the panel is capped under the toolbar and the camera button moves beside it. Tablet and laptop layouts did not move.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #WebDev
+**Disclosure:** Built with Claude Code.
+**Evidence:** production builds measured and driven by script in Chromium, Firefox and WebKit at phone, tablet and laptop sizes
+**Not checked:** no real phone or tablet; no real finger
+
 ## [2026-12-27T21:34:00Z] — Which way it faces should not matter
 
 **Post:** A WarpCad Loft could give a different solid if you turned both of its outlines by a quarter turn. A 16 x 8 mm rhombus under a 15 x 20 mm L came out at 484 or 603 mm3, depending on the way they faced.

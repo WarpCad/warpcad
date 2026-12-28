@@ -378,20 +378,56 @@ body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head, .ana
 /* Phone: a short sheet along the bottom, scrolling inside itself. It docks above the Library tab and
    the Inspector's tab both: one body is always selected while it is open, so the Inspector's tab is
    always there, and it must stay reachable to edit the part under the panel. The strip lifts the sheet,
-   so the same height comes off its own (`TODO/ui-229`) and its top stays under the Operations toolbar.
-   160px of it stays in a window too short for both. */
+   so the same height comes off its own (`TODO/ui-229`). It is also no taller than the room between the
+   Operations toolbar and the tabs (`TODO/ui-237`), with a floor of 7rem, its title and held buttons. */
 @media (max-width: 640px) {
   body :global(.sheet.analysis-panel) {
     top: auto;
     bottom: calc(var(--layout-library-tab-height) + var(--layout-inspector-tab-height) + var(--layout-app-strip-height));
     left: 0;
     width: 100%;
-    max-height: max(min(50dvh, 160px), calc(50dvh - var(--layout-app-strip-height)));
+    max-height: min(
+      max(min(50dvh, 160px), calc(50dvh - var(--layout-app-strip-height))),
+      max(7rem, calc(100dvh - var(--layout-below-top) - var(--layout-library-tab-height) - var(--layout-inspector-tab-height) - var(--layout-app-strip-height)))
+    );
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
 
   .analysis-panel__summary {
     font-size: var(--text-size-xs);
+  }
+}
+
+/* A phone held sideways, too short for the sheet under the Operations toolbar (`TODO/ui-237`): it stands
+   beside the toolbar instead, from the toolbar's top down to the tabs, past the navigation toggle. Its
+   buttons are not held there but scroll with the rest: the panel is as short as 110px, and held buttons,
+   two rows of them at 480px wide, left no room for a 44px control above. */
+@media (min-width: 480px) and (max-width: 640px) and (max-height: 449px) {
+  body :global(.sheet.analysis-panel) {
+    right: 0;
+    left: var(--layout-beside-toolbar-left);
+    width: auto;
+    max-height: calc(100dvh - var(--layout-toolbar-top) - var(--layout-library-tab-height) - var(--layout-inspector-tab-height) - var(--layout-app-strip-height));
+    scroll-padding-bottom: 0;
+  }
+
+  .analysis-panel__actions {
+    position: static;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  /* Folded (`TODO/ui-213`), it keeps to the right edge, its buttons two to a row: at the full width beside
+     the toolbar it covered the marker framed in the middle of the view. */
+  body :global(.sheet.analysis-panel[data-folded='true']) {
+    left: auto;
+    width: min(230px, calc(100vw - var(--layout-beside-toolbar-left)));
+    padding: var(--space-3);
+  }
+
+  body :global(.sheet.analysis-panel[data-folded='true'] > .analysis-panel__actions) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

@@ -1,5 +1,16 @@
 # BlueSky Posts
 
+## [2026-12-28T01:14:00Z] — A phone too short for its own panel
+
+**Post:** On a short phone window, WarpCad's analysis panel and camera button sat on top of the toolbar. Sideways, at 568x320, only 42 px can be left under it, so the panel now stands beside it, and its buttons scroll with the fields. #CAD #OpenSource
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** production builds measured and driven by script in Chromium, Firefox and WebKit at phone, tablet and laptop sizes
+**Not checked:** no real phone or tablet; no real finger
+
 ## [2026-12-27T21:34:00Z] — Turn the outlines, get the same solid
 
 **Post:** Turning both outlines of a WarpCad Loft could change the solid: a rhombus under an L made 484 or 603 mm3. Irregular outlines and wing sections now come out the same either way. Some saved Lofts change shape. #CAD #OpenSource

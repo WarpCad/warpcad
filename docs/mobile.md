@@ -204,6 +204,10 @@ panel, and its popup opens over the bottom of the screen, so a marker on your pa
 For example: tap **Will it tip?**, then **Show on part**, then the navigation button, and tap **+**
 to zoom in on the marked edge.
 
+In a short window there is no room above the panel, so the button moves to the top of the view,
+beside the Operations toolbar. On a small phone held sideways the panel stands beside the toolbar
+too, above the Library and Inspector tabs.
+
 ![A phone with the Inspector open and the navigation controls as the small button above the sheet.](./screenshots/nav-chrome-folded-phone.png)
 
 ![The same screen with the button tapped: the full pad open above it.](./screenshots/nav-chrome-open-phone.png)

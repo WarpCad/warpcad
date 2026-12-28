@@ -2496,3 +2496,161 @@ test.describe('TODO/ui-234 — an Analyse form opens at its head, not scrolled t
     }
   }
 })
+
+/**
+ * `TODO/ui-237`: in a short phone window the lifted navigation toggle, and then the panel itself, reached
+ * over the Operations toolbar.
+ */
+test.describe('TODO/ui-237 — in a short phone window nothing reaches over the Operations toolbar', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) > 640, 'the panel is along the foot on a phone only')
+
+  /**
+   * What is wrong on screen, in words; empty when nothing is: a toolbar button or the toggle something else
+   * would take the tap of, the panel over the toolbar, or its title or held button out of reach.
+   *
+   * @param {import('@playwright/test').Page} page
+   */
+  const problems = (page) =>
+    page.evaluate(() => {
+      const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.querySelector(`[data-testid="${id}"]`))
+      const found = []
+      const check = (/** @type {Element} */ element, /** @type {string} */ name) => {
+        const box = element.getBoundingClientRect()
+        const at = `${name} at ${Math.round(box.left)},${Math.round(box.top)} to ${Math.round(box.right)},${Math.round(box.bottom)}`
+        if (box.top < 0 || box.left < 0 || box.right > window.innerWidth || box.bottom > window.innerHeight) found.push(`${at} is outside the window`)
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        if (!element.contains(hit)) found.push(`${at} is under ${hit?.closest('[data-testid]')?.getAttribute('data-testid') ?? hit?.tagName}`)
+      }
+      const toolbar = byId('operations-toolbar')
+      for (const button of toolbar.querySelectorAll('button')) if (button.getBoundingClientRect().width > 0) check(button, button.dataset.testid ?? 'a toolbar button')
+      const toggle = byId('nav-expand-toggle')
+      check(toggle, 'the navigation toggle')
+      const panel = byId('analysis-panel')
+      const p = panel.getBoundingClientRect()
+      const t = toolbar.getBoundingClientRect()
+      if (p.left < t.right && p.right > t.left && p.top < t.bottom && p.bottom > t.top) found.push(`the panel (${Math.round(p.top)}) is over the toolbar (foot ${Math.round(t.bottom)})`)
+      const nav = toggle.getBoundingClientRect()
+      if (p.left < nav.right && p.right > nav.left && p.top < nav.bottom && p.bottom > nav.top) found.push('the panel and the navigation toggle overlap')
+      panel.scrollTop = 0
+      check(/** @type {Element} */ (panel.querySelector('.sheet__title, .sheet__head h2, .sheet__head')), 'the panel title')
+      const done = byId('analysis-panel-done')
+      // Held in sight, except beside the toolbar, where it scrolls with the rest.
+      if (getComputedStyle(/** @type {Element} */ (done.parentElement)).position !== 'sticky') done.scrollIntoView({ block: 'nearest' })
+      check(done, 'Done')
+      if (done.getBoundingClientRect().height < 43.5) found.push('Done is shorter than a tap target')
+      panel.scrollTop = 0
+      return found
+    })
+
+  /** @param {import('@playwright/test').Page} page @param {boolean} up */
+  async function setStrip(page, up) {
+    await page.evaluate(async (value) => {
+      const { useAppUpdateStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/appUpdate.js')
+      useAppUpdateStore().needRefresh = value
+    }, up)
+    await expect(page.getByTestId('pwa-update-toast')).toHaveCount(up ? 1 : 0)
+  }
+
+  /** A selected bar and one analysis of it open, the Inspector folded, at `size`. @param {import('@playwright/test').Page} page @param {string} kind @param {{ width: number, height: number }} size */
+  async function openAt(page, kind, size) {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+      useDocumentStore().append({ id: 'bar', op: 'primitive.cuboid', name: 'bar', params: { size: [60, 12, 6], center: [0, 0, 3] } }, { origin: 'local' })
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      useSelectionStore().select('bar')
+    })
+    // The Inspector's sheet is too short in some of these windows to tap in; the button is pressed where it is.
+    await page.getByTestId(`inspector-analyse-${kind}`).dispatchEvent('click')
+    await page.setViewportSize(size)
+    await foldInspector(page)
+    await expect(page.getByTestId('analysis-panel')).toBeVisible()
+  }
+
+  for (const size of [{ width: 320, height: 568 }, { width: 320, height: 480 }, { width: 568, height: 320 }]) {
+    for (const kind of ['tipping', 'strength']) {
+      test(`${kind} at ${size.width} × ${size.height}, the strip down, up and down again`, async ({ page }, info) => {
+        await openAt(page, kind, size)
+        for (const up of [false, true, false]) {
+          await setStrip(page, up)
+          await expect.poll(() => problems(page), { message: up ? 'strip up' : 'strip down' }).toEqual([])
+          if (kind === 'strength') {
+            // At least one control is reached by scrolling the panel.
+            const control = page.getByTestId('analysis-panel-strength-held-cantilever')
+            await control.evaluate((element) => element.scrollIntoView({ block: 'start' }))
+            await expect
+              .poll(() =>
+                control.evaluate((element) => {
+                  const box = element.getBoundingClientRect()
+                  return element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))
+                }),
+              )
+              .toBe(true)
+          }
+          await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-short-${size.width}x${size.height}-${kind}-strip-${up ? 'up' : 'down'}.png`) })
+        }
+        // The popup the toggle opens is all on screen.
+        await page.getByTestId('nav-expand-toggle').click()
+        const popup = await page.getByTestId('nav-popup').boundingBox()
+        expect(popup && popup.x >= 0 && popup.y >= 0 && popup.x + popup.width <= size.width && popup.y + popup.height <= size.height, JSON.stringify(popup)).toBe(true)
+        // It does not open over its own toggle: a second tap closes it.
+        await page.getByTestId('nav-expand-toggle').click()
+        await expect(page.getByTestId('nav-popup')).toBeHidden()
+      })
+    }
+  }
+
+  /**
+   * Whether all of `target` can be scrolled into the panel, clear of any held buttons, with a tap at its
+   * centre, near its top and near its bottom landing on it.
+   *
+   * @param {import('@playwright/test').Locator} target
+   */
+  const wholeAfterScroll = (target) =>
+    target.evaluate((element) => {
+      const panel = /** @type {HTMLElement} */ (element.closest('[data-testid="analysis-panel"]'))
+      element.scrollIntoView({ block: 'nearest' })
+      const actions = /** @type {HTMLElement} */ (panel.querySelector('.analysis-panel__actions'))
+      const box = element.getBoundingClientRect()
+      const held = getComputedStyle(actions).position === 'sticky' && !actions.contains(element)
+      const limit = held ? actions.getBoundingClientRect().top : panel.getBoundingClientRect().bottom
+      const hit = [box.top + 3, box.top + box.height / 2, box.bottom - 3].every((y) => element.contains(document.elementFromPoint(box.left + box.width / 2, y)))
+      return box.height >= 43.5 && box.top >= panel.getBoundingClientRect().top && box.bottom <= limit + 0.5 && hit
+    })
+
+  for (const width of [568, 480]) {
+    test(`beside the toolbar at ${width} × 320 with the strip up, a whole control and each button scroll into view`, async ({ page }) => {
+      await openAt(page, 'tipping', { width, height: 320 })
+      await setStrip(page, true)
+      for (const name of ['analysis-panel-show-on-part', 'analysis-panel-tilt-it', 'analysis-panel-done']) {
+        await expect.poll(() => wholeAfterScroll(page.getByTestId(name)), { message: name }).toBe(true)
+      }
+      await expect.poll(() => wholeAfterScroll(page.getByTestId('analysis-panel-assumptions').locator('summary'))).toBe(true)
+      await page.getByTestId('analysis-panel-done').click()
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.getByTestId('inspector-analyse-strength').dispatchEvent('click')
+      await page.setViewportSize({ width, height: 320 })
+      await foldInspector(page)
+      for (const name of ['analysis-panel-strength-held-cantilever', 'analysis-panel-strength-load', 'analysis-panel-done']) {
+        await expect.poll(() => wholeAfterScroll(page.getByTestId(name)), { message: name }).toBe(true)
+      }
+    })
+  }
+
+  test('beside the toolbar at 568 × 320, a marker shown on the part stays clear of the folded panel', async ({ page }) => {
+    await openAt(page, 'tipping', { width: 568, height: 320 })
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('analysis-panel')).toHaveAttribute('data-folded', 'true')
+    await expectMarkerClearOfPanel(page)
+    await expect.poll(() => problems(page)).toEqual([])
+  })
+
+  test('with room to lift it, the toggle stays at the view’s left above the panel', async ({ page }) => {
+    await openAt(page, 'tipping', { width: 390, height: 844 })
+    const toggle = await page.getByTestId('nav-expand-toggle').boundingBox()
+    const panel = await page.getByTestId('analysis-panel').boundingBox()
+    expect(toggle?.x).toBeLessThanOrEqual(10)
+    expect((toggle?.y ?? 0) + (toggle?.height ?? 0)).toBeLessThanOrEqual(panel?.y ?? 0)
+  })
+})
