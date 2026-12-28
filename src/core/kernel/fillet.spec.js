@@ -7,6 +7,7 @@ import chamferErrorProject from '../../../examples/chamfer error.ndjson?raw'
 
 import { alignInsetContours, chamferRim, filletRim, RIM_ORIENTATIONS } from './fillet.js'
 import { buildLoft } from './loft.js'
+import { makeWatertight, openEdgesOf } from './watertight.js'
 import { loftRings } from '../../sketch/resample.js'
 
 // Heavy kernel/library work: slow-but-correct under full-suite load, so a file-level budget (TODO/testing-004).
@@ -636,12 +637,21 @@ describe('rim ops name sloped or curved walls in plain words (TODO/core-176)', (
     ['a sliver of a wall 0.12mm wide', [block(20, 10), [[-10, -5], [10, -5], [5, 5], [-5, 5]]], 'y-', 0.2],
     ['a raw kernel error: walls sloped by a hair', [block(4, 4), block(3.99, 3.99)], 'z+', 2.2],
     ['a 0.05mm radius called wider than the section', [Array.from({ length: 64 }, (_, i) => [10 * Math.cos((Math.PI * i) / 32), 10 * Math.sin((Math.PI * i) / 32)]), block(14, 14)], 'z+', 0.05],
-    ['slices do not correspond', [block(20, 10), [[-10, -5], [10, -5], [5, 5], [-5, 5]]], 'z+', 0.02],
   ])('%s', (_was, rings, orientation, radius) => {
     const solid = loft(/** @type {Ring[]} */ (rings))
     for (const [name, op] of ops) {
       expect(messageOf(() => op({ radius, orientation, segments: 32 }, solid))).toBe(sentence(name, radius))
     }
+  })
+
+  it('slices do not correspond: a Fillet still says so, a Chamfer the walls lean inside of is built (TODO/core-206)', () => {
+    // Two walls lean in 5 mm over 6 mm, less than a 45 degree Chamfer cuts. It was already built at
+    // 0.015 and 0.05 mm; at 0.02 mm leftover corners in the section got in the way.
+    const solid = loft([block(20, 10), [[-10, -5], [10, -5], [5, 5], [-5, 5]]])
+    expect(messageOf(() => filletRim({ radius: 0.02, segments: 32 }, solid))).toBe(sentence('Fillet', 0.02))
+    const chamfered = chamferRim({ radius: 0.02 }, solid)
+    expect(volumeOf(booleans.subtract(chamfered, solid))).toBeLessThan(1e-5)
+    expect(volumeOf(booleans.subtract(solid, chamfered))).toBeCloseTo(0.0086, 3)
   })
 
   it.each([
@@ -891,5 +901,89 @@ describe('rim ops refuse walls the sweep would build in the wrong place (TODO/co
       .map((vertex) => vertex[0])
     expect(Math.min(...top)).toBeCloseTo(-4, 3)
     expect(Math.max(...top)).toBeCloseTo(10, 3)
+  })
+})
+
+describe('rim ops do not depend on where an upright holed body stands or how it is turned (TODO/core-206)', () => {
+  // A boolean leaves corners in the middle of straight edges. JSCAD's section kept some of them once a
+  // body was turned or moved, and `expansions.offset` slid their inset along the edge by up to 0.34 mm.
+  /** @param {number} radius @param {number} segments @param {[number, number]} at @param {number} [height] @param {number} [z] */
+  const drill = (radius, segments, [x, y], height = 40, z = 0) => primitives.cylinder({ radius, segments, height, center: [x, y, z] })
+  const plate = () => primitives.cuboid({ size: [20, 15, 10] })
+
+  /** @type {Array<[string, () => Geom3]>} */
+  const bodies = [
+    ['one hole', () => booleans.subtract(plate(), drill(2, 24, [2, 0]))],
+    ['three holes', () => booleans.subtract(plate(), drill(1, 16, [-6, 3]), drill(1.2, 24, [1, -3.5]), drill(0.8, 32, [6.5, 2]))],
+    [
+      'a slot',
+      () => booleans.subtract(plate(), booleans.union(drill(1.2, 24, [-4, 1]), drill(1.2, 24, [4, 1]), primitives.cuboid({ size: [8, 2.4, 40], center: [0, 1, 0] }))),
+    ],
+    ['a hole and a pocket the rim does not reach', () => booleans.subtract(plate(), drill(1.5, 24, [-4, 0]), drill(2, 24, [4, 0], 5, -4))],
+  ]
+  /** @type {Array<[number, [number, number, number]]>} */
+  const places = [
+    [0.3, [123.4, -56.7, 8.9]],
+    [0, [123.4, -56.7, 8.9]],
+    [2.1, [0, 0, 0]],
+    [4.7, [-871.3, 640.9, 955.1]],
+  ]
+  /** Stands a body made with its rim face up so that face points the way `orientation` says. @type {Record<string, (g: Geom3) => Geom3>} */
+  const facing = {
+    'z+': (g) => g,
+    'z-': (g) => transforms.rotateX(Math.PI, g),
+    'x+': (g) => transforms.rotateY(Math.PI / 2, g),
+    'x-': (g) => transforms.rotateY(-Math.PI / 2, g),
+    'y+': (g) => transforms.rotateX(-Math.PI / 2, g),
+    'y-': (g) => transforms.rotateX(Math.PI / 2, g),
+  }
+
+  /**
+   * @param {'chamferRim' | 'filletRim'} op @param {number} radius @param {string} orientation @param {Geom3} solid
+   * @param {number} expected Volume of the same op on the body where it was made.
+   */
+  const expectSameRim = (op, radius, orientation, solid, expected) => {
+    const options = { radius, orientation, segments: 6 }
+    const result = op === 'chamferRim' ? chamferRim(options, solid) : filletRim(options, solid)
+    expect(Math.abs(volumeOf(result) - expected) / expected).toBeLessThan(2e-5)
+    expect(openEdgesOf(makeWatertight(result)).openEdges).toBe(0)
+  }
+
+  const rows = bodies.flatMap(([name, build]) => /** @type {const} */ (['chamferRim', 'filletRim']).map((op) => /** @type {const} */ ([name, op, build])))
+
+  it.each(rows)('%s: %s builds the same rim turned and moved, inward and as a flare', (_name, op, build) => {
+    const body = build()
+    for (const radius of [1, -0.5]) {
+      const expected = volumeOf(runRim(op, /** @type {any} */ ({ radius, segments: 6 }), body))
+      for (const [angle, by] of places) expectSameRim(op, radius, 'z+', transforms.translate(by, transforms.rotateZ(angle, body)), expected)
+    }
+  })
+
+  it.each(RIM_ORIENTATIONS)('the %s face of a turned and moved body with a hole', (orientation) => {
+    const body = bodies[0][1]()
+    const solid = transforms.translate([123.4, -56.7, 8.9], facing[orientation](transforms.rotateZ(0.3, body)))
+    for (const op of /** @type {const} */ (['chamferRim', 'filletRim'])) {
+      expectSameRim(op, 1, orientation, solid, volumeOf(runRim(op, /** @type {any} */ ({ radius: 1, segments: 6 }), body)))
+    }
+  })
+
+  it('keeps every corner of a finely cut round edge, however gently it bends', () => {
+    // 512 sides on a 5 mm radius: each corner is 4e-4 mm off the line between its neighbours.
+    const round = transforms.translate([123.4, -56.7, 8.9], transforms.rotateZ(0.3, primitives.cylinder({ radius: 5, height: 10, segments: 512 })))
+    const chamfered = chamferRim({ radius: 1 }, round)
+    const [, max] = measurements.measureBoundingBox(chamfered)
+    const top = new Set(
+      geometries.geom3.toPolygons(chamfered).flatMap(({ vertices }) =>
+        vertices.filter((vertex) => max[2] - vertex[2] < 1e-6).map((vertex) => `${vertex[0].toFixed(5)},${vertex[1].toFixed(5)}`)
+      )
+    )
+    expect(top.size).toBe(512)
+  })
+
+  it.each(/** @type {const} */ (['chamferRim', 'filletRim']))('%s: still refuses a radius too wide for the wall beside a hole, by name', (op) => {
+    // The hole's edge is 1.5 mm from the outside edge.
+    const solid = transforms.translate([123.4, -56.7, 8.9], transforms.rotateZ(0.3, booleans.subtract(plate(), drill(2, 24, [0, 4]))))
+    expect(() => runRim(op, { radius: 1 }, solid)).toThrow(/the wall between a hole and the outside edge is only 1\.50mm wide/)
+    expect(() => runRim(op, { radius: 0.7 }, solid)).not.toThrow()
   })
 })

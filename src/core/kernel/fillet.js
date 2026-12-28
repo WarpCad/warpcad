@@ -220,6 +220,55 @@ function assertPrismaticBand(atCut, atFace, op) {
 }
 
 /**
+ * How far off the line between its neighbours a section corner may be and still be a leftover
+ * in the middle of a straight edge (`TODO/core-206`). Nearly all leftovers measure under
+ * 1e-11 mm, a few up to 1e-7 mm, 1 m from the origin included. A real corner is far outside
+ * it: 5 mm round in 512 sides bends 4e-4 mm.
+ */
+const STRAIGHT_MM = 1e-6
+
+/**
+ * Drop the corners that sit in the middle of a straight edge (`TODO/core-206`).
+ *
+ * A boolean leaves them where its cuts met the edge, and `extrusions.project` does not always
+ * merge them away, least often on a body that was both turned and moved. They change no shape,
+ * but `expansions.offset` cannot inset one: it intersects the two moved sides, which are the
+ * same line but for rounding, so the point lands anywhere along the edge (0.34 mm out on a
+ * 20 mm plate) or is dropped. The remainder keeps its own such corners, and the export joins
+ * the edge to them as it always has (`watertight.js`).
+ *
+ * @param {Geom2} section
+ * @returns {Geom2} The same object when there is nothing to drop, so its side order stands.
+ */
+function dropStraightCorners(section) {
+  /** @param {Vec2} from @param {Vec2} corner @param {Vec2} to */
+  const isStraight = (from, corner, to) => {
+    const [dx, dy] = [to[0] - from[0], to[1] - from[1]]
+    const [px, py] = [corner[0] - from[0], corner[1] - from[1]]
+    const length = Math.hypot(dx, dy)
+    const along = px * dx + py * dy
+    return length > 0 && along >= 0 && along <= length * length && Math.abs(px * dy - py * dx) <= STRAIGHT_MM * length
+  }
+  let dropped = false
+  const rings = /** @type {Vec2[][]} */ (geometries.geom2.toOutlines(section)).map((outline) => {
+    /** @type {Vec2[]} */
+    const ring = [...outline]
+    for (let index = 0; index < ring.length && ring.length > 3; ) {
+      const count = ring.length
+      if (isStraight(ring[(index - 1 + count) % count], ring[index], ring[(index + 1) % count])) {
+        ring.splice(index, 1)
+        dropped = true
+      } else index += 1
+    }
+    return ring
+  })
+  if (!dropped) return section
+  return geometries.geom2.create(
+    rings.flatMap((ring) => ring.map((from, index) => /** @type {any} */ ([from, ring[(index + 1) % ring.length]])))
+  )
+}
+
+/**
  * Number of evenly spaced insets sampled by {@link assertRadiusFits}. Deliberately
  * independent of the caller's slice count: a chamfer lofts from only two slices, and
  * two samples are not enough to notice the section passing through zero between them.
@@ -1030,8 +1079,9 @@ function sweepRim({ solid, radius, orientation, slices, profile, op }) {
 function sweepBand({ canonical, bounds, r, cutZ, slices, profile, op }) {
   const faceZ = bounds[1][2]
   const remainder = booleans.intersect(canonical, slabOver(bounds, bounds[0][2] - 1, cutZ))
-  const base = snapSectionToSolid(sectionAt(canonical, bounds, cutZ), remainder, cutZ)
-  assertPrismaticBand(base, sectionAt(canonical, bounds, faceZ), op)
+  const section = snapSectionToSolid(sectionAt(canonical, bounds, cutZ), remainder, cutZ)
+  assertPrismaticBand(section, sectionAt(canonical, bounds, faceZ), op)
+  const base = dropStraightCorners(section)
 
   // Every slice is built and checked before any of it is lofted, rather than inside
   // the callback: the check below is a comparison between slices, and depending on

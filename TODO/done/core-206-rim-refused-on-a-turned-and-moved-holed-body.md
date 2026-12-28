@@ -6,8 +6,18 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-27 (found while building core-187)
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-28.** The cause was not rounding away from the origin, so neither proposed fix was used. The
+section keeps leftover corners in the middle of straight edges, where a boolean's cuts met them, and
+`expansions.offset` slides such a corner along the edge (up to 0.34 mm). `dropStraightCorners`
+(`src/core/kernel/fillet.js`) removes them from the section before it is inset; the body is not touched. Over 250
+random holed bodies in each placement, refusals went from up to 228 to none, and builds that already worked are
+unchanged. One `core-176` test row became its own test: that Loft's 0.02 mm Chamfer now builds.
+
+**For the release notes** (`CHANGELOG.md` is generated from commit subjects): Fillet and Chamfer no longer refuse some
+parts with a hole, most often after the part was turned and moved.
 
 ## Problem
 

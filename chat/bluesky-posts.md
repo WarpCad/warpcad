@@ -6853,3 +6853,14 @@ step and dependents left out, banner -> same file, What shipped
 saving writes back the same bytes -> same file, What shipped (derived flag, file byte for byte)
 not released yet -> git tag --contains 018c2e4c (core-187) lists no tag; latest tag v1.36.0 (2026-12-23)
 **To Add:** screenshot of the banner with the project open
+
+## [2026-12-28T01:55:12Z] — Fillet and Chamfer take a turned and moved part with a hole (core-206)
+
+**Post:** WarpCad fix: Fillet and Chamfer could refuse a plate with a hole after you turned and moved it. Leftover corners in its straight edges threw the 2D inset off. They're dropped first now. Built with Claude Code. #CAD #OpenSource
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+plate with a hole refused after turn and move -> TODO/done/core-206 file, Problem section; new E2E test red on the old code this session
+leftover corners threw the inset off; now dropped -> diff (dropStraightCorners) and TODO/done/core-206 file
+**To Add:** screenshot of a turned, holed plate with a filleted rim

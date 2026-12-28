@@ -9934,3 +9934,19 @@ damaged files still refused whole -> same file, What shipped
 not released yet -> git tag --contains 018c2e4c lists no tag; latest tag v1.36.0 (2026-12-23)
 limits (Suppress, autosave-unreadable) -> same file, What shipped
 **To Add:** screenshot of the banner and History row
+
+## [2026-12-28T01:55:12Z] — Fillet and Chamfer take a turned and moved part with a hole (core-206)
+
+**Post:** A fix in WarpCad: Fillet and Chamfer refused some parts with a hole, most often after the part had been turned and moved.
+
+The cause was leftover corners in the middle of straight edges. The 2D offset places an inset corner where two moved sides cross, and at a leftover corner those two sides are one line, so the point could slide up to 0.34 mm along the edge of a 20 x 15 mm plate. Dropping those corners before the inset took a sample of 250 turned and moved holed bodies from 228 refusals to none, and builds that already worked are unchanged.
+
+Built with Claude Code.
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+refused after turn and move -> TODO/done/core-206 file
+cause and 0.34 mm -> docs/decisions/geometry-kernel.md, "Leftover corners are dropped before the inset"
+250 bodies, 228 to 0, 990 builds unchanged -> measurements by the Opus half of this run, recorded in that section
+**To Add:** before and after screenshot

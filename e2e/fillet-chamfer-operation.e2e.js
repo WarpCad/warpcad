@@ -466,6 +466,62 @@ test('a radius that reaches past a step is refused in plain words, and a smaller
   await expect.poll(async () => (await sceneBodies(page))[0].volumeMm3).toBeLessThan(8071)
 })
 
+test('a plate with a hole takes a Fillet and a Chamfer after it is turned and moved, as it did before (TODO/core-206)', async ({ page }, info) => {
+  // Two identical 20 x 15 x 10 mm plates with a 4 mm hole. `still` stays where it was made and says what
+  // the volume should be; `part` is turned and moved in the Inspector.
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    const documentStore = useDocumentStore()
+    const local = { origin: 'local' }
+    for (const id of ['still', 'part']) {
+      documentStore.append({ id: `${id}-plate`, op: 'primitive.cuboid', name: 'Plate', params: { size: [20, 15, 10] } }, local)
+      documentStore.append({ id: `${id}-drill`, op: 'primitive.cylinder', name: 'Drill', params: { diameter: 4, height: 40, segments: 24, center: [2, 0, 0] } }, local)
+      const operands = [`${id}-drill`]
+      documentStore.append({ id, op: 'boolean.subtract', name: id, target: `${id}-plate`, operands, consumes: [`${id}-plate`, ...operands] }, local)
+    }
+    useSelectionStore().select('part')
+  })
+  const viewport = page.getByTestId('viewport')
+  await expect(viewport).toHaveAttribute('data-body-count', '2')
+  const volumeOfBody = async (name) => (await sceneBodies(page)).find((body) => body.name === name)?.volumeMm3
+  // 3000 less a 24-sided hole 10 mm deep.
+  await expect.poll(() => volumeOfBody('part')).toBeCloseTo(2875.77, 1)
+
+  for (const [field, value] of [['rotation-z', '17'], ['position-x', '123.4'], ['position-y', '-56.7'], ['position-z', '8.9']]) {
+    const input = page.getByTestId(`inspector-${field}`)
+    await input.click()
+    await input.fill(value)
+    await input.press('Enter')
+    await expect(input).toHaveValue(new RegExp(`^${value}`))
+  }
+
+  const select = (id) =>
+    page.evaluate(async (id) => {
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      useSelectionStore().select(id)
+    }, id)
+  for (const [op, face] of [['fillet', 'z+'], ['chamfer', 'z-']]) {
+    const volumes = []
+    for (const id of ['still', 'part']) {
+      await select(id)
+      const before = await volumeOfBody(id)
+      await (await opsMember(page, `operation-${op}`)).click()
+      await page.getByTestId('fillet-chamfer-face').selectOption(face)
+      await page.getByTestId('fillet-chamfer-radius').fill('1')
+      await page.getByTestId('fillet-chamfer-commit').click()
+      // Accepted: the popover closes, where a refusal keeps it open with its sentence.
+      await expect(page.getByTestId('fillet-chamfer-popover')).toHaveCount(0)
+      await expect.poll(() => volumeOfBody(id)).toBeLessThan(before)
+      volumes.push(await volumeOfBody(id))
+    }
+    expect(volumes[1]).toBeCloseTo(volumes[0], 1)
+  }
+  await expect(viewport).toHaveAttribute('data-body-count', '2')
+  mkdirSync(SNAPSHOT_DIR, { recursive: true })
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-turned-holed.png`) })
+})
+
 /**
  * `TODO/ui-053`: dismissing the Fillet popover with Escape left it — and its
  * full-viewport `.ops__popover-backdrop` — mounted, because nothing in

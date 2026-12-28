@@ -1121,3 +1121,19 @@ second time. The polygons balance, so a count over polygons cannot see it.
 **Fix / Prevention:** join anyway, then cut the result at the repeated corner (`splitAtRepeatedCorners`), so a side
 walked out and straight back cancels. When an STL and the kernel's count disagree, count the written triangles, side by
 side, once each way.
+
+### 2026-12-27 — `expansions.offset` misplaces a corner in the middle of a straight edge
+
+**What happened:** Fillet and Chamfer refused plain plates with a hole ("slices do not correspond ... please report
+it") after they were turned and moved (`core-206`). Unmoved, the same plate worked.
+
+**Why it happened:** the section of the body kept corners in the middle of straight edges, left by the boolean's cuts.
+`offset` finds an inset corner by crossing the two moved sides. At such a corner the sides are one line but for
+rounding (a bend of 1e-13 rad), so the crossing lands anywhere along it: up to 0.34 mm out on a 20 mm plate, or the
+corner is dropped. Position noise was not the cause, and a looser match would have hidden a wrong ring.
+
+**Fix / Prevention:** drop straight corners from a section before offsetting it (`dropStraightCorners` in
+`src/core/kernel/fillet.js`, within 0.000001 mm of the neighbours' line).
+
+**Steps taken to resolve:** compared each inset ring's corners with the mitred corners worked out by hand, contour by
+contour. Every real corner agreed to 3e-14 mm; only the leftovers missed.

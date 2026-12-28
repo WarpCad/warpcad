@@ -151,6 +151,23 @@ operation takes 4.4 s, and about 200 ms on a contrived 31,228 sloping polygons. 
   samples 17 insets across the whole range and requires the area to fall monotonically;
   a two-slice chamfer would otherwise step straight over the collapse.
 
+**Leftover corners are dropped before the inset (`TODO/core-206`, 2026-12-27).** A boolean leaves corners in the middle
+of straight edges, and `extrusions.project` does not always merge them away, least often on a body that was both turned
+and moved (why it merges on some bodies and not others was not traced). `expansions.offset` puts an inset corner where
+the two moved sides cross, and at such a corner they are one line but for rounding, so the point slid along the edge: up
+to 0.34 mm on a 20 x 15 mm plate with a hole, where the corner match allows about 0.000001 mm. Fillet and Chamfer
+refused the body with "slices do not correspond". `dropStraightCorners` removes corners within 0.000001 mm of the line
+between their neighbours from the section, not from the body. Over 250 random holed bodies, turned, moved, both or
+neither, Fillet and Chamfer went from up to 228 refusals to none, and 990 builds that already worked are unchanged.
+
+Rejected: sweeping at the origin and moving the result back (still refused 117 and 118 of 250 turned and moved, and
+would change the coordinates of moved bodies that build), and a looser or position-scaled corner-match tolerance (it
+would have to accept 0.34 mm, so a ring could match the wrong contour). Thresholds from 0.00000000001 to 0.000001 mm
+all refused nothing; 0.000000000001 mm still refused 16.
+
+The limit: a body with slanted walls can still be accepted at one very small radius and refused at another (a Loft with
+two walls leaning in 5 mm over 6 mm builds a Chamfer at 0.02 and 0.03 mm, not 0.025). That was not traced.
+
 ### 1b. Arbitrary-edge fillet/chamfer is NOT achievable on this kernel
 
 Not "hard" — unavailable, for three independent reasons, any one of which is fatal:
