@@ -312,14 +312,18 @@ function centreOf(grid, nodes, share) {
 }
 
 /**
- * Where a force spread over a set of nodes by area acts: the middle of the area.
+ * Where a force spread over a set of nodes by area acts: the middle of the area, or as near a point as
+ * {@link distributeForce} can bring it.
  *
  * @param {VoxelGrid} grid
  * @param {ArrayLike<number>} nodes Not empty.
+ * @param {Readonly<[number, number, number]>} [throughMm] As {@link distributeForce} takes it.
  * @returns {[number, number, number]} World mm.
  */
-export function loadCentreMm(grid, nodes) {
-  return centreOf(grid, nodes, areaShares(grid, nodes).share)
+export function loadCentreMm(grid, nodes, throughMm) {
+  const { share } = areaShares(grid, nodes)
+  if (throughMm !== undefined) leanShares(grid, nodes, share, throughMm)
+  return centreOf(grid, nodes, share)
 }
 
 /** A load nearer its point than this is through it, in cells. */

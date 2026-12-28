@@ -1,10 +1,30 @@
 # LinkedIn Posts
 
+## [2026-12-28T02:22:00Z] — A straight pull that bent the part (core-202)
+
+**Post:** WarpCad's Lighten removes material a part does not need. Pull the resulting mesh straight along its length, and Stress analysis said it bent: 0.70 mm of movement where Lighten's own check had worked out 0.26.
+
+The mesh bevels the edges of a face unevenly, so what is left of the end face sits to one side, and the load went through the middle of that. Nothing in the saved file said where the middle had been. Lighten now records it when the mesh is made, one optional field that older builds ignore, and Stress analysis puts the load there: 0.27 mm.
+
+Meshes made earlier keep the old answer until they are lightened again. Strength check still has the same fault on a lightened mesh, so use Stress analysis for one.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #FEA
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+0.704 mm before, 0.267 after, Lighten 0.261 -> Node, the 80 x 30 x 10 mm pulled bar, docs/decisions/3d-print-analysis.md, 'Stress analysis on a landed mesh'; recomputed this session
+peak 17.2 MPa before, 15.2 after -> built app, Chromium and WebKit, driven by script this session
+saved field, older files unchanged -> same drive: a project saved by the main build opened and gave 17.2 MPa
+not released yet -> committed, not pushed
+Strength check still wrong -> built app, 48.9 MPa on a straight pull where the plain bar is refused
+**Not checked:** nothing was printed or load-tested; no real phone or tablet
+
 ## [2026-12-28T01:14:00Z] — 42 pixels
 
 **Post:** On a small phone held sideways (568 x 320), WarpCad's analysis panel covered the toolbar, and with the offline notice up the camera button was off the top of the screen.
 
-There was no height to trim: between the toolbar and the bottom tabs there were 42 px. So in that shape the panel now stands beside the toolbar.
+There was no height to trim: under the toolbar, after an 8 px margin, there were 42 px of room down to the bottom tabs. So in that shape the panel now stands beside the toolbar.
 
 Keeping its buttons pinned at the foot still left too little room. At 480 px wide they wrapped to two rows and left 10 px for everything else. They now scroll with the content, which gives 109 px: one field at a time, with Done a scroll away.
 

@@ -6,8 +6,24 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-27 (found by core-185)
 depends: [core-185]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-28).** Settled at `analyse_stress`, not at the source. A lightened mesh now saves one new,
+optional field when it lands, `faceMiddlesMm` in its `import.mesh` params: the middle of the original's flat face on
+each side that is loaded or kept. A load on a side acts through it while the body is still that mesh, moved, turned,
+resized or mirrored (`src/core/analysis/loadLine.js`). The `pull` mesh moves 0.267 mm at the default cells, from 0.704,
+for Lighten's 0.261, so the Testing section's 25 % is met. This adds to the saved file; older builds ignore and keep it.
+Meshes landed earlier keep the old answer until lightened again. The options that lost and the figures are in
+`docs/decisions/3d-print-analysis.md`, "Stress analysis on a landed mesh". Left over, one line each in
+`TODO/NOTICED.md`: Strength check and Vibration still read what is left of the face, `corner-55` still moves more than
+Lighten said, and a second lightening takes the bevelled face for the original's. No owner question was added.
+
+**Driven (2026-12-28), by script, production builds, Chromium and WebKit, 1440x900.** `pull` bar: 17.2 MPa on the
+`main` build, 15.2 MPa with the new sentence on this one, unchanged by Undo and Redo, a move, a quarter turn, and a save
+and reload; a project saved by the `main` build still gave 17.2 MPa. Re-run: `core-185` (Lighten's mesh peak 17.6 MPa,
+and 0.260 mm at 100,000 cells for 0.261), `core-184` and `core-186` (the docs' 2000 N block: the "would break" line at
+margin 0.204 and the near-face sentence).
 
 ## Problem
 

@@ -1273,8 +1273,8 @@ coarse cells, dropped crumbs, a wrong total force, a bad solve.
 
 **Fix.** A load in Lighten's checks of the mesh and the pockets acts through the middle of the original's face:
 `distributeForce` takes a point and leans the shares of the face linearly towards it, and leaves them alone when that
-would make part of the face pull the other way. The optimiser, **Stress analysis**, the strength, thermal and modal
-solves give no point and are unchanged.
+would make part of the face pull the other way. The optimiser, the strength, thermal and modal solves give no point and
+are unchanged. **Stress analysis** gives one on a lightened mesh since `core-202`, below.
 
 **What moved.** Node, one run each, on the same stored meshes. Largest movement on the fine cells, its ratio to the coarse
 one, and the mesh's peak:
@@ -1302,8 +1302,44 @@ pockets are judged against moved, so the 10 % limit had been too lenient on some
 lattice, pull 19.15 → 17.57). A part near the limit could now get the other verdict.
 
 Mesh peaks quoted elsewhere in this file predate the fix, among them the 19.15 and 19.17 MPa of `pull` in the `ai-086` and
-`perf-014` tables. The shape itself is still lopsided (`core-201`), and **Stress analysis** on a landed mesh still loads
-the whole remainder of the face (`core-202`).
+`perf-014` tables. The shape itself is still lopsided (`core-201`).
+
+### Stress analysis on a landed mesh (`core-202`, 2026-12-28)
+
+**Fault.** `analyse_stress` (**Analyse → Stress analysis**) still loaded the whole of what was left of the face on a
+landed mesh, so it moved the `pull` mesh 2.6 times as far as Lighten had worked out, on the same body.
+
+**Fix.** When a mesh lands, Lighten saves the middle of the original's flat face on each side that is loaded or kept, in
+the optional `faceMiddlesMm` of the part's `import.mesh` params (`docs/decisions/mesh-import.md`). Where the body is
+still that mesh, moved, turned, resized or mirrored, `analyse_stress` puts a load on a side through that point, says so
+in **Assumptions**, and uses the same points in the hand-formula cross-check (`core/analysis/loadLine.js`). A body that
+was cut, joined or grouped, and a face no longer square to a world axis, get no point.
+
+The `pull` mesh (80 x 30 x 10 mm, held at -X, 200 lbf along +X, keep 40 %), Node:
+
+| Cells asked for | Largest movement, mm, before → after | Peak MPa |
+|---|---|---|
+| 10,000 | 0.646 → 0.298 | 14.5 → 14.0 |
+| default | 0.704 → 0.267 | 17.2 → 15.2 |
+| 100,000 | 0.886 → 0.260 | 21.3 → 17.9 |
+
+Lighten's own figure is 0.261 mm. On the 13 other parts of `bench/lighten-spread.mjs`, lightened, movement changes by at
+most 5.4 % and peak by at most 2.6 % at the default cells. The hand-formula figure of the cross-check changes far more on
+some of them, since it reads the two ends from the same points: `block-55` 128.3 to 12.1 MPa and `long-z` 34.2 to
+16.7 MPa, against peaks near 9 and 11 MPa; `post` went the other way, 24.2 to 29.1 against 12.6. 32 cases on other bodies and on lightened meshes saved without
+the field are identical before and after. In the built app (Chromium and WebKit) the panel gave 15.2 MPa, and 17.2 MPa
+on a project saved by the build before.
+
+**Options that lost.**
+
+| Option | Why not |
+|---|---|
+| The load through the middle of the body's box on that side | Changes ordinary bodies: a bar with a notched end went from 1.90 to 2.99 MPa |
+| Fix the lopsided bevels at the source (`core-201`, parked) | Would settle most of the difference but not all (0.541 mm at 10,000 cells), and changes every mesh |
+| Read the original from the document | The mesh held no link to it, and the original may have been edited or deleted since |
+
+**Limits.** A mesh landed before this change has no saved point and keeps the old answer until it is lightened again.
+**Strength check** and Vibration still read what is left of the face (`TODO/NOTICED.md`).
 
 ## A faster static solve
 

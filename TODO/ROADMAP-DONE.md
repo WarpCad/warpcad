@@ -1325,6 +1325,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-237` | In a short phone window the Analyse panel and the navigation toggle no longer reach over the Operations toolbar; on a small phone held sideways the panel stands beside it. [`done/ui-237`](done/ui-237-short-phone-windows-navigation-and-analyse-panel-over-the-toolbar.md) | S |
 | ✅ `core-206` | Fillet and Chamfer no longer refuse a part with a hole because it was turned and moved ("slices do not correspond"). Over 250 random holed bodies in each placement, up to 228 were refused before and none now; parts that already worked are unchanged. No task filed. [`done/core-206`](done/core-206-rim-refused-on-a-turned-and-moved-holed-body.md) | Finding | S |
 | ✅ `core-207` | A written STL no longer has open sides that the kernel counts as none: the faces the writer drops are found by running its own snap, and cut into triangles. A wing split at 461 mm went from 4 open sides to 0. It filed `core-213`. [`done/core-207`](done/core-207-written-stl-open-where-the-kernel-counts-none.md) | Finding | M |
+| ✅ `core-202` | Stress analysis no longer bends a lightened part that is pulled straight: Lighten saves where each loaded or kept face's middle was, and a load on that side acts through it. [`done/core-202`](done/core-202-stress-analysis-bends-a-pulled-lightened-mesh.md) | M |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2195,5 +2196,6 @@ convention going forward.
 | `ui-237` | 2026-12-28 01:13 | about 1h 45m from the start at 23:27 UTC on 2026-12-27 to this row, during the landing run; much of it queued behind other lanes for the slot. Sonnet measured, built, drove and tested it. |
 | `core-206` | 2026-12-28 01:41 | about 57m from the claim at 00:44 UTC to this row (Opus half, then Sonnet half), during the landing run; some of it queued behind other lanes for the slot |
 | `core-207` | 2026-12-28 02:21 | about 69m from the claim at 01:12 UTC to the landing (Opus half, then Sonnet half); some of it queued behind other lanes for the slot and the turn |
+| `core-202` | 2026-12-28 02:22 | about 49m from the start at 01:33 UTC to this row, the Opus half included, part of it queued behind other lanes for the slot and the landing turn. Opus wrote the code and tests; Sonnet drove, documented and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -254,6 +254,8 @@ describe('lighten_part — one new body, the original hidden', () => {
     const made = document.bodies().find((body) => body.id === result.body.id)
     const part = document.userParts().find((definition) => definition.op === made?.op)
     expect(part).toBeDefined()
+    // The middles of the loaded and the kept end, for Stress analysis (`TODO/core-202`); no other side's.
+    expect(part?.records.find((record) => record.op === 'import.mesh')?.params?.faceMiddlesMm).toEqual({ plusX: [20, 0, 5], minusX: [-20, 0, 5] })
     const asset = part?.records.find((record) => record.op === 'asset.mesh')
     expect(asset).toBeDefined()
     const { vertexCount, triangleCount } = /** @type {any} */ (asset).params

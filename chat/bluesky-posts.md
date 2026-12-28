@@ -1,5 +1,20 @@
 # BlueSky Posts
 
+## [2026-12-28T02:22:00Z] — A straight pull that bent the part (core-202)
+
+**Post:** A straight pull could bend a lightened part in WarpCad's Stress analysis: 0.70 mm where Lighten worked out 0.26. Newly lightened meshes now save where each face's middle was, and read 0.27. Older ones need lightening again. Not released yet. #CAD #OpenSource
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+0.704 mm before, 0.267 after, Lighten 0.261 -> Node, the 80 x 30 x 10 mm pulled bar, docs/decisions/3d-print-analysis.md, 'Stress analysis on a landed mesh'; recomputed this session
+peak 17.2 MPa before, 15.2 after -> built app, Chromium and WebKit, driven by script this session
+saved field, older files unchanged -> same drive: a project saved by the main build opened and gave 17.2 MPa
+not released yet -> committed, not pushed
+**Not checked:** nothing was printed or load-tested; no real phone or tablet
+
 ## [2026-12-28T01:14:00Z] — A phone too short for its own panel
 
 **Post:** On a short phone window, WarpCad's analysis panel and camera button sat on top of the toolbar. Sideways, at 568x320, only 42 px can be left under it, so the panel now stands beside it, and its buttons scroll with the fields. #CAD #OpenSource

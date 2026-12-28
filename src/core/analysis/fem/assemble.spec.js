@@ -232,6 +232,13 @@ describe('a load through a point (TODO/FIND-core-185)', () => {
     }
   })
 
+  it('given a point, the middle is where the force is brought to: on it, or left when that cannot be done', () => {
+    const onIt = loadCentreMm(grid, endFrom(1), [40, 3, 2])
+    for (const [d, wanted] of [1, 3, 2].entries()) expect(onIt[d]).toBeCloseTo(wanted, 12)
+    const cannot = loadCentreMm(grid, endFrom(1), [1, -20, 2])
+    for (const [d, wanted] of [1, 3.5, 2].entries()) expect(cannot[d]).toBeCloseTo(wanted, 12)
+  })
+
   it('on part of the face, the force and its moment are those of the whole face’s, whichever way it pushes', () => {
     const [x, y, z] = [1, 3, 2]
     for (const force of /** @type {[number, number, number][]} */ ([[10, 0, 0], [0, 0, -10], [3, 4, -5]])) {

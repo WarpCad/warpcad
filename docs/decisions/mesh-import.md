@@ -91,6 +91,21 @@ The part an import becomes:
                   "unitsConfirmed": false, "recenter": true } } ] }
 ```
 
+**`faceMiddlesMm`, optional (`core-202`).** A mesh landed by Lighten carries one more `import.mesh` param:
+
+```json
+"params": { "name": "Cube 1 (lightened)", "triangleCount": 578, "unitScale": 1, "unitsConfirmed": true,
+            "recenter": false, "faceMiddlesMm": { "plusX": [40, 0, 5], "minusX": [-40, 0, 5] } }
+```
+
+- The keys are sides (`minusX` to `plusZ`). Each value is the middle, by area, of the original's flat face on a side
+  that was loaded or kept, in the stored mesh's coordinates. A side with no flat face has no entry, and a mesh with none
+  has no field.
+- Only **Stress analysis** reads it (`core/analysis/loadLine.js`). The kernel does not, so the body is the same with or
+  without it. Anything that is not a side with three finite numbers is ignored.
+- A build that does not know the field ignores it and keeps it, and a file without it reads as before. A plain import
+  never writes it.
+
 **Deviation from the TODO's sketch.** The TODO wrote `import.mesh` as
 `{ assetId, unitScale, recenter }`. The asset is referenced through **`target`** instead,
 because that is how the fold resolves one record's value for another (`kernel/index.js`).

@@ -12,7 +12,8 @@ status: done
 **What shipped 2026-12-28.** On a phone the Analyse panel is no taller than the room between the Operations toolbar and
 the tabs (floor 7rem), and the navigation toggle docks beside the toolbar, at its top, when lifting it over the panel
 would reach the toolbar. A phone window 480 to 640 px wide and under 450 px tall needed more than the proposal: at
-568 x 320 there are only 42 px (strip up) or 95 px between toolbar and tabs. There the panel stands beside the toolbar,
+568 x 320 there is only 42 px (strip up) or 95 px of room under the toolbar, after an 8 px margin, down to the tabs (the
+raw gaps are 50 and 103 px). There the panel stands beside the toolbar,
 from its top down to the tabs, the toggle docks between them, its buttons scroll with the rest instead of being held
 (held, two rows of them left 10 px of the panel at 480 px wide), folded it is 230 px wide with its buttons two to a
 row, and only the tabs count as covering the foot of the view. Scrolling area at 568 x 320 and 480 x 320, all six

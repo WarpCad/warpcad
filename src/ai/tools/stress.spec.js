@@ -2,6 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createDocument } from '../../core/document.js'
+import { parseProject, serializeProject } from '../../core/project.js'
+import { rotateRecord, translateRecord } from '../../core/transform.js'
+import { LOAD_LINES_PARAM } from '../../core/analysis/loadLine.js'
 import { createAnalysisRunner } from '../../core/analysis/analysisJob.js'
 import { setAnalysisClientDependencies } from '../../core/analysis/analysisClient.js'
 import { materialOf } from '../../core/analysis/materials.js'
@@ -58,6 +61,8 @@ function fakeWorker({ hold = false } = {}) {
     postMessage: (/** @type {any} */ message) => {
       sent.push(message)
       const copy = structuredClone(message)
+      // Lighten's search for pockets (`TODO/core-202`): refused, so the mesh lands.
+      if (copy.pockets !== undefined) return void deliver({ id: copy.id, done: true, solution: { ok: false, code: 'shape', reason: 'The body is not an extrusion.' } })
       if (hold && copy.solve !== undefined) held.push(copy)
       else runner.handle(copy)
     },
@@ -513,5 +518,145 @@ describe('analyse_stress — the transports', () => {
     const before = document.entries.length
     await call(makeContext({ document }), 'analyse_stress', { ids: [id], ...CANTILEVER })
     expect(document.entries.length).toBe(before)
+  })
+})
+
+describe('analyse_stress — a pull on a lightened mesh acts where the original’s face was (TODO/core-202)', () => {
+  /** 200 lbf along the bar, as `core-185`'s `pull` case. */
+  const pullOn = (/** @type {string} */ side, /** @type {number[]} */ direction = [1, 0, 0]) => ({ side, force: { value: 200 * 4.4482216152605, unit: 'N' }, direction })
+  /** @type {Promise<{ text: string, id: string, movesMm: number }> | null} */
+  let made = null
+  /** The 80 × 30 × 10 mm bar lightened to 40 % and landed as a mesh, as a saved project. */
+  const landed = () =>
+    (made ??= (async () => {
+      const document = createDocument()
+      document.append({ id: 'bar', op: 'primitive.cuboid', name: 'Bar', params: { size: [80, 30, 10], center: [0, 0, 5] } }, { origin: 'local' })
+      const answer = await call(makeContext({ document }), 'lighten_part', {
+        ids: ['bar'],
+        fixed: [{ side: 'minusX' }],
+        loads: [pullOn('plusX')],
+        keep: [{ side: 'minusX' }],
+        target: { volumeFraction: 0.4 },
+        material: 'pla',
+      })
+      expect(answer.error).toBeUndefined()
+      expect(answer.lands.as).toBe('mesh')
+      return { text: serializeProject(document), id: answer.body.id, movesMm: answer.stress.largestMovementMm }
+    })())
+
+  /** @param {(definition: any) => void} [edit] Changes the saved part before it is opened. */
+  async function opened(edit) {
+    const { text, id, movesMm } = await landed()
+    const { entries, userParts = [] } = /** @type {any} */ (parseProject(text))
+    const parts = structuredClone(userParts)
+    if (edit !== undefined) parts.forEach(edit)
+    const document = createDocument()
+    document.loadEntries(entries, null, undefined, { userParts: parts })
+    return { document, id, movesMm }
+  }
+
+  /** @param {any} document @param {string} id @param {any} [more] */
+  const analysed = (document, id, more = {}) => call(makeContext({ document }), 'analyse_stress', { ids: [id], mode: 'static', fixed: [{ side: 'minusX' }], loads: [pullOn('plusX')], material: 'pla', cellCount: 10_000, ...more })
+  const sentLoads = () => worker.sent.filter((message) => message.solve !== undefined).at(-1).solve.loads
+  const op = { origin: 'local' }
+
+  it('moves within 25 % of what Lighten said, at the default cells and at coarser ones', async () => {
+    const { document, id, movesMm } = await opened()
+    for (const cellCount of [30_000, 10_000]) {
+      const result = await analysed(document, id, { cellCount })
+      expect(result.error).toBeUndefined()
+      expect(Math.abs(result.peakDisplacement.valueMm / movesMm - 1)).toBeLessThan(0.25)
+    }
+    // Along the bar's axis, which is y = 0, z = 5.
+    expect(sentLoads()[0].throughMm[1]).toBeCloseTo(0, 6)
+    expect(sentLoads()[0].throughMm[2]).toBeCloseTo(5, 6)
+  })
+
+  it('says where the load acts, once, and compares it with no bending formula', async () => {
+    const { document, id } = await opened()
+    const result = await analysed(document, id)
+    expect(result.assumptions.filter((/** @type {string} */ line) => line.includes('before it was lightened'))).toEqual([
+      'Load 1 acts through the middle its face had before it was lightened, (40, 0, 5) mm: lightening bevels the edges of a face unevenly, which leaves the middle of what is left to one side.',
+    ])
+    // The hand formula for bending reads the same line, so it sees no bending either.
+    expect(result.crossCheck.fits).toBe(false)
+    expect(result.crossCheck.reason).toContain('runs along the member')
+  })
+
+  it('follows the body when it is moved, turned and mirrored', async () => {
+    const { document, id, movesMm } = await opened()
+    document.append(translateRecord(document, id, [100, -20, 7]), op)
+    document.append(rotateRecord(document, id, [0, 0, 90]), op)
+    const turned = await analysed(document, id, { fixed: [{ side: 'minusY' }], loads: [pullOn('plusY', [0, 1, 0])] })
+    expect(sentLoads()[0].throughMm.map((/** @type {number} */ v) => Math.round(v * 1e6) / 1e6)).toEqual([100, 20, 12])
+    expect(Math.abs(turned.peakDisplacement.valueMm / movesMm - 1)).toBeLessThan(0.25)
+
+    const terminal = /** @type {any} */ (document.bodies().find((body) => body.id === id)).recordId
+    document.append({ id: 'copy', op: 'transform.mirror', name: 'Mirror', target: terminal, params: { axis: 'y', pointMm: [0, 0, 0] } }, op)
+    const mirrored = await analysed(document, 'copy', { fixed: [{ side: 'plusY' }], loads: [pullOn('minusY', [0, -1, 0])] })
+    expect(sentLoads()[0].throughMm.map((/** @type {number} */ v) => Math.round(v * 1e6) / 1e6)).toEqual([100, -20, 12])
+    expect(Math.abs(mirrored.peakDisplacement.valueMm / movesMm - 1)).toBeLessThan(0.25)
+  })
+
+  it('leaves a load at a point, a side that was not kept, and every support where they were', async () => {
+    const { document, id } = await opened()
+    const result = await analysed(document, id, { loads: [{ force: pullOn('plusX').force, direction: [1, 0, 0], atMm: [40, 4, 6] }, pullOn('plusX'), pullOn('plusZ', [0, 0, -1])] })
+    expect(result.error).toBeUndefined()
+    expect(sentLoads().map((/** @type {any} */ load) => 'throughMm' in load)).toEqual([false, true, false])
+    expect(worker.sent.at(-1).solve.supports.some((/** @type {any} */ support) => 'throughMm' in support)).toBe(false)
+  })
+
+  it('drops the line once the shape is cut or joined, or the side is no longer that face', async () => {
+    for (const joined of [false, true]) {
+      const { document, id } = await opened()
+      const terminal = /** @type {any} */ (document.bodies().find((body) => body.id === id)).recordId
+      document.append({ id: 'tool', op: 'primitive.cuboid', name: 'Tool', params: { size: [9.37, 11.13, 30.7], center: [38.21, 14.17, 5.03] } }, op)
+      document.append({ id: 'whole', op: joined ? 'boolean.union' : 'boolean.subtract', name: 'Whole', target: terminal, operands: ['tool'], consumes: [terminal, 'tool'] }, op)
+      const result = await analysed(document, 'whole', { cellCount: 3000 })
+      expect(result.error).toBeUndefined()
+      expect('throughMm' in sentLoads()[0]).toBe(false)
+      expect(result.assumptions.join(' ')).not.toContain('before it was lightened')
+    }
+    const { document, id } = await opened()
+    document.append(rotateRecord(document, id, [0, 0, 10]), op)
+    await analysed(document, id, { cellCount: 3000 })
+    expect('throughMm' in sentLoads()[0]).toBe(false)
+  })
+
+  it('a mesh with nothing saved, or nonsense, is solved as before: an import, an older file', async () => {
+    const saved = [undefined, null, 'x', [], {}, { plusX: null }, { plusX: [1, 2] }, { plusX: [40, '0', 5] }, { plusX: [1e999, 0, 5] }, { plusX: [40, 900, 5] }]
+    /** @type {any} */
+    let first = null
+    for (const value of saved) {
+      const { document, id } = await opened((definition) => {
+        const model = definition.records.find((/** @type {any} */ record) => record.op === 'import.mesh')
+        delete model.params[LOAD_LINES_PARAM]
+        if (value !== undefined) model.params[LOAD_LINES_PARAM] = value
+      })
+      const { field: _field, view: _view, ...result } = await analysed(document, id, { cellCount: 3000 })
+      expect(result.error).toBeUndefined()
+      expect('throughMm' in sentLoads()[0]).toBe(false)
+      first ??= result
+      expect(result).toEqual(first)
+    }
+  })
+
+  it('an ordinary body whose end is off to one side is pulled through the middle of that end, and a vibration takes no line', async () => {
+    const document = createDocument()
+    document.appendAll(
+      [
+        { id: 'a', op: 'primitive.cuboid', name: 'a', params: { size: [40, 30, 10], center: [0, 0, 5] } },
+        { id: 'b', op: 'primitive.cuboid', name: 'b', params: { size: [20, 10, 10], center: [30, 10, 5] } },
+        { id: 'whole', op: 'boolean.union', name: 'Whole', target: 'a', operands: ['b'], consumes: ['a', 'b'] },
+      ],
+      op,
+    )
+    const result = await analysed(document, 'whole', { cellCount: 3000 })
+    expect(result.error).toBeUndefined()
+    expect(Object.keys(sentLoads()[0]).sort()).toEqual(['forceN', 'label', 'nodes'])
+
+    const mesh = await opened()
+    await call(makeContext({ document: mesh.document }), 'analyse_stress', { ids: [mesh.id], mode: 'modal', fixed: [{ side: 'minusX' }], pointMasses: [{ side: 'plusX', mass: { value: 20, unit: 'g' } }], modeCount: 1, cellCount: 1500 })
+    expect(JSON.stringify(worker.sent.at(-1).modal ?? worker.sent.at(-1))).not.toContain('throughMm')
   })
 })

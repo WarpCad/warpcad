@@ -78,6 +78,7 @@ import { recordsForDrop } from '../../core/library.js'
 import { knownMaterials, materialOf, printedAllowables } from '../../core/analysis/materials.js'
 import { massPropertiesOf } from '../../core/analysis/massProperties.js'
 import { SIDES, SIDE_WORDS, pointText, regionNodes, whereIn } from '../../core/analysis/mesh/regions.js'
+import { LOAD_LINES_PARAM, faceMiddleMm } from '../../core/analysis/loadLine.js'
 import { MAX_OVER_MESH } from '../../core/analysis/topopt/pocketsGate.js'
 import { pocketRecords } from '../../core/analysis/topopt/pockets.js'
 import { projectImportIdentity } from '../../core/userPartTools.js'
@@ -251,6 +252,8 @@ export function createLightenTool(options = {}) {
  * @property {import('../../io/meshAsset.js').MeshAssetRecord} [record]
  * @property {number} [triangleCount]
  * @property {Vec3} [placeAt] World mm.
+ * @property {import('../../core/analysis/loadLine.js').FaceMiddles} [faceMiddlesMm] The middle of the original's face on
+ *   each flat side that was loaded or kept, for Stress analysis (`TODO/core-202`).
  * @property {{ color?: number, colorAlpha?: number }} [colour] The original's own colour.
  */
 
@@ -712,6 +715,14 @@ async function optimise(document, ctx, input, body, plan) {
     return { face: name, squareToAxes: face.squareToAxes, offsetMm: offset === null ? null : Math.round(offset * 1e4) / 1e4 }
   })
 
+  // Where a later load on those sides acts: the stored mesh is in world millimetres, so these are its coordinates too.
+  /** @type {import('../../core/analysis/loadLine.js').FaceMiddles} */
+  const faceMiddlesMm = {}
+  for (const { side } of [...plan.loads, ...plan.keep]) {
+    const middle = side === undefined ? null : faceMiddleMm(original.soup, side)
+    if (middle !== null) faceMiddlesMm[/** @type {keyof typeof SIDES} */ (side)] = /** @type {Vec3} */ (middle.map((value) => Math.round(value * 1e6) / 1e6 + 0))
+  }
+
   /** The mesh's own stress on finer cells, which the search for pockets works out first. @type {MeshFigures | null} */
   let fine = null
 
@@ -845,6 +856,7 @@ async function optimise(document, ctx, input, body, plan) {
       record,
       triangleCount: indices.length / 3,
       placeAt,
+      faceMiddlesMm,
       ...colourOf(body),
     },
     mesh: { positions, indices },
@@ -1090,7 +1102,8 @@ export function writeLightened(document, landing, transaction, beforeHide) {
   const definition = meshPartDefinition({ record: /** @type {import('../../io/meshAsset.js').MeshAssetRecord} */ (landing.record), name: identity.name, triangleCount: /** @type {number} */ (landing.triangleCount), op: identity.op })
   // Millimetres by construction: nothing for the person to confirm.
   const model = /** @type {any} */ (definition.records[1])
-  model.params = { ...model.params, unitsConfirmed: true }
+  const middles = landing.faceMiddlesMm ?? {}
+  model.params = { ...model.params, unitsConfirmed: true, ...(Object.keys(middles).length === 0 ? {} : { [LOAD_LINES_PARAM]: middles }) }
   return document.batch(
     () => {
       const records = document.importUserPart(

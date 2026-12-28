@@ -322,10 +322,12 @@ async function analyse(ctx, input, body, material, fixed, loads, forces) {
   progress(0)
 
   // The solver and the mesher are loaded on first use, so the registry's chunk does not carry them.
-  const [{ voxelize }, gridModule, client] = await Promise.all([
+  const [{ voxelize }, gridModule, client, { loadCentreMm }, { loadLinesOf }] = await Promise.all([
     import('../../core/analysis/mesh/voxelize.js'),
     import('../../core/analysis/mesh/grid.js'),
     import('../../core/analysis/analysisClient.js'),
+    import('../../core/analysis/fem/assemble.js'),
+    import('../../core/analysis/loadLine.js'),
   ])
   if (ctx.signal?.aborted) return cancelled()
 
@@ -343,12 +345,16 @@ async function analyse(ctx, input, body, material, fixed, loads, forces) {
     if (nodes.length === 0) return { error: offBody(`Support ${index + 1}`, region, grid) }
     supports.push({ nodes, label: `support ${index + 1}`, ...(Array.isArray(region.fix) && region.fix.length > 0 ? { fix: region.fix } : {}) })
   }
+  // A lightened mesh's face is bevelled more on one side: a load on it keeps to the face's own middle (`TODO/core-202`).
+  const lines = loads.some((region) => region.side !== undefined) ? loadLinesOf(ctx.document, body) : {}
   /** @type {any[]} */
   const loadInputs = []
   for (const [index, region] of loads.entries()) {
     const nodes = regionNodes(gridModule, grid, region)
     if (nodes.length === 0) return { error: offBody(`Load ${index + 1}`, region, grid) }
-    loadInputs.push({ nodes, forceN: forces[index].forceN, label: `load ${index + 1}` })
+    const line = region.side === undefined ? undefined : lines[/** @type {keyof typeof SIDES} */ (region.side)]
+    const kept = line !== undefined && onLine(loadCentreMm(grid, nodes, line), line, region.side, grid.cellSizeMm)
+    loadInputs.push({ nodes, forceN: forces[index].forceN, label: `load ${index + 1}`, ...(kept ? { throughMm: line } : {}) })
   }
   /** @type {any[]} */
   const masses = []
@@ -459,7 +465,7 @@ async function analyse(ctx, input, body, material, fixed, loads, forces) {
     const fieldOut = fieldFor(ctx, () => registerResultField(createResultField({ bodyId: id, quantity: 'von Mises stress', unit: 'MPa', ...cellFieldFromCells(grid, result.vonMisesMpa, result.displacementMm) })))
     const peakWhere = where(vonMises.atMm)
     const layer = result.layerCheck
-    const crossCheck = crossCheckOf(gridModule, body, grid, supports, loadInputs, forces, input.buildDirection, vonMises.valueMpa)
+    const crossCheck = crossCheckOf(gridModule, body, grid, supports, fixed.map((region) => lines[/** @type {keyof typeof SIDES} */ (region.side)]), loadInputs, forces, input.buildDirection, vonMises.valueMpa)
     out = {
       ...shared,
       ...(forces.length === 1 ? { load: { newtons: forces[0].newtons, stated: forces[0].stated } } : {}),
@@ -493,7 +499,12 @@ async function analyse(ctx, input, body, material, fixed, loads, forces) {
         `Peak von Mises ${text(vonMises.valueMpa)} MPa, ${peakWhere}; largest movement ${text(result.peak.displacement.valueMm)} mm.` +
         (pressure ? ' Not a pass: see the warning.' : layer !== null && layer.margin !== null ? ` Across-layer margin ${text(layer.margin)}, no safety factor.` : ''),
       method: solution.method,
-      assumptions: [...solution.assumptions, ...toolAssumptions, 'Each load is spread over the surface it names by area.'],
+      assumptions: [
+        ...solution.assumptions,
+        ...toolAssumptions,
+        'Each load is spread over the surface it names by area.',
+        ...loadInputs.flatMap(({ throughMm }, index) => (throughMm === undefined ? [] : [lineSentence(index + 1, throughMm)])),
+      ],
       notChecked: [...cut.notChecked, ...solution.notChecked],
       safetyFactorApplied: false,
     }
@@ -502,6 +513,32 @@ async function analyse(ctx, input, body, material, fixed, loads, forces) {
   if (input.holdsPerson === true || input.overhead === true) out.loadTest = LOAD_TEST_LINE
   return rounded(out)
 }
+
+/** How near its line a load has to act to be on it, in cells. */
+const ON_LINE_CELLS = 1e-3
+
+/**
+ * Whether a load on a side acts along its line. How far out the line's point is does not matter: the face is flat.
+ *
+ * @param {Vec3} actsAtMm
+ * @param {Vec3} lineMm
+ * @param {keyof typeof SIDES} side
+ * @param {number} cellSizeMm
+ * @returns {boolean}
+ */
+function onLine(actsAtMm, lineMm, side, cellSizeMm) {
+  return actsAtMm.every((at, axis) => axis === SIDES[side][0] || Math.abs(at - lineMm[axis]) <= ON_LINE_CELLS * cellSizeMm)
+}
+
+/**
+ * Where a load on a lightened mesh acts, as an assumption.
+ *
+ * @param {number} number
+ * @param {Vec3} throughMm
+ * @returns {string}
+ */
+const lineSentence = (number, throughMm) =>
+  `Load ${number} acts through the middle its face had before it was lightened, ${pointText(throughMm)}: lightening bevels the edges of a face unevenly, which leaves the middle of what is left to one side.`
 
 /** @returns {Record<string, any>} */
 function cancelled() {
@@ -567,13 +604,14 @@ function centroidOf(gridModule, grid, nodes) {
  * @param {import('../../core/document.js').Body} body
  * @param {VoxelGrid} grid
  * @param {{ nodes: Int32Array }[]} supports
- * @param {{ nodes: Int32Array }[]} loads
+ * @param {(Vec3 | undefined)[]} heldMiddlesMm For each support on a lightened mesh's face, the middle that face had.
+ * @param {{ nodes: Int32Array, throughMm?: Vec3 }[]} loads
  * @param {{ newtons: number, forceN: Vec3 }[]} forces
  * @param {Vec3 | undefined} buildDirection
  * @param {number} analysisPeakMPa
  * @returns {Record<string, any>}
  */
-function crossCheckOf(gridModule, body, grid, supports, loads, forces, buildDirection, analysisPeakMPa) {
+function crossCheckOf(gridModule, body, grid, supports, heldMiddlesMm, loads, forces, buildDirection, analysisPeakMPa) {
   if (loads.length !== 1 || (supports.length !== 1 && supports.length !== 2)) {
     return {
       fits: false,
@@ -583,8 +621,8 @@ function crossCheckOf(gridModule, body, grid, supports, loads, forces, buildDire
   const loadCase = supports.length === 1 ? 'cantilever' : 'beam'
   const formula = checkLoadCase(body.geometry, {
     loadCase,
-    heldAtMm: supports.map((support) => centroidOf(gridModule, grid, support.nodes)),
-    loadAtMm: centroidOf(gridModule, grid, loads[0].nodes),
+    heldAtMm: supports.map((support, index) => heldMiddlesMm[index] ?? centroidOf(gridModule, grid, support.nodes)),
+    loadAtMm: loads[0].throughMm ?? centroidOf(gridModule, grid, loads[0].nodes),
     loadN: forces[0].newtons,
     loadDirection: forces[0].forceN,
     ...(buildDirection === undefined ? {} : { buildDirection }),

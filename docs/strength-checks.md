@@ -283,6 +283,11 @@ thrown away with a sentence saying so, and an edit after the answer drops it too
 another analysis, stops a run. A part over 100,000 cells is refused at once with the size it would need. Heat, a
 snap-fit and a pressure part are not offered here: ask the Assistant.
 
+**A lightened mesh.** A load on a side of a mesh from [Lighten](#lighten-a-part) acts through the middle that face had
+before it was lightened, and **Assumptions** says so. A mesh you lightened before this was added keeps the old behaviour, which
+can show a straight pull bending the part; lighten the original again to replace it. **Strength check** still finds a
+lightened mesh's ends off the middle, so use **Stress analysis** for one.
+
 ## Lighten a part
 
 Once a part is strong enough, you can ask the Assistant to make it **lighter**. It cuts the part into small
