@@ -742,6 +742,52 @@ for (const [widthMm, heightMm] of [[6, 16], [16, 6]]) {
   })
 }
 
+// A 5 mm circle under the L, the L drawn both ways. A circle has no corner to start from, so before, its
+// start lay on the plane's X axis and the two came out 582 and 610 mm³ by which way the L faced.
+for (const degrees of [0, 90]) {
+  test(`Loft from a circle to an L turned ${degrees}° makes the same 618 mm³ (TODO/core-212)`, async ({ page }, info) => {
+    const turned = (/** @type {number[]} */ [x, y]) => (degrees ? [0 - y, x] : [x, y])
+    await openNewSketch(page)
+    // Drawn large, then typed, so that the radius is exact.
+    await drawCircle(page, 25)
+    await page.getByTestId('sketch-tool-select').click()
+    const { cx, cy, pxPerMm } = await sketchScreen(page)
+    await page.mouse.click(cx + 25 * pxPerMm, cy)
+    await expect(page.getByTestId('sketch-selection-status')).toContainText('Circle, Solid')
+    await inInspector(page, async () => {
+      for (const [field, value] of [['centerMm-0', '0'], ['centerMm-1', '0'], ['radiusMm', '5']]) {
+        const input = page.getByTestId(`inspector-sketch-field-${field}`)
+        await input.fill(value)
+        await input.press('Enter')
+      }
+    })
+    await page.getByTestId('sketch-slices-toggle').click()
+    await page.getByTestId('sketch-slice-add').click()
+    await expect(page.getByTestId('sketch-slice-row-1')).toHaveAttribute('data-active', 'true')
+    const z = page.getByTestId('sketch-slice-z-1')
+    await z.fill('6')
+    await z.press('Enter')
+    await page.getByTestId('sketch-slices-toggle').click()
+    // 15 × 20 mm with arms 4 mm wide.
+    await typedOutline(
+      page,
+      [[-25, -30], [25, -30], [25, -15], [-10, -15], [-10, 30], [-25, 30]],
+      [[-7.5, -10], [7.5, -10], [7.5, -6], [-3.5, -6], [-3.5, 10], [-7.5, 10]].map(turned),
+      [0, -30],
+    )
+    await extrude(page, 'loft')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-preview', 'ok')
+    await page.getByTestId('sketch-done').click()
+
+    const bodies = await sceneBodies(page)
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0].bounds[5] - bodies[0].bounds[2]).toBeCloseTo(6, 3)
+    expect(bodies[0].volume).toBeCloseTo(617.8, 0)
+    mkdirSync(SNAPSHOT_DIR, { recursive: true })
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-loft-circle-l-${degrees}.png`) })
+  })
+}
+
 test('a press on a drawn outline still draws — the overlay never swallows the gesture (ui-020 finding #1)', async ({ page }) => {
   await openNewSketch(page)
   await drawCircle(page, 20)

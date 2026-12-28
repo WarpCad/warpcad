@@ -10137,3 +10137,24 @@ line on the card and in the tools' answers -> diff of src/ai/tools/strength.js a
 unrounded judgement, never shown as 1 -> src/ai/tools/strength.spec.js and stress.spec.js in this commit
 Stress analysis margin is across layers only -> layerCheck in src/core/analysis/fem/solveStatic.js
 **To Add:** a screenshot of the card with the line
+
+## [2026-12-28T16:25:00Z] — Lofts over round outlines no longer depend on facing (core-212)
+
+**Post:** A circle has no first corner. That caused a bug in WarpCad's Loft, the tool that skins a solid between outlines.
+
+A 5 mm radius circle under an L shape, 6 mm tall, held 582 or 610 mm3 depending only on which way the L faced. The walls have to start somewhere on the circle, and they started at whatever lay farthest along an axis of the drawing plane.
+
+The start is now taken from the outlines above: the best matching points are tried, and the one whose walls travel least without crossing wins. The same solid holds 618 mm3 either way.
+
+The catch: some saved Lofts change shape when opened, nearly always slightly fuller. It is not released yet, and a few rare cases, mostly with three slices, can still differ.
+
+Built with Claude Code.
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+582 or 610 before -> script figures from the Opus half, and TODO/done/core-192 drive
+618 both ways -> app drive and e2e/sketch-primitive.e2e.js, this run
+best matching starts, least travel, no crossing -> diff (src/sketch/resample.js)
+saved Lofts change, nearly always fuller, rare cases remain -> docs/decisions/geometry-kernel.md, core-212
+**To Add:** before and after pictures of the circle under the L

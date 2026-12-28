@@ -1454,22 +1454,112 @@ describe('loftRings joins the same corners whichever way both outlines face (TOD
     }
   })
 
-  // Every corner of these is as good a place to start as the next, so they keep the start they had.
-  it('regular polygons, rounded rectangles and gears keep their start, so their Lofts are as they were', () => {
-    const roundedRect = [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sy], quarter) =>
-      Array.from({ length: 5 }, (_, step) => {
-        const angle = ((quarter + step / 4) * Math.PI) / 2
-        return [8 * sx + 2 * Math.cos(angle), 3 * sy + 2 * Math.sin(angle)]
-      }),
-    )
-    const farRight = (ring) => Math.max(...ring.map(([x]) => x))
-    const farLeft = (ring) => Math.min(...ring.map(([x]) => x))
-    for (const lower of [regular(5, 8), regular(6, 8), regular(48, 8), roundedRect, toothed(30, 20)]) {
-      for (const upper of [rect(14, 9), ell(12, 9, 3)]) {
-        const [first] = loft([{ ring: lower }, { ring: upper }])[0]
-        expect([farRight(lower), farLeft(lower)].some((x) => Math.abs(first[0] - x) < 1e-9)).toBe(true)
-      }
+  describe('over a circle, a regular polygon, a rounded outline or a gear (TODO/core-212)', () => {
+    const ellipse = (n, a, b) => regular(n, 1).map(([x, y]) => [a * x, b * y])
+    const roundedRect = (w, h, r) =>
+      [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sy], quarter) =>
+        Array.from({ length: 5 }, (_, step) => {
+          const angle = ((quarter + step / 4) * Math.PI) / 2
+          return [(w / 2 - r) * sx + r * Math.cos(angle), (h / 2 - r) * sy + r * Math.sin(angle)]
+        }),
+      )
+    const between = (random, from, to) => from + (to - from) * random()
+    const BOTTOMS = {
+      'a circle': (random) => regular(48, between(random, 4, 12)),
+      'an ellipse': (random) => ellipse(48, between(random, 8, 14), between(random, 3, 7)),
+      'a rounded rectangle': (random) => roundedRect(between(random, 12, 20), between(random, 7, 11), between(random, 1, 3)),
+      'a regular polygon': (random) => regular(5 + Math.floor(8 * random()), between(random, 4, 12)),
+      'a gear': (random) => toothed(16 + Math.floor(8 * random()), between(random, 8, 14)),
     }
+    const TOPS = [
+      (random) => ell(between(random, 10, 20), between(random, 10, 20), between(random, 3, 6)),
+      (random) => irregular(random, corners(random)),
+      (random) => turn(rect(between(random, 12, 18), between(random, 5, 9)), between(random, 10, 35)),
+    ]
+    /** How far, as a share, the volume moves when all the outlines are moved together. */
+    const farthestOff = (outlines) => {
+      const built = volume(loft(outlines))
+      return Math.max(...Object.values(MOVES).map((move) => Math.abs(volume(loft(moved(outlines, move))) / built - 1)))
+    }
+
+    it.each(Object.entries(BOTTOMS))('is the same solid whichever way both outlines face: %s', (_label, bottom) => {
+      const random = seeded(212)
+      let missed = 0
+      for (let index = 0; index < 24; index += 1) {
+        const outlines = [{ ring: bottom(random) }, { ring: TOPS[index % TOPS.length](random), deg: index % 2 ? between(random, -60, 60) : 0 }]
+        if (farthestOff(outlines) > 1e-5) missed += 1
+      }
+      expect(missed).toBe(0)
+    })
+
+    it('a circle under an L: one volume at each quarter turn of the L', () => {
+      // 584 or 613 before, by which way the L faced.
+      for (const deg of [0, 90, 180, 270]) {
+        const [a, b] = loft([{ ring: regular(64, 5) }, { ring: turn(ell(15, 20, 4), deg) }])
+        expect(volume([a, b]), `${deg}°`).toBeCloseTo(620.429, 2)
+        expect(wallsCross(a, b)).toBe(false)
+      }
+    })
+
+    it('a hexagon under a rectangle drawn turned 20°', () => {
+      const outlines = [{ ring: regular(6, 8) }, { ring: turn(rect(15, 9), 20) }]
+      expect(farthestOff(outlines)).toBeLessThan(1e-9)
+      expect(volume(loft(outlines))).toBeCloseTo(908.958, 2)
+    })
+
+    // A Z is even about a half turn and has no mirror line, so it suits two opposite starts alike.
+    const zed = (w, t, h) => {
+      const half = [[-(w + t) / 2 + t, -h / 2], [(w + t) / 2, -h / 2], [(w + t) / 2, -h / 2 + t], [t / 2, -h / 2 + t], [t / 2, h / 2]]
+      return [...half, [-(w + t) / 2, h / 2], [-(w + t) / 2, h / 2 - t], [-t / 2, h / 2 - t], [-t / 2, -h / 2 + t], [-(w + t) / 2 + t, -h / 2 + t]]
+    }
+
+    it('a rounded rectangle under a Z, which two opposite starts suit alike', () => {
+      // 489 to 526 by facing, with the starts beside those two crowding out the rest.
+      const outlines = [{ ring: roundedRect(11, 11, 1) }, { ring: turn(zed(8, 4, 7), 105) }]
+      expect(farthestOff(outlines)).toBeLessThan(1e-9)
+      const rings = loft(outlines)
+      expect(volume(rings)).toBeCloseTo(507.6, 1)
+      expect(wallsCross(rings[0], rings[1])).toBe(false)
+    })
+
+    it('a rounded rectangle under a Z and then a T', () => {
+      const tee = [[-2, 0], [2, 0], [2, 10], [8, 10], [8, 14], [-8, 14], [-8, 10], [-2, 10]]
+      const outlines = [{ ring: roundedRect(16, 8, 2) }, { ring: turn(zed(10, 4, 12), 30) }, { ring: tee }]
+      const whole = (all) => {
+        const rings = loft(all)
+        for (const level of [1, 2]) expect(wallsCross(rings[level - 1], rings[level])).toBe(false)
+        return volume(rings.slice(0, 2)) + volume(rings.slice(1))
+      }
+      for (const move of Object.values(MOVES)) expect(whole(moved(outlines, move))).toBeCloseTo(whole(outlines), 6)
+    })
+
+    it('a circle below another circle, with the L on the third slice', () => {
+      // The first two say nothing about where to start: only the L does.
+      const threeVolumes = [0, 90, 180, 270].map((deg) => {
+        const rings = loft([{ ring: regular(64, 6) }, { ring: regular(64, 5) }, { ring: turn(ell(15, 20, 4), deg) }])
+        return volume(rings.slice(0, 2)) + volume(rings.slice(1))
+      })
+      for (const each of threeVolumes) expect(each).toBeCloseTo(threeVolumes[0], 6)
+    })
+
+    it('outlines that need more shared stations than a ring may have', () => {
+      const outlines = [{ ring: ellipse(200, 14, 6) }, { ring: ellipse(190, 14, 6).map(([x, y]) => [x + 0.05 * y * y, y]) }]
+      expect(farthestOff([outlines[0], { ring: turn(outlines[1].ring, 25) }])).toBeLessThan(1e-5)
+    })
+
+    it('Lofts that never depended on facing stay as they were', () => {
+      const as = (lower, upper, before) => expect(volume(loft([{ ring: lower }, { ring: upper }]))).toBeCloseTo(before, 3)
+      as(regular(64, 5), rect(16, 6), 534.26)
+      as(regular(48, 6), turn(rect(15, 9), 20), 749.495)
+      as(regular(6, 6), rect(20, 10), 873.927)
+      as(regular(5, 8), rect(14, 9), 841.86)
+      as(regular(6, 8), regular(6, 5), 670.304)
+      as(ellipse(48, 12, 5), regular(48, 6), 905.452)
+      as(roundedRect(20, 10, 2), rect(14, 9), 960.136)
+      as(roundedRect(20, 10, 2), roundedRect(12, 12, 3), 1012.336)
+      as(toothed(20, 12), regular(40, 6), 1126.328)
+      as(toothed(20, 12), toothed(20, 9), 1250.224)
+    })
   })
 })
 

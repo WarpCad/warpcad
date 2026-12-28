@@ -9,7 +9,7 @@
  * slice's single Solid outline this module:
  *
  * 1. normalizes the winding to counter-clockwise;
- * 2. rotates the vertex list to a **corresponding** start — the first ring at whichever outer
+ * 2. rotates the vertex list to a **corresponding** start — the first ring at whichever
  *    corner of it makes the walls lean least (`TODO/core-178`), every later one at the vertex that best
  *    matches the ring below — so the skin does not twist (`TODO/sketch-008`; see the
  *    correspondence note further down). Outlines symmetric in the same direction are lined up on that
@@ -146,8 +146,8 @@ export function resampleClosed(pointsMm, count) {
 // up to N on its own, put index i at different chord stations — 16 % of chord apart for an
 // 80-point root and a 61-point tip. The skin then runs diagonally and the wing's volume drifts.
 //
-// Now: ring 0 starts at an airfoil's trailing edge, a circle's or a regular polygon's farthest +X
-// or −X vertex, or whichever outer corner of any other polygon suits best (see below). Each later
+// Now: ring 0 starts at an airfoil's trailing edge, or at whichever outer corner of a polygon or
+// vertex of any other outline suits the rings above best (see below). Each later
 // ring starts at whichever vertex makes it **match the ring below best** (shape compared at even
 // arc-length steps, after removing position and size), so a swept, tapered or washed-out tip still
 // pairs trailing edge to trailing edge, however its point list happened to start. Then every ring
@@ -167,12 +167,17 @@ export function resampleClosed(pointsMm, count) {
 // The ends of the +X and −X sides are other corners once both outlines are turned, so the solid still
 // depended on how they faced (TODO/core-191). Now a polygon tries the ends of its farthest side in
 // **every** direction, which are the corners of its convex hull, and a curve with a sharp far end, as
-// a wing section has, starts there whichever way it points. The plane's axis still decides for the
-// others, and turning both outlines, or mirroring them in a slanting line, can still change those
-// solids unless both are symmetric in the same direction: circles and regular polygons of five corners
-// or more, left alone because trying every corner changed Lofts to a rectangle by up to a quarter;
-// smooth outlines without a sharp far end (rounded rectangles, ellipses); and outlines of more than
-// {@link MAX_HULL_STARTS} hull corners, such as gears.
+// a wing section has, starts there whichever way it points.
+//
+// The others have no corner of their own to start at: circles and regular polygons, smooth outlines
+// without a sharp far end (rounded rectangles, ellipses), and outlines of more than
+// {@link MAX_HULL_STARTS} hull corners, such as gears. For those the rings above say where
+// (TODO/core-212). Every vertex could be the one, and a plan for each can be too slow, so they are ranked
+// by how badly the rings match from there ({@link startMatcher}) and only the first of them are planned: as
+// many as {@link RANKED_PAIR_PLANS} allows. The bottoms of that mismatch come before the vertices beside
+// them, because an outline that is even about a half turn, as a Z is, has two alike, and the neighbours of
+// two would leave no room for a third. A 5 mm radius circle under an L of 15 × 20 mm, 6 mm up, made 582 or 610 mm³ by which way
+// the L faced, and makes 618 now.
 
 /** Below this fraction of a perimeter, two rings' vertices count as the same station. */
 const SHARED_STATION_EPS = 1e-3
@@ -185,6 +190,13 @@ const START_TIE_RATIO = 1e-6
  * can have ({@link CORNER_TURN_RAD} each). Every start is a whole plan, and a gear has a hundred.
  */
 const MAX_HULL_STARTS = 14
+/**
+ * How much planning goes into an outline that any vertex could start, in neighbouring pairs of rings: 64
+ * starts for two slices, 32 for three. With less, a few Lofts of three slices still depended on facing.
+ */
+const RANKED_PAIR_PLANS = 64
+/** The fewest starts planned then, however many slices there are. */
+const MIN_RANKED_STARTS = 8
 /** Below this {@link wallTravel}, joined points sit exactly over each other. */
 const NO_TRAVEL = 1e-12
 /**
@@ -312,20 +324,23 @@ function hullCorners(ring, reach) {
  * The vertices the bottom ring may start at, the one that keeps an exact tie first. {@link sideEnds}
  * depend on how the ring faces; what is added to them, or put in their place, does not.
  *
- * On a curve only the ends farthest from the middle count. An airfoil's trailing edge always lies
+ * On a curve with one sharp far end only that end counts. An airfoil's trailing edge always lies
  * farther out than its leading edge, whichever way the section points.
  *
  * @param {readonly Vec2Mm[]} ring Counter-clockwise.
- * @returns {number[][]} Indexes into `ring`, in groups: the next is for when the walls from every
- *   start in those before it would cross.
+ * @param {(() => number[]) | null} ranked The vertices to try when any could be the start, best first;
+ *   `null` leaves such an outline with its farthest +X and −X ends alone.
+ * @returns {Iterable<number>[]} Indexes into `ring`, in groups: the next is for when the walls from
+ *   every start in those before it would cross.
  */
-function startCandidates(ring) {
+function startCandidates(ring, ranked) {
   const ends = sideEnds(ring)
   const [cx, cy] = centroidMm(ring)
   const reach = ring.map((point) => Math.hypot(point[0] - cx, point[1] - cy))
   if (isPolygon(ring)) {
     // A square is a rectangle first, and those start right from any corner.
-    return [ring.length > 4 && isRegular(ring) ? ends : [...new Set([...ends, ...hullCorners(ring, reach)])]]
+    const hull = ring.length > 4 && isRegular(ring) ? [] : hullCorners(ring, reach)
+    return [hull.length > 0 ? new Set([...ends, ...hull]) : anyStart(ends, ranked)]
   }
   /** @param {readonly number[]} vertices */
   const outermost = (vertices) => {
@@ -336,9 +351,37 @@ function startCandidates(ring) {
   const far = outermost(ring.map((_, vertex) => vertex))
   const oneEnd = far.length === 1 || (far.length === 2 && [1, count - 1].includes(far[1] - far[0]))
   const sharp = far.every((at) => turnRadAt(ring[(at + count - 1) % count], ring[at], ring[(at + 1) % count]) >= CORNER_TURN_RAD)
-  if (!oneEnd || !sharp) return [outermost(ends)]
+  if (!oneEnd || !sharp) return [anyStart(outermost(ends), ranked)]
   const others = hullCorners(ring, reach)
   return others.length > 0 ? [far, others] : [far]
+}
+
+/**
+ * The starts to plan from when any vertex could be one. They are ranked only when more than `first` is
+ * asked for.
+ *
+ * @param {readonly number[]} first
+ * @param {(() => number[]) | null} ranked {@link startCandidates}'s.
+ * @returns {Generator<number, void, void>} Each once.
+ */
+function* anyStart(first, ranked) {
+  yield* first
+  for (const start of ranked?.() ?? []) if (!first.includes(start)) yield start
+}
+
+/**
+ * Which vertices of a ring to try as its start: the bottoms of the mismatch, where both neighbours match
+ * worse, then the others, each from the best matched.
+ *
+ * @param {readonly number[]} mismatch Of each vertex, in order round the ring.
+ * @param {number} most How many to return.
+ * @returns {number[]} Indexes into the ring.
+ */
+function bestMatched(mismatch, most) {
+  const count = mismatch.length
+  const bottom = mismatch.map((off, at) => off < mismatch[(at + count - 1) % count] && off <= mismatch[(at + 1) % count])
+  const order = [...mismatch.keys()].sort((a, b) => Number(bottom[b]) - Number(bottom[a]) || mismatch[a] - mismatch[b])
+  return order.slice(0, most)
 }
 
 /**
@@ -367,6 +410,14 @@ function centroidMm(ring) {
 }
 
 /**
+ * @typedef {object} ShapeSignature
+ * @property {Float64Array} samples x and y of each in turn: a fine outline keeps hundreds of these.
+ * @property {number} cx
+ * @property {number} cy
+ * @property {number} scale
+ */
+
+/**
  * A ring sampled at {@link MATCH_SAMPLES} even arc-length steps from vertex `start`,
  * centred on its mean and scaled to unit RMS radius — position and size removed, so only
  * shape and orientation are compared. Also returns the centre and scale it used, so the
@@ -374,7 +425,7 @@ function centroidMm(ring) {
  *
  * @param {readonly Vec2Mm[]} ring
  * @param {number} start
- * @returns {{ samples: Vec2Mm[], cx: number, cy: number, scale: number }}
+ * @returns {ShapeSignature}
  */
 function shapeSignature(ring, start) {
   const rolled = [...ring.slice(start), ...ring.slice(0, start)]
@@ -393,12 +444,32 @@ function shapeSignature(ring, start) {
   let sumSq = 0
   for (const point of raw) sumSq += (point[0] - cx) ** 2 + (point[1] - cy) ** 2
   const scale = Math.sqrt(sumSq / raw.length) || 1
-  const samples = raw.map((point) => /** @type {Vec2Mm} */ ([(point[0] - cx) / scale, (point[1] - cy) / scale]))
+  const samples = new Float64Array(2 * MATCH_SAMPLES)
+  raw.forEach((point, k) => {
+    samples[2 * k] = (point[0] - cx) / scale
+    samples[2 * k + 1] = (point[1] - cy) / scale
+  })
   return { samples, cx, cy, scale }
 }
 
 /**
- * `ring` rotated to the start vertex that corresponds to `reference`'s vertex 0.
+ * How far apart two matched shapes lie: the sum of the squares over their samples.
+ *
+ * @param {ShapeSignature} one
+ * @param {ShapeSignature} other
+ * @param {number} [enough] Stop once the sum is this large.
+ * @returns {number}
+ */
+function shapesApart(one, other, enough = Infinity) {
+  let sum = 0
+  for (let k = 0; k < 2 * MATCH_SAMPLES && sum < enough; k += 2) {
+    sum += (one.samples[k] - other.samples[k]) ** 2 + (one.samples[k + 1] - other.samples[k + 1]) ** 2
+  }
+  return sum
+}
+
+/**
+ * The start vertex of `ring` that corresponds to the one `target` was sampled from.
  *
  * Two passes. A **coarse** one picks the start whose even arc-length samples best match the
  * reference's — that alone is only good to a vertex or so where stations crowd (an airfoil's
@@ -407,51 +478,47 @@ function shapeSignature(ring, start) {
  * and starts at the ring's vertex nearest the reference's start point — the trailing edge,
  * exactly, on a twisted tip.
  *
- * @param {readonly Vec2Mm[]} reference
+ * @param {ShapeSignature} target Of the reference ring, from its start.
  * @param {readonly Vec2Mm[]} ring
- * @returns {Vec2Mm[]}
+ * @param {(start: number) => ShapeSignature} signatureFrom {@link shapeSignature} of `ring`.
+ * @returns {number} Index into `ring`.
  */
-function rotateToMatch(reference, ring) {
-  const target = shapeSignature(reference, 0)
+function matchingStart(target, ring, signatureFrom) {
   let best = 0
   let bestCost = Infinity
   for (let start = 0; start < ring.length; start += 1) {
-    const candidate = shapeSignature(ring, start).samples
-    let cost = 0
-    for (let k = 0; k < MATCH_SAMPLES && cost < bestCost; k += 1) {
-      cost += (candidate[k][0] - target.samples[k][0]) ** 2 + (candidate[k][1] - target.samples[k][1]) ** 2
-    }
+    const cost = shapesApart(signatureFrom(start), target, bestCost)
     if (cost < bestCost - 1e-12) {
       bestCost = cost
       best = start
     }
   }
   // Best-fit rotation taking the ring's matched samples onto the reference's (2D Procrustes).
-  const matched = shapeSignature(ring, best)
+  const matched = signatureFrom(best)
   let cross = 0
   let dot = 0
-  for (let k = 0; k < MATCH_SAMPLES; k += 1) {
-    const [bx, by] = matched.samples[k]
-    const [ax, ay] = target.samples[k]
+  for (let k = 0; k < 2 * MATCH_SAMPLES; k += 2) {
+    const [bx, by] = [matched.samples[k], matched.samples[k + 1]]
+    const [ax, ay] = [target.samples[k], target.samples[k + 1]]
     dot += bx * ax + by * ay
     cross += bx * ay - by * ax
   }
   const turnRad = Math.atan2(cross, dot)
   const cos = Math.cos(turnRad)
   const sin = Math.sin(turnRad)
-  const anchor = target.samples[0]
+  const [anchorX, anchorY] = target.samples
   let start = best
   let nearest = Infinity
   ring.forEach((point, index) => {
     const x = (point[0] - matched.cx) / matched.scale
     const y = (point[1] - matched.cy) / matched.scale
-    const distance = Math.hypot(x * cos - y * sin - anchor[0], x * sin + y * cos - anchor[1])
+    const distance = Math.hypot(x * cos - y * sin - anchorX, x * sin + y * cos - anchorY)
     if (distance < nearest - 1e-12) {
       nearest = distance
       start = index
     }
   })
-  return [...ring.slice(start), ...ring.slice(0, start)]
+  return start
 }
 
 /**
@@ -523,7 +590,7 @@ function sharedStations(fractionsByRing, sideFlags = []) {
 // correspond at all (a chamfer at opposite ends of two rectangles).
 //
 // In order, a wrong first vertex is worse than by distance: every wall leans to the next corner.
-// {@link rotateToMatch} compares shapes by distance, so it can miss when proportions differ (an
+// {@link matchingStart} compares shapes by distance, so it can miss when proportions differ (an
 // L with an arm 4.7 mm thick instead of 4.9, a flat hexagon), or stop part way along a rounded
 // corner. {@link lineUpShift} checks its answer by the points themselves.
 
@@ -628,7 +695,7 @@ function wallWarp(lower, upper, shift = 0) {
 
 /**
  * How many vertices further on `upper` should start so that its points, taken in order, lie
- * nearest to `lower`'s once both are centred. `0` keeps the start {@link rotateToMatch} found,
+ * nearest to `lower`'s once both are centred. `0` keeps the start {@link matchingStart} found,
  * and so does any answer that would undo a real twist: another corner is taken only when the
  * outline is hardly turned from there. So does one where either start has no turn to go by.
  *
@@ -985,6 +1052,48 @@ function twistedRing({ pointsMm, untwistedMm }) {
  */
 
 /**
+ * Which corner of a pair's upper ring corresponds to one of its lower ring, and how far apart the two
+ * shapes then lie ({@link shapesApart}).
+ *
+ * @typedef {(pair: number, lowerCorner: number) => { start: number, off: number }} StartMatcher
+ */
+
+/**
+ * The start matching of every neighbouring pair of rings, on their corners only, each worked out once:
+ * the starts tried for the bottom ring mostly meet the same corners again higher up.
+ *
+ * @param {readonly TwistedRing[]} rings Ascending Z.
+ * @param {readonly boolean[]} asTheyStand {@link planLoftFrom}'s.
+ * @param {readonly SideFlags[]} flagsByRing {@link planLoftFrom}'s.
+ * @returns {StartMatcher}
+ */
+function startMatcher(rings, asTheyStand, flagsByRing) {
+  /** @template T @param {(key: number) => T} make @returns {(key: number) => T} */
+  const once = (make) => {
+    /** @type {T[]} */
+    const made = []
+    return (key) => (made[key] ??= make(key))
+  }
+  /** @param {'built' | 'untwisted'} view */
+  const shapes = (view) =>
+    once((level) => {
+      const corners = rings[level][view].filter((_, vertex) => !flagsByRing[level]?.[vertex])
+      return { corners, signatureFrom: once((start) => shapeSignature(corners, start)) }
+    })
+  const views = { built: shapes('built'), untwisted: shapes('untwisted') }
+  const pairs = asTheyStand.map((stands, pair) => {
+    const shape = views[stands ? 'built' : 'untwisted']
+    return once((lowerCorner) => {
+      const target = shape(pair).signatureFrom(lowerCorner)
+      const { corners, signatureFrom } = shape(pair + 1)
+      const start = matchingStart(target, corners, signatureFrom)
+      return { start, off: shapesApart(signatureFrom(start), target) }
+    })
+  })
+  return (pair, lowerCorner) => pairs[pair](lowerCorner)
+}
+
+/**
  * Start and join the rings, matching them on their corners only: the vertices not flagged.
  *
  * @param {readonly TwistedRing[]} rings Ascending Z.
@@ -992,12 +1101,12 @@ function twistedRing({ pointsMm, untwistedMm }) {
  *   their twist on, instead of before it.
  * @param {readonly SideFlags[]} flagsByRing {@link onStraightSide} of each; empty, every vertex is
  *   a corner.
- * @param {number} bottomStart Which vertex the bottom ring starts at.
- * @param {readonly Joint[]} [known] How each pair is joined, when every ring already starts at its
- *   corresponding vertex: nothing is matched then.
+ * @param {number} bottomCorner Which of its corners the bottom ring starts at.
+ * @param {StartMatcher | readonly Joint[]} match Of the same rings; or how each pair is joined, when
+ *   every ring is already listed from its corresponding corner: nothing is matched then.
  * @returns {LoftPlan}
  */
-function planLoftFrom(rings, asTheyStand, flagsByRing, bottomStart, known) {
+function planLoftFrom(rings, asTheyStand, flagsByRing, bottomCorner, match) {
   /** @type {Vec2Mm[][]} */
   const started = []
   /** @type {SideFlags[]} */
@@ -1021,22 +1130,26 @@ function planLoftFrom(rings, asTheyStand, flagsByRing, bottomStart, known) {
   let below = { built: [], untwisted: [] }
   /** @type {TwistedRing[]} */
   const turned = []
+  /** Which of its corners the ring starts at. */
+  let corner = bottomCorner
   rings.forEach((ring, level) => {
     const flags = flagsByRing[level] ?? []
     /** @type {Joint | null} */
     let joint = null
-    let first = bottomStart
-    if (level > 0 && known) {
-      joint = known[level - 1]
+    if (level > 0) {
+      if (typeof match === 'function') {
+        const view = asTheyStand[level - 1] ? 'built' : 'untwisted'
+        const corners = atCorners(ring[view], flags)
+        const { start } = match(level - 1, corner)
+        joint = jointBetween(below[view], from(corners, start))
+        corner = (start + (joint.shift ?? 0)) % corners.length
+      } else {
+        joint = match[level - 1]
+        corner = 0
+      }
       joints.push(joint)
-      first = 0
-    } else if (level > 0) {
-      const view = asTheyStand[level - 1] ? 'built' : 'untwisted'
-      const matched = rotateToMatch(below[view], atCorners(ring[view], flags))
-      joint = jointBetween(below[view], matched)
-      joints.push(joint)
-      first = ring[view].indexOf(matched[joint.shift ?? 0])
     }
+    const first = atCorners([...ring.built.keys()], flags)[corner]
     turned.push({ built: from(ring.built, first), untwisted: from(ring.untwisted, first) })
     started.push(turned[level].built)
     sideFlags.push(from(flags, first))
@@ -1166,27 +1279,46 @@ function wallTravel(plan, asTheyStand) {
 }
 
 /**
- * Start and join the rings from the bottom start whose walls travel least. One whose walls cross is
- * passed over while there is another whose walls do not (`TODO/core-191`): more starts to choose
- * from must not pinch a Loft that was sound.
+ * Start and join the rings from the one of {@link startCandidates} whose walls travel least. One whose
+ * walls cross is passed over while there is another whose walls do not (`TODO/core-191`): more starts to
+ * choose from must not pinch a Loft that was sound.
  *
  * @param {readonly TwistedRing[]} rings Ascending Z.
  * @param {readonly boolean[]} asTheyStand {@link planLoftFrom}'s.
+ * @param {boolean} ranked Whether to rank the starts of an outline that could start anywhere, or to keep
+ *   to its farthest +X and −X ends.
  * @param {readonly SideFlags[]} [flagsByRing] {@link planLoftFrom}'s.
  * @returns {LoftPlan}
  */
-function planLoft(rings, asTheyStand, flagsByRing = []) {
+function planLoft(rings, asTheyStand, ranked, flagsByRing = []) {
   // The bottom ring starts by the same rule as the pair it belongs to.
   const bottom = rings[0][asTheyStand[0] ? 'built' : 'untwisted']
   const corners = bottom.filter((_, vertex) => !flagsByRing[0]?.[vertex])
+  const match = startMatcher(rings, asTheyStand, flagsByRing)
+  /** How far apart the pairs lie in all, each matched from where the one below it was. @param {number} corner */
+  const mismatch = (corner) => {
+    let total = 0
+    let at = corner
+    for (let pair = 0; pair < asTheyStand.length; pair += 1) {
+      const { start, off } = match(pair, at)
+      total += off
+      at = start
+    }
+    return total
+  }
+  const best = () =>
+    bestMatched(
+      corners.map((_, corner) => mismatch(corner)),
+      Math.max(MIN_RANKED_STARTS, Math.floor(RANKED_PAIR_PLANS / asTheyStand.length)),
+    )
   /** @type {LoftPlan | null} */
   let usual = null
-  const groups = startCandidates(corners)
+  const groups = startCandidates(corners, ranked ? best : null)
   for (const group of groups) {
     /** @type {{ plan: LoftPlan, travel: number }[]} */
     let tried = []
     for (const corner of group) {
-      const plan = planLoftFrom(rings, asTheyStand, flagsByRing, bottom.indexOf(corners[corner]))
+      const plan = planLoftFrom(rings, asTheyStand, flagsByRing, corner, match)
       const travel = wallTravel(plan, asTheyStand)
       tried.push({ plan, travel })
       // The same shape all the way up: nothing can beat it, and it saves matching a circle twice.
@@ -1431,22 +1563,23 @@ function asMatched(rings, asTheyStand) {
 
 /**
  * The same plan with its pairs that are joined by distance lined up on the outlines' lines of symmetry,
- * where they are not already. The plan itself when no direction is common to all of them, when a pair
- * joined corner to corner is not even about it, or when the new walls would cross with their Twist on.
+ * or the plan itself where they already are, or where every pair is joined corner to corner. `null` when no
+ * direction is common to all of them, when a pair joined corner to corner is not even about it, when it
+ * would take more than {@link MAX_LOFT_POINTS} stations, or when the new walls would cross with their Twist on.
  *
  * @param {LoftPlan} plan
  * @param {readonly boolean[]} asTheyStand {@link planLoftFrom}'s.
- * @returns {LoftPlan}
+ * @returns {LoftPlan | null}
  */
 function evenedOut(plan, asTheyStand) {
   const { joints, scales, sideFlags, started, turned } = plan
   if (joints.every(({ matched }) => matched)) return plan
   const matchedRings = asMatched(turned, asTheyStand)
   const direction = sharedMirrorDirection(matchedRings)
-  if (direction === null) return plan
+  if (direction === null) return null
 
   const crossings = matchedRings.map((ring) => lineCrossings(centredRing(ring), direction))
-  if (crossings.some((found) => found.length === 0)) return plan
+  if (crossings.some((found) => found.length === 0)) return null
   // Where the plan has them on the scale all its rings share, to see which it joins already.
   const places = crossings.map((found, level) => {
     const fractions = vertexFractions(started[level])
@@ -1469,7 +1602,7 @@ function evenedOut(plan, asTheyStand) {
     // Corners a station apart are joined as one, so no closer than that can be asked of a pair of them.
     const within = matched ? SHARED_STATION_EPS : MIRROR_RATIO
     const joined = places[index + 1].findIndex((place) => together(place, places[index][picked[index]], within))
-    if (joined < 0 && matched) return plan
+    if (joined < 0 && matched) return null
     if (joined < 0) even = false
     picked.push(joined < 0 ? 0 : joined)
   }
@@ -1493,11 +1626,11 @@ function evenedOut(plan, asTheyStand) {
     return [false, ...along.slice(after + 1), ...along.slice(0, share === 0 ? after : after + 1)]
   })
   const cornerCounts = rings.map(({ built }, level) => built.length - flags[level].filter((along) => along).length)
-  if (joints.some(({ shift }, index) => shift !== null && cornerCounts[index] !== cornerCounts[index + 1])) return plan
+  if (joints.some(({ shift }, index) => shift !== null && cornerCounts[index] !== cornerCounts[index + 1])) return null
   const lined = planLoftFrom(rings, asTheyStand, flags, 0, joints.map(({ shift, matched }) => ({ shift: shift === null ? null : 0, matched })))
   // No outline has a vertex on the line there: the crossings have served.
   const stations = starts.every(({ share }) => share > 0) ? lined.stations.slice(1) : lined.stations
-  if (stations.length > MAX_LOFT_POINTS) return plan
+  if (stations.length > MAX_LOFT_POINTS) return null
   // The rings are still listed from the vertex they were.
   const usual = lined.started[0].indexOf(started[0][0])
   const first = stations.findIndex(({ vertexOf }) => vertexOf[0] === usual)
@@ -1507,23 +1640,24 @@ function evenedOut(plan, asTheyStand) {
   }
   // Leaning walls can follow a Twist a little farther one way than even ones do, so here it counts:
   // a Loft whose Twist was followed keeps the walls that follow it.
-  return planCrosses(listed, asTheyStand.map(() => true)) ? plan : listed
+  return planCrosses(listed, asTheyStand.map(() => true)) ? null : listed
 }
 
 /**
- * The plan to build: matched on corners alone when that joins a pair corner to corner which
- * counting every vertex does not, and otherwise exactly the plan with every vertex counted.
+ * The plan matched on corners alone when that joins a pair corner to corner which counting every
+ * vertex does not, and otherwise exactly the plan with every vertex counted.
  *
  * @param {readonly TwistedRing[]} rings Ascending Z.
  * @param {readonly boolean[]} asTheyStand {@link planLoft}'s.
+ * @param {boolean} ranked {@link planLoft}'s.
  * @returns {LoftPlan}
  */
-function chooseLoftPlan(rings, asTheyStand) {
-  const plan = planLoft(rings, asTheyStand)
+function cornerPlan(rings, asTheyStand, ranked) {
+  const plan = planLoft(rings, asTheyStand, ranked)
   /** @param {readonly SideFlags[]} flagsByRing @returns {LoftPlan | null} */
   const mended = (flagsByRing) => {
     if (!flagsByRing.some((flags) => flags.includes(true))) return null
-    const onCorners = planLoft(rings, asTheyStand, flagsByRing)
+    const onCorners = planLoft(rings, asTheyStand, ranked, flagsByRing)
     const meet = cornersMeet(rings, plan, flagsByRing)
     const mends = onCorners.joints.some(({ shift }, index) => shift !== null && !meet[index])
     const loses = onCorners.joints.some(({ matched }, index) => !matched && meet[index])
@@ -1531,7 +1665,24 @@ function chooseLoftPlan(rings, asTheyStand) {
   }
   const flagsByRing = rings.map(({ untwisted }) => onStraightSide(untwisted))
   const rounded = withRoundedSides(rings, asTheyStand, flagsByRing)
-  return evenedOut((rounded === flagsByRing ? null : mended(rounded)) ?? mended(flagsByRing) ?? plan, asTheyStand)
+  return (rounded === flagsByRing ? null : mended(rounded)) ?? mended(flagsByRing) ?? plan
+}
+
+/**
+ * The plan to build: even to both sides where the outlines are symmetric in the same direction. Their line
+ * of symmetry says where to start then, so the starts are ranked only when that settles nothing
+ * (`TODO/core-212`).
+ *
+ * @param {readonly TwistedRing[]} rings Ascending Z.
+ * @param {readonly boolean[]} asTheyStand {@link planLoft}'s.
+ * @returns {LoftPlan}
+ */
+function chooseLoftPlan(rings, asTheyStand) {
+  const symmetric = sharedMirrorDirection(asMatched(rings, asTheyStand)) !== null
+  const even = symmetric ? evenedOut(cornerPlan(rings, asTheyStand, false), asTheyStand) : null
+  if (even !== null) return even
+  const plan = cornerPlan(rings, asTheyStand, true)
+  return (symmetric ? evenedOut(plan, asTheyStand) : null) ?? plan
 }
 
 /**

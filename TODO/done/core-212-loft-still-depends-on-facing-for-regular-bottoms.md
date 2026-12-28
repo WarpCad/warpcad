@@ -6,8 +6,24 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-27 (found while building core-191)
 depends: [core-191, core-192]
-status: open
+status: done
 ---
+
+**Shipped (2026-12-28).** The start of a circle, ellipse, slot, rounded rectangle, regular polygon of five or more
+corners or gear is now taken from the rings above, not from the plane's X axis: its vertices are ranked by how well those
+rings match from there and the best are planned (64 pair plans, at least 8 starts). Driven by script on a production
+build, Chromium, Firefox and WebKit 1440x900: a 5 mm radius circle under the L is 617.836 mm3 as drawn and with the L
+turned a quarter turn (before: 581.62 as drawn), and a 10 mm radius circle under a 30 mm NACA 2412 is 1213.676 (before
+1128.477); each unioned with a Cube exported with 0 open sides. **Saved Lofts with such a bottom under an outline not
+symmetric the same way change shape**, asked in `TODO/OWNER.md` Q342. Rules, figures and leftovers are in
+`docs/decisions/geometry-kernel.md`, `core-212`.
+
+Limits: some Lofts of three slices (an ellipse under an S by 6.7 %), Lofts needing more than 256 shared stations, and two
+like polygons or gears half a tooth apart with a Twist can still depend on facing. No rounded rectangle was drawn in the
+app (the Sketch tools have no corner radius).
+
+**For the release notes** (`CHANGELOG.md` is generated from commit subjects): "A Loft from a circle, a regular polygon, a
+rounded outline or a gear is now the same solid whichever way both outlines face; some saved Lofts change shape."
 
 ## Problem
 

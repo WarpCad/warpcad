@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 239 (numbers between Q16 and Q341, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 240 (numbers between Q16 and Q342, with gaps; 99 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 43 | about 200 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 22 + 15 | ~65 + 54 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -215,6 +215,21 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Follow-up:** Relax: move `core-182` back into the Findings table and Next up, ▶ Ready. Keep: retire the finding to `TODO/done/` as not fixed, with its ledger rows.
 
 **If deferred:** the finding stays held and nothing changes.
+
+#### Q342 · Keep saved Lofts changing so round and regular bottom outlines no longer depend on which way they face (core-212)?
+
+**Question:** Assumed that building the same solid whichever way both outlines face is worth some saved Lofts changing shape when opened. It affects a Loft whose bottom outline is a circle, ellipse, slot, rounded rectangle, regular polygon of five or more corners or gear, under an outline that is not symmetric the same way. A 5 mm radius circle under a 15 x 20 mm L with 4 mm arms, 6 mm up, was 582 or 610 mm3 by which way the L faced, and is 618 both ways. Keep that?
+
+**Background:** Changes are nearly always slightly fuller. Under an L or irregular outline: about 0.2 to 2 % at the median by bottom shape, up to 20 %. A circle under a wing section: about 8 %. Under a Z or S: about 1 to 10 % at the median and up to 49 %. With a Twist: up to 58 %. A gear under a plain rectangle changes by a median of 6.6 %, at most 17.8 %. Unchanged in what was tried: circles, ellipses, rounded rectangles and polygons under plain rectangles or circles, wings, and the Lofts of the specs, both tugboats and the docs. It is not released. Reverting it is one commit and leaves Q326, Q337 and Q338 as they are; it builds on Q337, so reverting that (or Q326) would take this with it. The circle under the L and the circle under a wing were driven in the app; the old figures and the rest were measured by script.
+
+**Options:**
+- **Keep it (Recommended):** no work. The release note says saved Lofts can change.
+- **Revert before the release:** saved Lofts keep their old shape, and these depend on facing again.
+- **Explain more**
+
+**If deferred:** it stays.
+
+**Answer:** question
 
 #### Q338 · Some saved Lofts change shape so that symmetric outlines get even walls. Keep this (core-192)?
 

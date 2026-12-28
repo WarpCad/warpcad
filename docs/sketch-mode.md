@@ -404,11 +404,12 @@ rectangle, 6 mm up, holds 532 mm³, and under a 16 × 6 mm one it holds the same
 The walls can still lean where the corners of one outline are joined to the corners of the other at
 a slant, as a rectangle under a rhombus.
 
-Most other shapes also stay the same however you turn or mirror all of the outlines together. The
-exceptions are Lofts whose bottom outline is a circle, an ellipse, a rounded rectangle, a regular
-polygon of five or more sides, or something with many corners, such as a gear, under an outline that
-is not symmetric the same way. For example, a circle of 5 mm radius under the L above holds
-582 mm³. Turn the L a quarter turn, which is the whole Loft turned, and it holds 610 mm³.
+Other shapes also stay the same however you turn or mirror all of the outlines together. For
+example, a circle of 5 mm radius under the L above holds 618 mm³, and it still does with the L turned
+a quarter turn. A difference can remain in a few cases: some Lofts of three slices (nearly always
+too small to matter, but a few percent for an ellipse or a circle under an S shape), very finely
+drawn outlines such as two large ellipses, and two like polygons or gears set half a tooth apart
+with a Twist.
 
 ### How much a Loft can twist between two slices
 

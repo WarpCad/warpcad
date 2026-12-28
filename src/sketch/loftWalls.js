@@ -72,16 +72,34 @@ function volume6(a, b, c, d) {
 }
 
 /**
- * Whether an edge of one triangle runs clean through the inside of the other. Triangles that only
- * share a corner or an edge, as neighbours in a wall do, never count.
+ * Whether two triangles cross: an edge of one runs clean through the inside of the other. Triangles
+ * that only share a corner or an edge, as neighbours in a wall do, never count.
  *
  * @param {readonly Point3[]} one
  * @param {readonly Point3[]} other
  * @returns {boolean}
  */
-function pierces(one, other) {
+function trianglesCross(one, other) {
+  // Most pairs end here: one lies wholly to one side of the plane of the other, so neither meets it.
   const [a, b, c] = other
-  const side = one.map((point) => volume6(a, b, c, point))
+  const oneSides = [volume6(a, b, c, one[0]), volume6(a, b, c, one[1]), volume6(a, b, c, one[2])]
+  if (Math.min(...oneSides) > PIERCE_EPS || Math.max(...oneSides) < -PIERCE_EPS) return false
+  const [d, e, f] = one
+  const otherSides = [volume6(d, e, f, a), volume6(d, e, f, b), volume6(d, e, f, c)]
+  if (Math.min(...otherSides) > PIERCE_EPS || Math.max(...otherSides) < -PIERCE_EPS) return false
+  return pierces(one, oneSides, other) || pierces(other, otherSides, one)
+}
+
+/**
+ * Whether an edge of one triangle runs clean through the inside of the other.
+ *
+ * @param {readonly Point3[]} one
+ * @param {readonly number[]} side How far each of its corners lies to one side of the other's plane.
+ * @param {readonly Point3[]} other
+ * @returns {boolean}
+ */
+function pierces(one, side, other) {
+  const [a, b, c] = other
   for (let index = 0; index < 3; index += 1) {
     const next = (index + 1) % 3
     const [p, q] = [side[index], side[next]]
@@ -141,7 +159,7 @@ export function wallsCross(lower, upper) {
     for (let later = index + 1; later < triangles.length && triangles[later].minX <= one.maxX; later += 1) {
       const other = triangles[later]
       if (other.minY > one.maxY || other.maxY < one.minY) continue
-      if (pierces(one.corners, other.corners) || pierces(other.corners, one.corners)) return true
+      if (trianglesCross(one.corners, other.corners)) return true
     }
   }
   return false

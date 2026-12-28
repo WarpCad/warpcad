@@ -7001,3 +7001,16 @@ line on the card and in the tools' answers -> diff of src/ai/tools/strength.js a
 unrounded judgement, never shown as 1 -> src/ai/tools/strength.spec.js and stress.spec.js in this commit
 Stress analysis margin is across layers only -> layerCheck in src/core/analysis/fem/solveStatic.js
 **To Add:** a screenshot of the card with the line
+
+## [2026-12-28T16:25:00Z] — Lofts over round outlines no longer depend on facing (core-212)
+
+**Post:** WarpCad fix, not released yet: a Loft from a circle up to an L shape held 582 or 610 mm3 depending on which way the L faced. It holds 618 both ways now. A circle has no corner to start from, so the start is now taken from the outlines above. Built with Claude Code. #CAD #OpenSource
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+582 or 610 before -> script figures from the Opus half, and TODO/done/core-192 drive
+618 both ways -> app drive and e2e/sketch-primitive.e2e.js, this run
+start taken from the rings above -> diff (src/sketch/resample.js)
+not released -> not pushed, lane landing
+**To Add:** picture of the circle under the L

@@ -759,9 +759,9 @@ sound both ways).
 
 Limits:
 
-- Unless all the outlines are symmetric in the same direction (`core-192`, below), the bottom outline still depends on
-  facing when it is a circle, an ellipse, a rounded rectangle, a regular polygon of
-  five or more corners, or has more than 14 hull corners (a gear) (`core-212`).
+- Closed by `core-212`, below: where the bottom outline is a circle, an ellipse, a rounded rectangle, a regular
+  polygon of five or more corners, or has more than 14 hull corners (a gear), and the outlines are not symmetric in the
+  same direction, it still depended on facing.
 - Three slices with a small Twist can still depend on facing, by at most 7.6 % (142 % before); other multi-slice cases by
   at most 0.034 %.
 - The crossing test is skipped for Lofts that need more than 256 shared stations.
@@ -807,6 +807,59 @@ Limits:
 - At an explicit high resolution the extra points may be placed unevenly.
 
 Time (Node): a rectangle under a 250-point circle plans in about 12.7 to 18.2 ms.
+
+### Starts taken from the rings above (`core-212`)
+
+Circles, ellipses, slots, rounded rectangles, regular polygons of five or more corners and outlines of more than 14
+hull corners have no corner of their own to start at, so they still started at the farthest +X or -X end. Now their
+vertices are ranked by how well the rings above match from there (the sum, over neighbouring pairs, of how far apart
+the two shapes lie), the bottoms of that mismatch first. As many are planned as a budget of 64 pair plans allows (64
+starts for two slices, 32 for three, never under 8). The farthest +X and -X ends are always among them. As before, the
+walls that carry the outline sideways least and do not cross win, and where the outlines are symmetric in the same
+direction `core-192` still decides. The test for crossing walls gives the same answers faster.
+
+Volumes in mm3, 6 mm up, both outlines turned 0, 33 and 90 degrees, before and now:
+
+| Bottom under top | Before | Now |
+|:---|:---|:---|
+| 5 mm radius circle under an L of 15 x 20 mm with 4 mm arms | 581.6 / 617.4 / 610.5 | 617.8 |
+| Hexagon of 8 mm radius under a 15 x 9 rectangle drawn turned 20 degrees | 901.5 / 816.6 / 909.0 | 909.0 |
+| 24 x 10 ellipse under the same turned rectangle | 965.9 / 974.7 / 909.7 | 975.0 |
+| 20 x 10 rectangle with 2 mm corners under the L | 937.1 / 964.2 / 991.6 | 991.6 |
+| 10 mm radius circle under a 30 mm NACA 2412 | 1128.3 / 1202.1 / 1213.6 | 1213.6 |
+| 11 x 11 with 1 mm corners under a Z (12 wide, 7 tall, 4 mm bars) turned 105 degrees | 509.8 / 502.1 / 527.6 | 527.6 |
+
+| Rejected | Why |
+|:---|:---|
+| Planning from every vertex | Too slow |
+| Planning from 8 starts | Up to 20 % still depended on facing |
+| Capping the crossing checks | Missed sound starts |
+
+Checked by script on 12,276 random Lofts (slot, circle, octagon, 16-point star, egg or rounded rectangle under a D, T,
+Z, trapezoid, triangle or teardrop, two and three slices, no Twist), each turned and mirrored: one still depends on
+facing by more than 0.1 % (0.16 %, two slices, a trapezoid on top). None newly crosses itself and 331 that crossed no
+longer do, none that was independent of facing changed, and no drawn point was lost. The old and new crossing tests
+agreed on 122,416 ring pairs.
+
+**Saved Lofts with such a bottom outline change shape**, nearly always slightly fuller. Under an L or an irregular
+outline, about 0.2 to 2 % at the median by bottom shape, up to 20 %. A circle under a wing section, about 8 %. Under a Z
+or S, about 1 to 10 % at the median and up to 49 %. With a Twist, up to 58 %. A gear under a plain rectangle changes by
+a median of 6.6 %, at most 17.8 %. Unchanged: circles, ellipses, rounded rectangles and regular polygons under plain
+rectangles or circles, wings, the 668 Lofts captured from the specs, and both tugboats and the e2e and docs Lofts
+rebuilt by script.
+
+Planning time, before and now (Node, ms): a 64-point circle under an L 1.3 and 2.4; a 128-point circle under a wing 10.0
+and 4.3; a 120-point gear under an L 2.4 and 35.7; 24 slices from a 128-point circle to a wing 34 and 75.7.
+
+Limits:
+
+- Three slices still depend on facing, nearly always by under 0.02 %. The exceptions found are an ellipse under an S
+  (6.7 %) and a circle under an S with small Twists (1.5 %, 2 of 960).
+- Lofts needing more than 256 shared stations: at most 1.1 % on large ellipse pairs (measured on an earlier version of
+  this change).
+- Two like polygons or gears set half a tooth apart, with a Twist, are a true tie and still depend on facing.
+- With a Twist, the "Twist not followed" notice shows on slightly fewer Lofts overall, but newly on 28 of 1,200, all of
+  which already showed it when drawn facing another way.
 
 ### Equal point counts (`core-180`)
 
