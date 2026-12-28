@@ -4,7 +4,7 @@ category: core
 kind: finding
 priority: low
 model: opus
-milestone: none — Findings table, filed 2026-12-27 (found while building core-189). Parked 2026-12-27 (filing bar): 11 of 900 generated cases; core-190 and core-207 may explain them
+milestone: none — Findings table, filed 2026-12-27 (found while building core-189). Parked 2026-12-27 (filing bar): 10 of 900 generated cases; core-190 may explain them
 depends: []
 status: deferred
 ---
@@ -12,9 +12,10 @@ status: deferred
 ## Problem
 
 Unions and subtractions of four primitives placed on a whole-millimetre grid, with tilts under about 1.2 degrees:
-11 of 900 write bad sides (open, or used more than once each way), from 3 to 103 of them. The kernel reports 10 of
-the 11. Case 455 has 9 bad sides while `openEdgesOf` reads 0, so it may share the cause of
-[`core-207`](FIND-core-207-written-stl-open-where-the-kernel-counts-none.md). The booleans here are JSCAD's own,
+10 of 900 write bad sides (open, or used more than once each way), from 3 to 103 of them, and the kernel
+reports all 10. An eleventh, case 455 (9 bad sides while `openEdgesOf` read 0), was fixed by
+[`core-207`](done/core-207-written-stl-open-where-the-kernel-counts-none.md): the snap dropped a whole wall from the
+file. The booleans here are JSCAD's own,
 whose merge of flat faces is faulty ([`core-190`](FIND-core-190-other-booleans-still-use-the-faulty-merge.md)); how
 many of these cases that explains is not checked. [`core-165`](DEFER-core-165-two-small-gaps-on-seed-77120263.md) holds
 two smaller leftovers from another generator.
@@ -22,7 +23,7 @@ two smaller leftovers from another generator.
 ## Reproduction
 
 Measured 2026-12-27 on the tree that landed `core-189`. Save as `repro.mjs` and run from the repository root. It prints
-cases 396, 408, 455, 477, 479, 604, 639, 664, 681, 756 and 803.
+cases 396, 408, 477, 479, 604, 639, 664, 681, 756 and 803.
 
 ```js
 const R = process.cwd() // run from the repository root

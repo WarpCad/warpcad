@@ -3717,6 +3717,8 @@ Control names: header **File ▾ → Export…** (`file-export`), which opens th
   two or more bodies in the scope — see the 2026-09-21 re-check.)
 - Step 7: a single `.glb` file downloads and shows the same shape.
 
+**Last run**: 2026-12-28 UTC (`core-207`, lane a3, landing tree; **driven**) — **PASS**: by script on a production build, laptop 1440x900 Chromium. **Export…** dimmed with `Nothing to export` on an empty scene; a Cube and a Cylinder **Union**, then `union-1.stl` (0 open sides, 302 triangles), OBJ and `.glb`. A lofted 40-slice wing split at Z 461: each piece exported alone (the other part hidden by default) and through **Print pieces** has 0 open sides, with **No joint** and with pins; the same steps on a build of the tree before the fix wrote 4 open sides for the upper piece. Not opened in another program; step 5's viewer NOT DRIVEN, nor phone or tablet by hand. Found: the default Text label exports open (`core-213`), unchanged by this task.
+
 **Last run**: 2026-12-27 23:40 UTC (`core-193`, lane a2; **driven**) — **PASS**: by script on a production build, Chromium. 390x844, 820x1180 and 1440x900: **Export…** dimmed with `Nothing to export` on an empty scene, a Cube and a Cylinder **Union**, `union-1.stl` with 0 open sides, then OBJ and `.glb` downloads (sizes only). The same three sizes, light and dark: a bored m2 worm of each hand reads 5,284.658 mm³ and 23.98 x 23.98 x 20 mm; a cross hole through each, then the two exported as one STL with 0 open sides. Not opened in another program; step 5's viewer NOT DRIVEN.
 **Last run**: 2026-12-27 21:10 UTC (`core-189`, lane a1; **driven, and by spec**) — **PASS**: hand-driven by script on a production build at 1440x900, `chromium`, `webkit` and `firefox`: a 64-slice wing opened from a file, Split at Z 555 with no joint, File ▾ → Export and Print pieces; every STL has each side walked exactly once each way (10,240 / 9,292 / 1,638 triangles), no console error; `chromium` again at 71 mm. Steps 1-7 by `export-ui.e2e.js` in the landing pair `webkit-phone` + `firefox-tablet`. No slicer was run.
 **Last run**: 2026-12-27 19:20 UTC (`perf-017`, lane a1; **driven**) — **PASS (STL of a lightened part)**: the same drive, File ▾ → Export…, Chromium, WebKit and Firefox: 360 triangles, 0 unmatched directed edges, 14162.7 mm³ in all three. Not opened in another program.
@@ -4414,6 +4416,8 @@ wing** (no new body, its span about 20 % longer) rather than building a second o
 
 **Repeatable number** (`ai-011`): `ANTHROPIC_API_KEY=… npm run eval:ai -- --case airfoil-wing` runs this
 sentence several times and scores the geometry (`bench/ai/README.md`); it never runs in CI.
+
+**Last run**: 2026-12-28 UTC (`core-207`, lane a3; spec, plus a driven wing split) — **PASS for what this task can affect (plumbing and the exported wing)**: `e2e/ai-scripted.e2e.js`, `e2e/ai-wing.e2e.js` and `e2e/sketch-airfoil.e2e.js` in the landing runs. Split and export of a lofted NACA 4415 wing driven by script (see scenario 11). No live model, no slicer, no step of the scenario driven by hand.
 
 **Last run**: 2026-12-27 23:48 UTC (`core-192`, lane a3; spec) — **PASS for what this task can affect (plumbing and wing geometry)**: `e2e/ai-scripted.e2e.js`, `e2e/ai-wing.e2e.js` (dev specs, 152 passed, 0 failed) and `e2e/sketch-airfoil.e2e.js` (landing pair firefox-tablet + chromium-laptop) green. No step driven by hand. No live model.
 

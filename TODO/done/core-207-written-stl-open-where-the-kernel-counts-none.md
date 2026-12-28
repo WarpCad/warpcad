@@ -6,8 +6,27 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-27 (found while building core-189)
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-28.** The corner the snap moved was not the cause, and nothing moves it now. The STL writer's first
+step, JSCAD's `snapPolygons` inside `generalize`, drops a whole face whose measured area is about 0, and
+`watertight.js` had re-derived that rule and missed two kinds of face: an outline that crosses itself after the snap
+(this wing's needle, whose two halves cancel to exactly 0), and corners lying exactly along a side, whose turn is
+rounding noise scaled to a full unit normal (case 455 of [`core-209`](../FIND-core-209-tilted-unions-and-subtractions-write-bad-sides.md),
+where a 7 by 12 mm wall was missing from the file). Repair and count now run `snapPolygons` on the face itself
+(`leftOutOfFile`); such a face is cut into triangles of its own corners, and where one is still left out of an
+otherwise closed surface, `openEdgesOf` counts the triangles `generalize` returns.
+
+Measured on 1,232 solids: 2 files silently open before, 0 after; no false alarm; every shape that was closed writes
+the same STL bytes. Only this wing and case 455 changed. The wing at 461 mm goes from 4 open sides to 0 with no
+vertex moved and the same volume (26,546 mm3, 766 to 768 triangles); case 455 from 9 to 0 (volume within 1.5e-4 of
+1,421.7 mm3). The count costs up to 0.7 ms more; plain Export does not call it. In the built app (laptop, Chromium),
+exporting the upper piece alone, with the other hidden by default, gave 4 open sides before and 0 after. **Print
+pieces** gave 0 both before and after, since it lays each piece flat first.
+
+Limits: four solids that were already open still give different non-zero numbers for the STL and the count. Solids so
+far from the origin that the STL's 32-bit rounding is coarser than the snap were not tried. No slicer was run.
 
 ## Problem
 
@@ -56,7 +75,7 @@ console.log('openEdgesOf', openEdgesOf(makeWatertight(piece)).openEdges)
 
 Find where the file's triangles and the sides `openEdgesOf` counts part company, make the count see what is written,
 then close the needle. A count that reads more than 0 is better than a silent open file, even before the close.
-Case 455 of [`core-209`](FIND-core-209-tilted-unions-and-subtractions-write-bad-sides.md) also reads 0 with 9 bad
+Case 455 of [`core-209`](../FIND-core-209-tilted-unions-and-subtractions-write-bad-sides.md) also reads 0 with 9 bad
 sides and may share the cause; not checked.
 
 ## Effort

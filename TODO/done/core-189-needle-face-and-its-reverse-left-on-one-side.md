@@ -17,7 +17,7 @@ giving four triangles on one side. The polygons balance, so the kernel counted 0
 result at the repeated corner, so a side walked out and straight back cancels. A neighbour without that corner is still
 taken first, a join that would move the bounding box is refused, and an exact reverse pair goes together. The 71 mm cut
 had the same fault. At 555 mm the raw cut, before any repair, leaves the two cap areas 1.2e-5 mm² apart, so that one
-check uses 4 digits. Found on the way and filed: [`core-207`](../FIND-core-207-written-stl-open-where-the-kernel-counts-none.md),
+check uses 4 digits. Found on the way and filed: [`core-207`](core-207-written-stl-open-where-the-kernel-counts-none.md),
 [`core-208`](../FIND-core-208-wing-split-open-at-some-heights.md) and
 [`core-209`](../FIND-core-209-tilted-unions-and-subtractions-write-bad-sides.md). No slicer was run.
 

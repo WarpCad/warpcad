@@ -9950,3 +9950,20 @@ refused after turn and move -> TODO/done/core-206 file
 cause and 0.34 mm -> docs/decisions/geometry-kernel.md, "Leftover corners are dropped before the inset"
 250 bodies, 228 to 0, 990 builds unchanged -> measurements by the Opus half of this run, recorded in that section
 **To Add:** before and after screenshot
+
+## [2026-12-28T02:08:00Z] — An STL with open sides that nothing warned about (core-207)
+
+**Post:** A fix in WarpCad, not released yet: one piece of a split wing wrote an STL with 4 open sides, and the app's own check counted none, so nothing warned.
+
+The STL writer drops any face whose measured area is about zero. A needle whose outline crosses itself measures exactly zero, and so can a wall with corners lying along one side. Our code had its own copy of that rule and missed both. It now runs the writer's function on the face and cuts a dropped face into triangles the writer keeps. In a sweep of 1,232 solids, silently open files went from 2 to 0.
+
+Built with Claude Code.
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+4 open sides, count 0 -> TODO/done/core-207 file, Problem section; reproduced in a build of the old code this session
+crossing needle and corners along a side -> TODO/done/core-207 file
+runs snapPolygons, cuts into triangles -> diff
+1,232 solids, 2 to 0 -> measurement by the Opus half of this run, TODO/done/core-207 file
+**To Add:** slicer screenshot before and after

@@ -6864,3 +6864,15 @@ not released yet -> git tag --contains 018c2e4c (core-187) lists no tag; latest 
 plate with a hole refused after turn and move -> TODO/done/core-206 file, Problem section; new E2E test red on the old code this session
 leftover corners threw the inset off; now dropped -> diff (dropStraightCorners) and TODO/done/core-206 file
 **To Add:** screenshot of a turned, holed plate with a filleted rim
+
+## [2026-12-28T02:08:00Z] — An STL with open sides that nothing warned about (core-207)
+
+**Post:** WarpCad fix, not released yet: a split wing could write an STL with open sides while the app's own count read zero. The STL writer was dropping a face. The count now asks the writer's own code which faces it drops. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+4 open sides, openEdgesOf 0 -> TODO/done/core-207 file, Problem section
+writer dropped a face; count runs the writer's snap -> diff (leftOutOfFile) and TODO/done/core-207 file
+not released -> not pushed, lane landing
+**To Add:** slicer screenshot of the open wing piece before the fix

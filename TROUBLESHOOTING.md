@@ -625,6 +625,19 @@ total force and the solve's residual were right both times.
 0.5 mm: the stored mesh against the optimiser's own cells subdivided, each with the load centred and off centre. The load's
 place changed the movement about three times (0.27 to 0.75 mm, 0.27 to 0.90 mm); the shape barely at all.
 
+### 2026-12-27 — A whole face missing from an STL the kernel counted as closed
+
+**What happened:** a split wing piece wrote an STL with 4 open sides, and case 455 of `core-209` one with 9, while
+`openEdgesOf` read 0 for both (`core-207`). In case 455 a 7 by 12 mm wall was missing from the file.
+
+**Why it happened:** JSCAD's `snapPolygons` drops a whole face whose measured area is about 0. It reads 0 not only for
+a sliver: corners lying exactly along a side have a turn of 1e-16, scaled to a full unit normal pointing anywhere, and
+those normals can cancel the real ones; and an outline that crosses itself after the snap has two halves that cancel.
+`watertight.js` had re-derived the rule to guess which faces would go, and missed both.
+
+**Fix / Prevention:** ask the function, don't re-derive its rule. `leftOutOfFile` runs `snapPolygons` on the face, and
+where one is left out of an otherwise closed surface, `openEdgesOf` counts the triangles `generalize` returns.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 
 ---

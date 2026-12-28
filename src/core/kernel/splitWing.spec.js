@@ -19,18 +19,19 @@ const { geometries, measurements } = modeling
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 
 /**
- * A NACA wing panel standing on its root, `sliceCount` sections over `spanMm`: chord 150 to 87 mm, with
- * 3 degrees of washout. Built as the app builds a Loft.
+ * A NACA wing panel standing on its root, `sliceCount` sections over `spanMm`: by default chord 150 to 87 mm,
+ * with 3 degrees of washout. Built as the app builds a Loft.
  *
  * @param {number} sliceCount
  * @param {number} spanMm
+ * @param {{ code: string, rootMm: number, taperMm: number, washoutDeg: number, points: number }} [section]
  * @returns {Geom3}
  */
-function wing(sliceCount, spanMm) {
+function wing(sliceCount, spanMm, { code, rootMm, taperMm, washoutDeg, points } = { code: '2412', rootMm: 150, taperMm: 63, washoutDeg: 3, points: 80 }) {
   const slices = Array.from({ length: sliceCount }, (_, index) => {
     const share = index / (sliceCount - 1)
-    const turn = (-3 * share * Math.PI) / 180
-    const pointsMm = naca4('2412', 150 - 63 * share, { points: 80 }).map(([x, y]) => [
+    const turn = (-washoutDeg * share * Math.PI) / 180
+    const pointsMm = naca4(code, rootMm - taperMm * share, { points }).map(([x, y]) => [
       x * Math.cos(turn) - y * Math.sin(turn),
       x * Math.sin(turn) + y * Math.cos(turn),
     ])
@@ -143,5 +144,17 @@ describe('a 64-slice wing cut across its span (TODO/core-177)', { timeout: 30_00
     await expectClosed(negative)
     await expectClosed(positive)
     expect(volumeOf(negative) + volumeOf(positive)).toBeCloseTo(volumeOf(half), 2)
+  })
+
+  // The upper piece's STL had 4 open sides while `openEdgesOf` read 0 (TODO/core-207): the snap crossed a
+  // needle in the cut face over itself, and the serializer left it out.
+  it('a 40-slice wing at 461 mm', async () => {
+    const other = wing(40, 500, { code: '4415', rootMm: 120, taperMm: 40, washoutDeg: 5, points: 60 })
+    const { negative, positive } = bisect(other, 'z', 461).parts
+    await expectClosed(negative)
+    await expectClosed(positive)
+    expect(volumeOf(negative) + volumeOf(positive)).toBeCloseTo(volumeOf(other), 2)
+    expect(measurements.measureBoundingBox(makeWatertight(positive))).toEqual(measurements.measureBoundingBox(positive))
+    expect(capAreaMm2(negative, 461) + capAreaMm2(positive, 461)).toBeCloseTo(0, 6)
   })
 })

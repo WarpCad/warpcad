@@ -30,6 +30,14 @@ declare module '@jscad/modeling/src/operations/booleans/*' {
   export default combine
 }
 
+// The snap the STL serializer runs, and the faces it leaves out (`TODO/core-207`), for
+// `core/kernel/watertight.js`.
+declare module '@jscad/modeling/src/operations/modifiers/snapPolygons.js' {
+  import type { Poly3 } from '@jscad/modeling/src/geometries/poly3/type'
+  const snapPolygons: (epsilon: number, polygons: Poly3[]) => Poly3[]
+  export default snapPolygons
+}
+
 // The slice repair `extrudeFromSlices` runs, for `core/kernel/twist.js`.
 declare module '@jscad/modeling/src/operations/extrusions/slice/repair.js' {
   type Slice = ReturnType<typeof import('@jscad/modeling').extrusions.slice.create>

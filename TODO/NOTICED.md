@@ -16,6 +16,7 @@ closed task's file, a decision record, a spec). No task file, no roadmap row, no
 
 | Date | Seen by | What | Detail |
 |---|---|---|---|
+| 2026-12-28 | `core-207` | Four generated solids that were already open give different non-zero counts for the STL and for `openEdgesOf`. Both report them, so none is silent | [`done/core-207`](done/core-207-written-stl-open-where-the-kernel-counts-none.md) |
 | 2026-12-28 | `ui-237` | At 844 x 390, with any Analyse panel open, the **Navigation controls** toggle is under the panel (panel y 145 to 382, toggle y 338 to 382, or 285 to 329 with the offline strip; three engines). The same before `ui-237`: the panel's 240 px floor (`ui-221`) | [`done/ui-237`](done/ui-237-short-phone-windows-navigation-and-analyse-panel-over-the-toolbar.md) |
 | 2026-12-28 | `core-204` | Editing a step that was already unbuildable to another value that still can't be built is accepted; the row stays broken with the new reason (Chamfer 3 mm to 2 mm and 0.1 mm on the leaning Loft) | [`done/core-204`](done/core-204-open-keeps-the-good-steps.md), `docs/timeline.md` |
 | 2026-12-28 | `core-204` | A `leftBroken` flag set by a merge or by the user stays in the file after the step builds again | [`docs/decisions/document-sync.md`](../docs/decisions/document-sync.md), "As built: `core-204`" |
