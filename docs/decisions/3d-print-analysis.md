@@ -1710,8 +1710,8 @@ accepted are unchanged: 28 of 28 cases are bit-identical, and on 800 random part
 refused as before and 330 got the new sentence.
 
 Two gaps were found and filed as findings: a held, loaded or kept cell over air counted as printed (`core-197`, now
-said in the result, see below), and a target larger than what can be printed can land a shape over the limit (open,
-`core-198`).
+said in the result, see below), and a target larger than what can be printed can land a shape over the limit
+(`core-198`, now said too: see below).
 
 ### Support under the faces that stay (`core-197`)
 
@@ -1768,6 +1768,55 @@ possible.
 
 **Limits.** Pockets have the same gap and only say so under "Not checked" (`gallows` +x and `offset` +x land as pockets
 with nothing counted). The area is measured on the cells. Nothing was printed.
+
+### More kept than prints that way up (`core-198`)
+
+2026-12-28 UTC, Node, the mesh stage. On some beds only part of a body can be printed with nothing under it
+(`printableCells`). Asked to keep more than that share, Lighten could land a shape past its own overhang limit, with the
+count in the tool result only and nothing in the panel.
+
+**Cause.** Over the printable share the optimiser leaves the extra cells at about 2 % density or less. The last step, the
+densest cells as many as the densities add up to, then fills those all but empty cells.
+
+**Said, not capped.** The same sentence group as `core-197`'s now says how much hangs, up to about what share prints,
+and which beds take the whole target. Capping the target was tried by refilling the same field from printable cells
+only. All at 80 % kept unless said, peak stress in MPa, kept today then capped:
+
+| Case, bed | Kept today → capped | Peak today → capped |
+|---|---|---|
+| docs +x | 77.1 → 70 % | 9.42 → 9.41 |
+| offset +x | 74.7 → 55.9 % | 38.4 → 38.3 |
+| shelf +x | 82.5 → 71.9 % | 5.99 → 5.99 |
+| you +z | 86.3 → 76.7 % | 3.06 → 3.05 |
+| mush -z | 65.2 → 57.5 % | 1.22 → 2.09 |
+| zed -z | 83.3 → 79.8 % | 5.70 → 6.67 (moves 0.76 → 2.15 mm) |
+| corner +y | 82.7 → 76.4 % | 8.13 → 53.7 (moves 1.14 → 4.26 mm) |
+
+`ell` -x and `tee` ±x at 80 %, and `post` -x and `offset` -y at 90 %, land today and would fall into two pieces. A cap
+would weaken some parts badly and refuse others. Refusing a bed that joins nothing before the mesh run, and the order
+of the checks, are left as `core-174` made them for the same reason.
+
+**How often.** 18 bodies on 6 beds: `core-197`'s 12 and 6 more chosen before any result (`shelf`, `you`, `mush`, `hook`,
+`ell`, `stairs`). At 50 %, the panel's default, 1 of 86 accepted runs has any such cell (`ell` -y, 2 cells). At 70 %, on
+the 15 beds that print under 72 %, 6 of 9 accepted. At 80 %, on the 49 beds that print under 90 %, 18 of 30 accepted by
+the plain count and 16 by `core-197`'s rule. 28 of the 108 body and bed pairs print less than 80 %, none less than 50 %.
+Under the printable share it still happens in 2 of the fixed cases (`corner` -x at 40 %, `ell` -y at 50 %) and 12 of 414
+random parts, where the minimum member opening or the dropping of a loose piece took away what a cell stood on. The
+sentence then says so and names no share. `post` -x at 90 % has 13 cells by the plain count and none by the rule;
+`offset` -y at 90 % has 27 and 27.
+
+**What the sentence promises, checked.** Every bed it names lands the target with nothing to say: 39 of 39 on the fixed
+bodies and 21 of 21 on random parts. Keeping the share it gives left nothing but the staying faces on 20 of 20 fixed
+runs and 20 of 22 random ones; the other two left one cell each, so it says "up to about". The `lighten-part` answer's
+`support.areaMm2` is now every cell's underside, not only the staying faces'.
+
+**Unchanged.** 160 of 160 accepted results are bit-identical and 47 of 47 refusals read the same; 135 sentences are as
+they were and 25 changed. On random parts, 452 landed identically and 107 were refused as before.
+
+**Limits.** Pockets are not looked at, and an over-share target can land as pockets (`docs` +x, `stairs` +z at 80 %).
+The printable share ignores bridges, so it can read a little low. Keeping less does not always need less support
+(`shelf` +x: 1,152 mm² at 80 %, 1,280 at 71 %) and can be much weaker (`corner` +y). That less was kept than asked is
+not said in words; the panel's **Kept** figure shows it. Nothing was printed.
 
 ### Wait and memory
 

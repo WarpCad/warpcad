@@ -482,6 +482,42 @@ describe('lighten_part — support under a face that must stay (TODO/FIND-core-1
   })
 })
 
+describe('lighten_part — more kept than prints that way up (TODO/FIND-core-198)', () => {
+  /** A shelf half way up a wall, held at the wall's back, 80 % kept. @param {number[]} buildDirection */
+  function shelf(buildDirection) {
+    const document = createDocument()
+    document.append({ id: 'wall', op: 'primitive.cuboid', name: 'Wall', params: { size: [6, 16, 28], center: [3, 8, 14] } }, { origin: 'local' })
+    document.append({ id: 'shelf', op: 'primitive.cuboid', name: 'Shelf', params: { size: [22, 16, 6], center: [17, 8, 15] } }, { origin: 'local' })
+    document.append({ id: 'whole', op: 'boolean.union', name: 'Whole', target: 'wall', operands: ['shelf'], consumes: ['wall', 'shelf'] }, { origin: 'local' })
+    return { document, input: { ...BRACKET, ids: [document.bodies()[0].id], target: { volumeFraction: 0.8 }, buildDirection, cellCount: 600, maxIterations: 40 } }
+  }
+
+  it('one sentence says so in the answer, the summary and the panel, with what to keep, and the part still lands', async () => {
+    const { document, input } = shelf([-1, 0, 0])
+    const outcome = await /** @type {any} */ (optimiseLighten(document, input, { byHand: true })).pending
+    const { support, summary, optimisation, mesh } = outcome.result
+    expect(support.line).toMatch(/^Printed on its \+X face, the part needs support: about \d+ mm² has nothing to print on.*\. Up to about \d\d % can be kept that way up with no support, except under .* faces\./)
+    expect(summary.split(support.line)).toHaveLength(2)
+    expect(lightenPanelCardOf(outcome.result, outcome.margin)?.note).toBe(support.line)
+    // Every cell over the limit is in the figure, but those within the cells' own rounding or in a short bridge.
+    expect(optimisation.overhang.unsupportedCells).toBeGreaterThan(0)
+    expect(support.areaMm2).toBeGreaterThan(optimisation.overhang.unsupportedFaceCells * mesh.cellSizeMm ** 2)
+    expect(outcome.result.warning ?? '').not.toMatch(/support/)
+    expect((await call(makeContext({ document }), 'lighten_part', input)).body.id).toBeTruthy()
+  })
+
+  it('on a bed it names, as much is kept and nothing is said', async () => {
+    const { document, input } = shelf([0, 1, 0])
+    const outcome = await /** @type {any} */ (optimiseLighten(document, input, { byHand: true })).pending
+    expect(outcome.result.support).toBeUndefined()
+    expect(outcome.result.optimisation.overhang.unsupportedCells).toBe(0)
+  })
+
+  it('the Assistant is told that a large target can need support', () => {
+    expect(/** @type {any} */ (createLightenTool()).description).toMatch(/so can a target larger than prints that way up: for a mesh support\.line says when/)
+  })
+})
+
 describe('lighten_part — in the worker, with progress, Stop and a stale body', () => {
   it('posts the optimisation to the analysis worker, asks it to decimate, and reports progress that never goes backwards, ending at 1', async () => {
     const { document, id } = block()

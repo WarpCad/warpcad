@@ -1,5 +1,19 @@
 # BlueSky Posts
 
+## [2026-12-28T04:50:00Z] — Keep more than prints, and be told (core-198)
+
+**Post:** Ask WarpCad's Lighten to keep more of a part than prints without support, and the extra could hang with nothing said in the panel. Now it says how much, about what share needs none, and which face to print on when it can tell. Not released yet. #CAD #3DPrinting
+
+Built with Claude Code.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+1,200 mm², 71 %, −Y or +Y take 80 % -> production build, the docs' shelf example, run by script this session
+nothing said before -> Node, the old source
+not released yet -> committed, not pushed
+**Not checked:** nothing was printed or load-tested; no real phone or tablet
+
 ## [2026-12-28T02:22:00Z] — A straight pull that bent the part (core-202)
 
 **Post:** A straight pull could bend a lightened part in WarpCad's Stress analysis: 0.70 mm where Lighten worked out 0.26. Newly lightened meshes now save where each face's middle was, and read 0.27. Older ones need lightening again. Not released yet. #CAD #OpenSource

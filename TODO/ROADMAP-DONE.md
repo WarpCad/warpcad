@@ -1328,6 +1328,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-202` | Stress analysis no longer bends a lightened part that is pulled straight: Lighten saves where each loaded or kept face's middle was, and a load on that side acts through it. [`done/core-202`](done/core-202-stress-analysis-bends-a-pulled-lightened-mesh.md) | M |
 | ✅ `core-197` | Lighten says how much support the faces it must keep need, when they would print over nothing. [`done/core-197`](done/core-197-lighten-accepts-a-face-over-air.md) | M |
 | ✅ `core-213` | Every Text label tried is a closed solid: the area its strokes cover is found flat and extruded once, so `Label`, `8` and `208` export with 0 bad sides. `8` gets its holes back; saved labels with overlapping strokes report less volume. No task filed. [`done/core-213`](done/core-213-text-labels-export-an-open-stl.md) | Finding | M |
+| ✅ `core-198` | Lighten says when more is kept than prints that way up: how much needs support, about what share needs none, and which beds take it all. [`done/core-198`](done/core-198-lighten-over-the-overhang-limit-is-not-told.md) | M |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2201,5 +2202,6 @@ convention going forward.
 | `core-202` | 2026-12-28 02:22 | about 49m from the start at 01:33 UTC to this row, the Opus half included, part of it queued behind other lanes for the slot and the landing turn. Opus wrote the code and tests; Sonnet drove, documented and landed it. |
 | `core-197` | 2026-12-28 03:00 | about 63m from the claim at 01:56 UTC to this row (Opus half, then Sonnet half), during the landing run; some of it queued behind other lanes for the slot |
 | `core-213` | 2026-12-28 04:25 | about 2h05m from the claim at 02:22 UTC to this row (Opus half, then Sonnet half); about an hour of it queued behind other lanes for the slot |
+| `core-198` | 2026-12-28 04:35 | about 1h25m from the claim at 03:12 UTC to this row (Opus half, then Sonnet half), during the landing run; much of it queued behind other lanes for the slot |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

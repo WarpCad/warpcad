@@ -321,15 +321,15 @@ prints. The Assistant asks for any you leave out, because it will not guess wher
 2. When it finishes, the activity row reads *Lightened* and the part's name, and starts its summary with
    *Editable: …* or *A mesh, not editable: …*.
 3. The reply gives the mass before and after in grams, the new peak stress in MPa with its stated accuracy,
-   and what it assumed and did not check. For a mesh, it also says when the faces that must stay need support that
+   and what it assumed and did not check. For a mesh, it also says when the result needs support that
    way up: see [When it cannot be printed that way up](#when-it-cannot-be-printed-that-way-up).
 4. Not what you wanted? Tap **Undo AI turn**. The part is back as it was.
 
 **What it keeps.** The material under every load and every kept face, and for a mesh no overhang steeper than
 the printer's limit (45 degrees from the build direction unless you say otherwise) and no member thinner than a
 printable wall. Say which way the part prints: a part printed on its back face has the build direction out of that
-face. The overhang limit is for the material Lighten shapes. The faces that must stay are not held to it, and can need
-support: see [When it cannot be printed that way up](#when-it-cannot-be-printed-that-way-up).
+face. The overhang limit is for the material Lighten shapes. The faces that must stay are not held to it, and a part
+you keep more of than prints that way up cannot all meet it, so either can need support: see [When it cannot be printed that way up](#when-it-cannot-be-printed-that-way-up).
 
 **Where the faces end up.** A flat held, loaded or kept face that is square to the X, Y or Z axis stays in the
 original's own plane. A mesh has a small chamfer, half a cube wide, along the edges of such a face, and steps a
@@ -540,15 +540,33 @@ as it is would need support that way up too. Those faces need none with its −Y
 
 - The area is measured on the small cubes and given to two figures, so treat it as a rough size.
 - *The part as it is would need support that way up too* means the faces that stay were over a gap, or some other part
-  of your own shape was. *The lightening took away what was under them* means your part needed no support that way up.
-- The beds named are ones where those faces need no support. It does not promise that the whole part prints without
-  any there. When no bed is certain, the sentence names none.
+  of your own shape was. *The lightening took away what was under them* (or *under it*) means your part needed no
+  support that way up.
+- The beds named after *Those faces need none* are ones where the faces that stay need no support. That does not
+  promise that the whole part prints without any there. When no bed is certain, the sentence names none.
 - A gap of 10 mm or less with material at both ends is not counted. A filament printer can usually bridge that much,
   as a common rule of thumb; yours may do better or worse.
 - Pockets are not checked for this. An **Editable** result says so under **Not checked**.
 
-One more case is not caught, so look at the shape before you print it: if you keep more of the part than can be printed
-that way up, the result can lean past 45° in places.
+**Keeping more than prints that way up.** Some ways up, only part of a shape can be printed with nothing under it. Ask
+to keep more than that and Lighten still gives you the result, with the last of the material leaning past 45° or
+starting over nothing. For a mesh, the same note says how much hangs, up to about what share can be kept with no
+support, and which beds take the whole share you asked for.
+
+**Example.** Make a shelf on a wall: a **Cube** 6 × 40 × 50 mm at X `-20`, Y `0`, Z `25`, and a **Cube** 40 × 40 × 6 mm
+at X `3`, Y `0`, Z `25`. Select both and press **Union**. Then, in **Analyse → Lighten**:
+
+1. **Held face** **−X**, **Load face** **+X**, **Force** `60` N, **Direction** **Down**, **Keep solid** **−X**, **Keep**
+   `80` %, **Prints on** **+X**, and tap **Lighten**. The result is a mesh, and the note reads *Printed on its +X face, the
+   part needs support: about 1,200 mm² has nothing to print on. Up to about 71 % can be kept that way up with no support,
+   except under its held, loaded and kept faces. With its −Y or +Y face on the bed, 80 % can be kept with no support.*
+2. Tap **Discard**, then **−Y** under **Prints on** and **Lighten** again. This time you get *Editable: 2 pockets in
+   one sketch*, and no note about support.
+
+To follow the note you have two choices. Printing on one of the named beds keeps as much as you asked for. Keeping less,
+on the same bed, can make the part weaker or move more, and can even need more support than before, so compare the new
+**Peak stress** and read the note again before you print. Even under the share the note gives, a cell or two can be
+left hanging, and the note then says so.
 
 **Discard** drops the result and brings the form back as you filled it in. Editing the bracket, closing the panel
 or opening another analysis drops it too. Nothing is written to the project until **Apply**. The panel does not ask

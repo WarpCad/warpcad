@@ -16,6 +16,7 @@ closed task's file, a decision record, a spec). No task file, no roadmap row, no
 
 | Date | Seen by | What | Detail |
 |---|---|---|---|
+| 2026-12-28 | `core-198` | Lighten can land pockets when more is kept than prints that way up (the shelf-on-a-wall kind: `docs` +x and `stairs` +z at 80 %, Node), and pockets are not looked at for support; only "Not checked" says so | [`done/core-198`](done/core-198-lighten-over-the-overhang-limit-is-not-told.md), [`docs/decisions/3d-print-analysis.md`](../docs/decisions/3d-print-analysis.md), "More kept than prints that way up" |
 | 2026-12-28 | `core-213` | On a plain 4 x 20 x 1.6 mm box a 0.2 mm Chamfer, or a 0.2 mm Fillet on the `y+` or `y-` face, exports 6 or 12 bad sides. Found as 1 of 80 box sizes each. Node only, not driven in the app | [`done/core-213`](done/core-213-text-labels-export-an-open-stl.md) |
 | 2026-12-28 | `core-213` | `boolean.union` of sound, overlapping stroke prisms can still come out open (`%` at size 10: 7 sides; `@` at 10 and 12: 72 and 48; `a` at 12: 6; 4 of 118). Labels no longer use it. Belongs with `core-190` | [`done/core-213`](done/core-213-text-labels-export-an-open-stl.md), [`core-190`](FIND-core-190-other-booleans-still-use-the-faulty-merge.md) |
 | 2026-12-28 | `core-197` | A Fillet or a Subtract on a turned body makes the Inspector's Rotation read 0, 0, 0 (in Node: a box turned 17° about Z, then `modify.filletRim` or `boolean.subtract`). Chamfer not measured. No doc or decision record says it is intended | `rotationOf`, `src/core/inspector.js` |

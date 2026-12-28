@@ -4,8 +4,8 @@
  * The body is cut into cubes (`core-140`), and `core-143`'s topology optimisation
  * (`core/analysis/topopt/simp.js`) removes the material the loads do not need, down to a target
  * share of its volume or a target mass, with no overhang past the printer's limit and no member
- * thinner than a printable wall. The faces that must stay are outside that limit: when a mesh's need support, the answer
- * says how much (`TODO/FIND-core-197`).
+ * thinner than a printable wall. The faces that must stay are outside that limit (`TODO/FIND-core-197`), and so is what is
+ * kept over the share that prints that way up (`TODO/FIND-core-198`): when a mesh needs support, the answer says how much.
  *
  * ## What lands: pockets when they hold, else the mesh (`TODO/FIND-ai-086`)
  *
@@ -146,7 +146,7 @@ export function createLightenTool(options = {}) {
     name: 'lighten_part',
     description:
       'Make ONE body lighter while it still carries its loads (TODO/ai-081): a topology optimisation removes the material the loads do not need, down to a target, ' +
-      'with no overhang past the printer’s limit in what it shapes and no member thinner than a printable wall. The faces that must stay can still need support: for a mesh support.line says when, so pass it on; for pockets it is not checked. It takes from a few seconds to five minutes. ' +
+      'with no overhang past the printer’s limit in what it shapes and no member thinner than a printable wall. The faces that must stay can still need support, and so can a target larger than prints that way up: for a mesh support.line says when, so pass it on; for pockets it is not checked. It takes from a few seconds to five minutes. ' +
       'Where pockets cut straight through hold as well as the best shape, it lands them in the body’s place: a sketch and a Subtract the user can edit, or two of each for a bracket. ' +
       'Otherwise it lands a mesh beside the hidden original, which is not editable. lands.line in the result says which and why: tell the user that first. Undo AI turn restores everything. ' +
       'Give fixed (where it is held), loads (forces in N, kg or lb), keep (faces that must stay: screw faces, a shelf face), and target: a share of its volume or a mass. ' +
@@ -809,7 +809,7 @@ async function optimise(document, ctx, input, body, plan) {
     ...askedFor(plan, input),
     mass: { unit: 'g', beforeG: plan.massBeforeG, afterG: massAfterG, savedG, savedPercent },
     stress: stress.figures,
-    // Under the faces that must stay, which the overhang limit does not hold (`TODO/FIND-core-197`).
+    // Under the faces that must stay, and what is kept over the share that prints (`TODO/FIND-core-197`, `core-198`).
     ...(solution.support === null ? {} : { support: { line: solution.support.line, areaMm2: solution.support.areaMm2 } }),
     optimisation: {
       method: solution.method,

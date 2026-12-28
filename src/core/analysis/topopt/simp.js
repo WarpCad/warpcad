@@ -43,6 +43,10 @@
  * - **Support under what must stay** (`TODO/FIND-core-197`). A held, loaded or kept cell is solid wherever it is, so one
  *   can hang over nothing in a result that is accepted. {@link TopologySolution.support} says how much does. It is said and
  *   not refused: support is an ordinary thing to print with.
+ * - **More kept than prints** (`TODO/FIND-core-198`). When the target is over the share of the body that prints that way
+ *   up, the last cells taken are ones the optimiser left all but empty, and they lean past the limit. They stay, because
+ *   some carry load: without them one part's peak stress was 6.6 times higher, and others fell apart. The same sentence
+ *   says how much hangs, what share prints, and the beds that take the whole target.
  * - **Solid cells.** The final design is the densest cells, as many as the physical densities add
  *   up to (a volume-preserving threshold): the 0.5 cut on a settled field, and on a run stopped
  *   early it keeps the load paths a fixed cut would sever.
@@ -207,10 +211,10 @@ const AS_MESH =
  */
 
 /**
- * @typedef {object} FaceSupport The support the held, loaded and kept faces need, which {@link OverhangReport} leaves out.
+ * @typedef {object} FaceSupport The support the result needs.
  * @property {number} cells Held, loaded and kept cells with nothing to print on (`unsupportedCells`, `./filters.js`).
- * @property {number} areaMm2 Of their undersides.
- * @property {string} line How much, whether the part needed it before, and the beds on which those faces need none, in words.
+ * @property {number} areaMm2 Of the undersides of every cell with nothing to print on, those and the ones the optimiser shaped.
+ * @property {string} line How much, why, and what avoids it when that is certain, in words.
  */
 
 /**
@@ -236,7 +240,7 @@ const AS_MESH =
  * @property {number} filterRadiusCells
  * @property {number} minMemberMm
  * @property {OverhangReport | null} overhang `null` with the filter off.
- * @property {FaceSupport | null} support `null` when those faces need none, with the filter off, and with cuts, where it is not looked at.
+ * @property {FaceSupport | null} support `null` when it needs none, with the filter off, and with cuts, where it is not looked at.
  * @property {SurfaceMesh | null} surface `null` when extraction was not asked for.
  * @property {CutOutline} [outline] With a cut axis only: the layout as one outline.
  * @property {[CutOutline, CutOutline]} [outlines] With two cut axes only: one along each. A cell is as full as both have it.
@@ -471,7 +475,7 @@ async function optimiseGrid(problem, options, cut) {
       ...full.assumptions,
       'The design minimises compliance (the work the loads do) for its volume: the stiffest layout for one load case, not the strongest.',
       `A cell's stiffness is E·(${minStiffness} + ρ^${penalty}·(1 − ${minStiffness})), the SIMP interpolation.`,
-      ...(cut || maxOverhangDeg === null ? [] : [`Support is looked for under the held, loaded and kept faces, on the cells. A gap of ${BRIDGE_MM} mm or less, held at both ends, is taken as one the printer bridges.`]),
+      ...(cut || maxOverhangDeg === null ? [] : [`Support is looked for under the whole result, on the cells. A gap of ${BRIDGE_MM} mm or less, held at both ends, is taken as one the printer bridges.`]),
     ],
     notChecked: [
       'Strength: the layout is the stiffest for its volume, not checked against the material’s allowable. Run the stress analysis on the result.',
@@ -483,7 +487,7 @@ async function optimiseGrid(problem, options, cut) {
   }
 
   /** @param {Uint8Array} solid */
-  const supportOf = (solid) => (cut || maxOverhangDeg === null ? null : supportNeeded(grid, solid, passive, held, buildDirection, maxOverhangDeg))
+  const supportOf = (solid) => (cut || maxOverhangDeg === null ? null : supportNeeded(grid, solid, passive, held, buildDirection, maxOverhangDeg, fraction))
 
   // Nothing to optimise: the whole design volume is the answer.
   if (fraction === 1 || keptCount === elements) {
@@ -845,9 +849,11 @@ function cannotPrint(grid, passive, held, buildDirection, maxOverhangDeg) {
 }
 
 /**
- * What the held, loaded and kept faces need support for (`TODO/FIND-core-197`). A bed is named only when it is certain:
- * there those cells stand on it or on each other, so nothing the optimiser takes away can leave one hanging. A bed where
- * support could be avoided is not named, because the shape found there can need more: 1,284 mm² against 105 on one part.
+ * What the result needs support for: under the held, loaded and kept faces, which are solid wherever they are
+ * (`TODO/FIND-core-197`), and under what the optimiser shaped (`TODO/FIND-core-198`). A bed is named only when it is
+ * certain: there those faces stand on it or on each other, so nothing the optimiser takes away can leave one hanging, and
+ * the target prints. A bed where support could be avoided is not named, because the shape found there can need more:
+ * 1,284 mm² against 105 on one part.
  *
  * @param {VoxelGrid} grid
  * @param {Uint8Array} solid One a cell.
@@ -855,35 +861,71 @@ function cannotPrint(grid, passive, held, buildDirection, maxOverhangDeg) {
  * @param {Uint8Array} held
  * @param {Vec3} buildDirection Along an axis.
  * @param {number} maxOverhangDeg
+ * @param {number} fraction The share of the design volume to keep.
  * @returns {FaceSupport | null}
  */
-function supportNeeded(grid, solid, passive, held, buildDirection, maxOverhangDeg) {
-  const { dims, cellSizeMm } = grid
+function supportNeeded(grid, solid, passive, held, buildDirection, maxOverhangDeg, fraction) {
+  const { dims, cellSizeMm, elementCount } = grid
   const check = { buildDirection, maxOverhangDeg, bridgeCells: Math.floor(BRIDGE_MM / cellSizeMm + 1e-9) }
   const needs = unsupportedCells({ occupancy: solid, dims }, check)
   const staying = new Uint8Array(solid.length)
   let cells = 0
-  for (let e = 0; e < grid.elementCount; e++) {
-    if (passive[e] === 0) continue
-    staying[grid.elementCell[e]] = 1
-    cells += needs[grid.elementCell[e]]
+  let shaped = 0
+  for (let e = 0; e < elementCount; e++) {
+    const cell = grid.elementCell[e]
+    if (passive[e] === 0) shaped += needs[cell]
+    else {
+      staying[cell] = 1
+      cells += needs[cell]
+    }
   }
-  if (cells === 0) return null
-  const areaMm2 = cells * cellSizeMm * cellSizeMm
-  const before = unsupportedCells({ occupancy: grid.occupancy, dims }, check).includes(1)
+  if (cells + shaped === 0) return null
+  /** @param {number} count */
+  const area = (count) => Number((count * cellSizeMm * cellSizeMm).toPrecision(2)).toLocaleString('en-US')
   const faces = createVoxelGrid({ originMm: grid.originMm, cellSizeMm, dims, occupancy: staying })
-  const beds = bedsWhere(
-    (up) => printableCells(faces, { buildDirection: up, maxOverhangDeg }).every((cell) => cell === 1) && joins(grid, printableCells(grid, { buildDirection: up, maxOverhangDeg }), passive, held),
-  )
+  /** The beds those faces stand on, where at least a share of the part prints. @param {number} share */
+  const bedsFor = (share) =>
+    bedsWhere((up) => {
+      if (printableCells(faces, { buildDirection: up, maxOverhangDeg }).includes(0)) return false
+      const prints = printableCells(grid, { buildDirection: up, maxOverhangDeg })
+      return shareOf(prints) >= share && joins(grid, prints, passive, held)
+    })
+  const start = `Printed on its ${bedOf(buildDirection)} face, the part needs support: about ${area(cells + shaped)} mm²`
+  const under = area(cells) === area(cells + shaped) ? 'nearly all' : `${area(cells)} mm²`
+  const what =
+    shaped === 0
+      ? `${start} under its held, loaded and kept faces has nothing to print on.`
+      : `${start} has nothing to print on${cells > 0 ? `, ${under} of it under its held, loaded and kept faces` : ''}.`
+  const found = { cells, areaMm2: (cells + shaped) * cellSizeMm * cellSizeMm }
+
+  const printable = printableCells(grid, { buildDirection, maxOverhangDeg, passive })
+  const share = shareOf(printable)
+  if (shaped > 0 && fraction > share) {
+    // Kept to the share that prints, all but a cell or so of what is shaped stands. Where what prints does not join up, that is refused.
+    const percent = Math.floor(100 * share + 1e-9)
+    const less = joins(grid, printable, passive, held) && percent > 100 * shareOf(passive)
+    const beds = bedsFor(fraction)
+    return {
+      ...found,
+      line:
+        `${what} ` +
+        (less ? `Up to about ${percent} % can be kept that way up with no support, except under ${cells > 0 ? 'those' : 'its held, loaded and kept'} faces.` : 'That much of it cannot be kept that way up with no support.') +
+        (beds.length > 0 ? ` With its ${listed(beds)} face on the bed, ${pct(fraction)} can be kept with no support.` : ''),
+    }
+  }
+  // What else of the shape hangs lost what it stood on last: a thin member, or a loose piece. It can happen on any bed.
+  const before = unsupportedCells({ occupancy: grid.occupancy, dims }, check).includes(1)
+  const beds = cells > 0 ? bedsFor(0) : []
   return {
-    cells,
-    areaMm2,
+    ...found,
     line:
-      `Printed on its ${bedOf(buildDirection)} face, the part needs support: about ${Number(areaMm2.toPrecision(2)).toLocaleString('en-US')} mm² under its held, loaded and kept faces has nothing to print on. ` +
-      (before ? 'The part as it is would need support that way up too.' : 'The lightening took away what was under them.') +
+      `${what} ${before ? 'The part as it is would need support that way up too.' : `The lightening took away what was under ${shaped === 0 ? 'them' : 'it'}.`}` +
       (beds.length > 0 ? ` Those faces need none with its ${listed(beds)} face on the bed.` : ''),
   }
 }
+
+/** The share of the elements that are flagged. @param {Uint8Array} flags One an element. */
+const shareOf = (flags) => flags.reduce((sum, flag) => sum + flag, 0) / flags.length
 
 /** The face on the bed: the one the build direction points away from. @param {Vec3} buildDirection Along an axis. */
 function bedOf(buildDirection) {

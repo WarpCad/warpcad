@@ -264,7 +264,7 @@ export function lightenPanelCardOf(result, margin) {
     fieldHandle: '',
     pathsMm: [],
     caption: '',
-    // Pockets that move more than the mesh would, or of a mesh, the support its faces need (`TODO/FIND-core-197`) and a
+    // Pockets that move more than the mesh would, or of a mesh, the support it needs (`TODO/FIND-core-197`) and a
     // peak from coarse cells (`TODO/FIND-core-175`).
     note: stringsOf([result.lands?.moves, result.support?.line, result.stress.caution]).join(' '),
     // Which peak is which, when the highest is not clear of the held and loaded faces (`TODO/core-186`).

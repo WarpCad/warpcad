@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createVoxelGrid } from '../mesh/grid.js'
 import { enclosedHoles, top88 } from './__fixtures__/top88.js'
-import { MIN_MEMBER_MM, openSolid, overhangViolations } from './filters.js'
+import { MIN_MEMBER_MM, openSolid, overhangViolations, unsupportedCells } from './filters.js'
 import { MAX_CELLS, MAX_ITERATIONS, optimiseTopology, topologyTransferables } from './simp.js'
 
 // Tens of inner solves each: the textbook cases take seconds to tens of seconds (TODO/testing-004).
@@ -315,6 +315,75 @@ describe('optimiseTopology: support under the held, loaded and kept faces (TODO/
     const said = /10 mm or less, held at both ends, is taken as one the printer bridges/
     expect((await solved(optimiseTopology(gallows([0, 0, -1]), { maxIterations: 10 }))).assumptions.join(' ')).toMatch(said)
     expect((await solved(optimiseTopology({ ...gallows([0, 0, -1]), maxOverhangDeg: null }, { maxIterations: 10 }))).assumptions.join(' ')).not.toMatch(said)
+  })
+})
+
+describe('optimiseTopology: more kept than prints that way up (TODO/FIND-core-198)', () => {
+  /** A shelf half way up a wall, held at the wall's back and loaded at the shelf's end. @param {Vec3} up @param {number} volumeFraction */
+  const shelf = (up, volumeFraction) => ({ ...body([[[0, 0, 0], [3, 8, 14]], [[3, 0, 6], [13, 8, 9]]], ([i]) => i === 0, [([i]) => i === 13], up), volumeFraction })
+  /** Every cell of the result that needs support, whoever put it there. @param {TopologyProblem} problem @param {any} result */
+  const needing = ({ grid, buildDirection }, result) =>
+    unsupportedCells({ occupancy: result.solid, dims: grid.dims }, { buildDirection: /** @type {Vec3} */ (buildDirection), maxOverhangDeg: 45, bridgeCells: 5 }).reduce((sum, flag) => sum + flag, 0)
+  const run = { maxIterations: 40 }
+
+  it('says how much has nothing to print on, all of it counted, how much can be kept, and the beds that take it', async () => {
+    // On its +X face the shelf's end is on the bed and the wall lies across the top, reaching out over nothing at both ends.
+    const problem = shelf([-1, 0, 0], 0.8)
+    const result = await solved(optimiseTopology(problem, run))
+    expect(result.overhang?.violations).toBeGreaterThan(0)
+    expect(result.support?.areaMm2).toBe(needing(problem, result) * 4)
+    expect(result.support?.line).toMatch(
+      /^Printed on its \+X face, the part needs support: about \d+ mm² has nothing to print on(, .* its held, loaded and kept faces)?\. Up to about \d\d % can be kept that way up with no support, except under (its held, loaded and kept|those) faces\. With its −Y or \+Y face on the bed, 80 % can be kept with no support\.$/,
+    )
+  })
+
+  it('and what it says to keep has no more under it than the faces that stay', async () => {
+    const said = await solved(optimiseTopology(shelf([-1, 0, 0], 0.8), run))
+    const percent = Number(said.support?.line.match(/Up to about (\d+) % can be kept/)?.[1])
+    const problem = shelf([-1, 0, 0], percent / 100)
+    const result = await solved(optimiseTopology(problem, run))
+    expect(result.overhang?.violations).toBe(0)
+    expect(needing(problem, result)).toBe(result.support?.cells ?? 0)
+    // The sentence of `core-197`, word for word.
+    expect(result.support?.line).toMatch(/ mm² under its held, loaded and kept faces has nothing to print on\. The part as it is would need support that way up too\. Those faces need none with its /)
+  })
+
+  for (const [face, up] of /** @type {[string, Vec3][]} */ ([['−Y', [0, 1, 0]], ['+Y', [0, -1, 0]]])) {
+    it(`and on its ${face} face, which it names, as much is kept and nothing needs support`, async () => {
+      const problem = shelf(up, 0.8)
+      const result = await solved(optimiseTopology(problem, run))
+      expect(result.support).toBeNull()
+      expect(needing(problem, result)).toBe(0)
+      expect(result.solidFraction).toBeCloseTo(0.8, 2)
+    })
+  }
+
+  it('says it of a target of everything too', async () => {
+    const problem = shelf([-1, 0, 0], 1)
+    const result = await solved(optimiseTopology(problem))
+    expect(result.support?.areaMm2).toBe(needing(problem, result) * 4)
+    expect(result.support?.line).toMatch(/has nothing to print on\. Up to about \d\d % can be kept that way up with no support, except under its held, loaded and kept faces\./)
+  })
+
+  it('does not say to keep less where keeping less is refused', async () => {
+    // An L lying flat, stood on its short side: its far leg hangs beside the leg that is held, whatever is kept.
+    const ell = { ...body([[[0, 0, 0], [14, 4, 3]], [[11, 4, 0], [14, 16, 3]]], ([i]) => i === 0, [([, j]) => j === 16], [1, 0, 0]), volumeFraction: 0.8 }
+    const result = await solved(optimiseTopology(ell, run))
+    expect(result.support?.areaMm2).toBe(needing(ell, result) * 4)
+    expect(result.support?.areaMm2).toBeGreaterThan(/** @type {any} */ (result.support).cells * 4)
+    expect(result.support?.line).toMatch(
+      /^Printed on its −X face, the part needs support: about \d+ mm² has nothing to print on, \d+ mm² of it under its held, loaded and kept faces\. That much of it cannot be kept that way up with no support\. With its .* face on the bed, 80 % can be kept with no support\.$/,
+    )
+    expect((await optimiseTopology({ ...ell, volumeFraction: 0.6 }, run)).ok).toBe(false)
+  })
+
+  it('a cell that lost what it stood on to the thinnest member: counted, with no share or bed to put it right', async () => {
+    // A solid block, which prints whole on any bed, with members of at least 6 mm left of it.
+    const block = { ...body([[[0, 0, 0], [10, 6, 10]]], ([, , k]) => k === 0, [([, , k]) => k === 10], [1, 0, 0]), volumeFraction: 0.55, minMemberMm: 6 }
+    const result = await solved(optimiseTopology(block, run))
+    expect(needing(block, result)).toBeGreaterThan(0)
+    expect(result.support?.areaMm2).toBe(needing(block, result) * 4)
+    expect(result.support?.line).toMatch(/^Printed on its −X face, the part needs support: about \d+ mm² has nothing to print on\. The lightening took away what was under it\.$/)
   })
 })
 

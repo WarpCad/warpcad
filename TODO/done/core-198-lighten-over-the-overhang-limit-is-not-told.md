@@ -6,8 +6,25 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-27 (found by core-174)
 depends: [core-174]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-28).** Said, not capped. When a lightened mesh is asked to keep more than prints that way up,
+the note under the panel's figures, the Assistant's summary and `support.line` say how much has nothing to print on, up
+to about what share can be kept with no support, and which beds take the whole target. It is one sentence group with
+`core-197`'s, and `support.areaMm2` is now the whole area. The shape itself is unchanged: 160 of 160 accepted results are
+bit-identical. Capping the target was measured and lost, and so was refusing before the mesh run: the figures are in
+`docs/decisions/3d-print-analysis.md`, "More kept than prints that way up". Pockets are still not looked at, and an
+over-share target can land as pockets. No task filed and no owner question added.
+
+**Release note.** If you ask Lighten to keep more of a part than can be printed that way up without support, it now says
+so: roughly how much needs support, about how much can be kept without it, and which way up would print it all. Keeping
+less can make the part weaker, so check the peak stress again.
+
+**Driven (2026-12-28).** Production build, by script, Chromium at 390x844, 820x1180 and 1440x900, light and dark: the
+docs' shelf on a wall printed on +X showed the note with Apply in view and no sideways scroll, also with the longest
+form of the sentence and the coarse-cells caution put into the note by hand. The docs example was run as written at
+1440x900. No `TODO/ACCEPTANCE.md` scenario's steps run Lighten, so none was driven. Not printed.
 
 ## Problem
 

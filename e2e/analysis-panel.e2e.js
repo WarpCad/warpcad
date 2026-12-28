@@ -1411,6 +1411,62 @@ test.describe('TODO/FIND-core-197 — Lighten says when the faces that stay need
   })
 })
 
+test.describe('TODO/FIND-core-198 — Lighten says when more is kept than prints that way up', () => {
+  test('the shelf at 80 %: on +X the note says how much hangs, what prints and which beds; on −Y there is no note', async ({ page }, info) => {
+    const RUN_MS = 300_000
+    test.setTimeout(3 * RUN_MS)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    // Coarse cells, and the mesh taken without waiting for pockets: the note is the mesh's. Not the 1,200 of the tests
+    // above: on those only the held face of this part hangs, and nothing is kept over the share that prints.
+    await page.evaluate(async () => {
+      const load = /** @type {any} */ (window).__e2eImport
+      Object.assign(window, { __e2eLightenCells: 2500 })
+      const { useDocumentStore } = await load('/src/stores/document.js')
+      const { useSelectionStore } = await load('/src/stores/selection.js')
+      const document = useDocumentStore()
+      const origin = { origin: 'local' }
+      document.append({ id: 'wall-1', op: 'primitive.cuboid', name: 'Wall', params: { size: [6, 40, 50], center: [-20, 0, 25] } }, origin)
+      document.append({ id: 'shelf-1', op: 'primitive.cuboid', name: 'Shelf', params: { size: [40, 40, 6], center: [3, 0, 25] } }, origin)
+      document.append({ id: 'bracket-1', op: 'boolean.union', name: 'Bracket', target: 'wall-1', operands: ['shelf-1'], consumes: ['wall-1', 'shelf-1'] }, origin)
+      useSelectionStore().select('bracket-1')
+    })
+    const note = page.getByTestId('analysis-panel-note')
+    const apply = page.getByTestId('analysis-panel-apply')
+    const takeTheMesh = async (/** @type {string} */ bed) => {
+      await page.getByTestId(`analysis-panel-lighten-bed-${bed}`).click()
+      await page.getByTestId('analysis-panel-lighten-run').click()
+      await page.getByTestId('analysis-panel-use-mesh').click({ timeout: RUN_MS })
+      await expect(apply).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByTestId('analysis-panel-lands')).toHaveAttribute('data-as', 'mesh')
+    }
+
+    await tapLighten(page)
+    await fillLighten(page)
+    const force = page.getByTestId('analysis-panel-lighten-force')
+    await force.fill('60')
+    await force.blur()
+    await page.getByTestId('analysis-panel-lighten-keep').fill('80')
+    await expect(page.getByTestId('analysis-panel-lighten-keep-percent')).toHaveValue('80')
+    await takeTheMesh('plus-x')
+    // One sentence group: how much, the share that prints on these cells, and the two beds that take all of it.
+    await expect(note).toHaveText(
+      /^Printed on its \+X face, the part needs support: about [\d,]+ mm² has nothing to print on(, [^.]+ of it under its held, loaded and kept faces)?\. Up to about \d\d % can be kept that way up with no support, except under (its held, loaded and kept|those) faces\. With its −Y or \+Y face on the bed, 80 % can be kept with no support\.$/,
+    )
+    await expect(apply).toBeEnabled()
+    await note.scrollIntoViewIfNeeded()
+    await expect(note).toBeInViewport({ ratio: 1 })
+    await expect(apply).toBeInViewport({ ratio: 1 })
+    await noHorizontalScroll(page)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-over-share.png`) })
+
+    await page.getByTestId('analysis-panel-discard').click()
+    await takeTheMesh('minus-y')
+    // No other note is expected of this part on these cells.
+    await expect(note).toHaveCount(0)
+  })
+})
+
 /** @param {import('@playwright/test').Page} page */
 async function tapWingLoads(page) {
   await showInspector(page)

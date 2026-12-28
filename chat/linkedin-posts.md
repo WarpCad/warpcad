@@ -1,5 +1,24 @@
 # LinkedIn Posts
 
+## [2026-12-28T04:50:00Z] — The part of a shape that cannot be printed (core-198)
+
+**Post:** WarpCad's Lighten removes material a part does not need, and shapes what is left so it prints without support. Ask it to keep more than can be printed that way up and it cannot do both: the last of the material hangs over nothing. The panel did not say so.
+
+It does now. A shelf on a wall, 80 % kept, printed with the shelf's end down, reads: about 1,200 mm² has nothing to print on, up to about 71 % can be kept that way up with no support, and either side face on the bed keeps all 80 %.
+
+Capping the request at the printable share looked like the obvious fix. It was measured and dropped: some of that extra material carries load, and one part's peak stress rose from 8 to 54 MPa without it. Not released yet.
+
+Built with Claude Code.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+1,200 mm², 71 %, −Y or +Y take 80 % -> production build, the docs' shelf example, run by script this session
+nothing said before -> Node, shelf +x at 80 % on the old source: 288 cells over the limit, 'nothing said'
+8.13 to 53.7 MPa -> Node, corner +y at 80 %, docs/decisions/3d-print-analysis.md, 'More kept than prints that way up'
+not released yet -> committed, not pushed
+**Not checked:** nothing was printed or load-tested; no real phone or tablet
+
 ## [2026-12-28T02:22:00Z] — A straight pull that bent the part (core-202)
 
 **Post:** WarpCad's Lighten removes material a part does not need. Pull the resulting mesh straight along its length, and Stress analysis said it bent: 0.70 mm of movement where Lighten's own check had worked out 0.26.
