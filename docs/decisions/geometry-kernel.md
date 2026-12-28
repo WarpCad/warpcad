@@ -479,6 +479,8 @@ closed. "Label" builds in 0.6 ms (was 2.8).
 
 ## Warped Loft walls (`core-171`, 2026-12-25)
 
+**Decided 2026-12-28 (owner):** keep the new shapes, and say in the release note that saved Lofts can change shape when opened (Q318).
+
 A wall between a lower and an upper edge that run different ways is not flat. The smooth wall is the ruled surface of
 straight lines from each point of the lower edge to the matching point of the upper one. `extrudeFromSlices` always
 splits it from lower point *i* to upper point *i + 1*: inside the smooth wall when the upper outline is turned one way,
@@ -515,6 +517,8 @@ Limits and measurements:
   diagonal leaned; it is now refused, today as walls that "slope or curve" (`TODO/core-176`). Rim Fillet already refused almost every warped Loft.
 
 ## Twisted extrude walls (`core-179`, 2026-12-26)
+
+**Decided 2026-12-28 (owner):** keep the new shapes, and say in the release note that saved helical gears and worms can change shape when opened (Q327).
 
 Each step of a twisted extrude has warped walls, and `extrudeFromSlices` (so `extrudeLinear` too) cuts every one along
 the same diagonal. That puts material inside the smooth wall when the outline turns one way and outside it the other, so
@@ -622,6 +626,8 @@ What a saved worm does now:
 - A bored worm has 13 to 24 % fewer polygons. 45 other gear and twisted-sketch builds are unchanged.
 
 ## Loft corner matching (`core-168`, `core-172`, `core-173`, `core-180`, `core-181`, 2026-12-26; `core-195`, 2026-12-28)
+
+**Decided 2026-12-28 (owner):** keep the new shapes, and say in the release note that saved Lofts can change shape when opened (Q319, Q326, Q328, Q337, Q338, Q342).
 
 Neighbouring outlines with the same number of points are joined vertex by vertex when that gives clearly flatter walls
 than joining by distance round the outline (`core-168`). The full rules are in the comments of `src/sketch/resample.js`.

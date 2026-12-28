@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 240 (numbers between Q16 and Q342, with gaps; 99 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 232 (numbers between Q16 and Q341, with gaps; 162 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 43 | about 200 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 22 + 15 | ~65 + 54 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -216,93 +216,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **If deferred:** the finding stays held and nothing changes.
 
-#### Q342 · Keep saved Lofts changing so round and regular bottom outlines no longer depend on which way they face (core-212)?
-
-**Question:** Assumed that building the same solid whichever way both outlines face is worth some saved Lofts changing shape when opened. It affects a Loft whose bottom outline is a circle, ellipse, slot, rounded rectangle, regular polygon of five or more corners or gear, under an outline that is not symmetric the same way. A 5 mm radius circle under a 15 x 20 mm L with 4 mm arms, 6 mm up, was 582 or 610 mm3 by which way the L faced, and is 618 both ways. Keep that?
-
-**Background:** Changes are nearly always slightly fuller. Under an L or irregular outline: about 0.2 to 2 % at the median by bottom shape, up to 20 %. A circle under a wing section: about 8 %. Under a Z or S: about 1 to 10 % at the median and up to 49 %. With a Twist: up to 58 %. A gear under a plain rectangle changes by a median of 6.6 %, at most 17.8 %. Unchanged in what was tried: circles, ellipses, rounded rectangles and polygons under plain rectangles or circles, wings, and the Lofts of the specs, both tugboats and the docs. It is not released. Reverting it is one commit and leaves Q326, Q337 and Q338 as they are; it builds on Q337, so reverting that (or Q326) would take this with it. The circle under the L and the circle under a wing were driven in the app; the old figures and the rest were measured by script.
-
-**Options:**
-- **Keep it (Recommended):** no work. The release note says saved Lofts can change.
-- **Revert before the release:** saved Lofts keep their old shape, and these depend on facing again.
-- **Explain more**
-
-**If deferred:** it stays.
-
-**Answer:** question
-
-#### Q338 · Some saved Lofts change shape so that symmetric outlines get even walls. Keep this (core-192)?
-
-**Question:** Assumed that even walls between two symmetric outlines are worth some saved Lofts changing shape when opened. A 5 mm radius circle under a centred 6 x 16 mm rectangle, 6 mm up, goes from about 424 to 532 mm3, and under a 16 x 6 mm one from about 515 to 532. Keep this?
-
-**Background:** Before, the walls leaned one way, and which way changed the volume. To rebuild the example: Sketch, a circle of radius 5 at 0, 0; a second slice at Z 6 with a centred rectangle; Loft. Median and largest change in 300 random Lofts of each kind: circle under rectangle 10.3 % and 26.9 %; regular polygon under rectangle 3.95 % and 27.8 %; rounded rectangle under rectangle 1.10 % and 15 %; rectangle under circle 0.03 % and 1.2 %; irregular pairs and L, rhombus and wing pairings tried, and both tugboat hulls, unchanged. With a Twist, a rectangle under a regular polygon changed by -48 to +34 %: a 20 x 10 mm rectangle under a 6 mm hexagon was 871 mm3 at Twist +30 and 729 at -30, and is now 835 both ways. That pair also now steps from about 444 to 586 mm3 near Twist 120, a step it did not have (the one near -120 got smaller). It is not released. It goes with Q326 and Q337: reverting either of those reverts this too. The new figures were driven in the app; the old ones and the rest were measured by script.
-
-**Options:**
-- **Keep it (Recommended):** no work. The release note says saved Lofts can change.
-- **Put the old walls back before the release:** saved Lofts keep their old shape, and the walls lean again.
-- **Explain more**
-
-**If deferred:** it stays.
-
-**Answer:** question
-
-#### Q337 · Keep saved Lofts changing so they no longer depend on which way they face (core-191)?
-
-**Question:** Assumed that building the same solid whichever way both outlines face is worth some saved Lofts changing shape when opened. A 16 x 8 mm rhombus under a 15 x 20 mm L with 4 mm arms, 6 mm tall, goes from 484 to 603 mm3. A plus sign, 20 x 20 mm with 4 mm arms, under an 8 x 16 mm rectangle goes from 712 to 831 mm3. Keep that?
-
-**Background:** Before, those two gave either volume depending on which way they faced. Rectangles, circles, ellipses, regular polygons, rounded rectangles and wings are unchanged in the pairings tried; so are L to L and the tugboat example. Random irregular pairs change by about 1 % at the median and 20 % at most (4 % and 128 % with a Twist). Some Ls drawn turned over a smaller copy no longer run through themselves. It is not released, and it can be reverted without undoing Q326; if Q326 is answered "revert", this goes too. (`core-192` has since changed Lofts between symmetric outlines, some of the unchanged kinds above among them: see Q338.) The two examples were driven in the app (turned, after the change); the earlier 484 and 712 mm3 and the rest were measured by script.
-
-**Options:**
-- **Keep it (Recommended):** no work. The release note says saved Lofts can change.
-- **Revert before the release:** saved Lofts keep the shape `core-178` gives them, and turning both outlines can change the solid again.
-- **Explain more**
-
-**If deferred:** it stays as it is.
-
-#### Q328 · Keep saved Lofts with points along straight sides changing shape (core-180, core-181)?
-
-**Question:** Assumed that fixing a Loft that cuts corners is worth some saved Lofts changing size when opened: the ones between outlines with the same number of points where a point sits partway along a straight side. A 20 x 10 to 16 x 6 mm block, 6 mm tall, with one such point on each outline goes from 869.576 to 872 mm3, its true volume. Keep that?
-
-**Background:** This is the bug being fixed, and it belongs with Q318, Q319 and Q326 (other Loft shape changes, none released yet). On random shapes with such points the change in volume was about 1 % at the median (4 % with a typed Twist), 11 % at the 95th percentile and 62 % at most without Twist (216 % with a typed Twist, one thin L). 18 of 2,800 twisted Lofts end farther from the right volume than before. Lofts without such points are unchanged in practice. No drawn point is lost. The block was driven in the app; the rest was measured by script. `core-181` does the same for rounded rectangles and slots with a point on a straight side (20 x 10 to 16 x 6 mm, r2: 847.766 to 850.915 mm3; in 1,000 random shapes per case the change was 0.7 % or less at the median and 25 % at most, 1.8 % and 37 % with a Twist), and this answer covers both. It now also covers Lofts of three or more slices where one slice has another number of corners (`core-195`), where saved shapes change too: about 1 % typically and 15 % at most on random shapes.
-
-**Options:**
-- **Keep it (Recommended):** no work. The release note says saved Lofts can change.
-- **Revert before the release:** saved Lofts stay as they were, and corners are cut again.
-- **Explain more**
-
-**If deferred:** it stays as it is.
-
-#### Q327 · Keep the new shape of saved helical gears and worms (core-179, core-193)?
-
-**Question:** Assumed that the two fixes that make a left and a right twist the same size should cover helical and herringbone gears and worms, as well as sketches. Saved parts change a little when reopened. Gears: right-hand and herringbone teeth get fuller, by up to 0.10 mm at their worst point at Normal (0.02 mm at Print). Worms: right-hand ones get up to 1.3 % heavier and left-hand ones up to 1.9 % lighter. Keep that?
-
-**Background, gears (core-179):** The corners of the gear do not move; the surface between them moves outward. The average change is 0.006 to 0.028 mm at Normal, against the 0.2 mm per side printing tolerance. A left-hand helical gear's teeth are unchanged and its bore opens by up to 0.03 mm; a left-hand ring gear's flanks move up to 0.022 mm the other way. A 20 and a 30 tooth pair still did not overlap, checked at one position.
-
-**Background, worms (core-193):** Both hands now have one volume, up to 1.7 % under the smooth shape at Normal. A right hand (the default) keeps its flanks and its lands move out by up to 0.18 mm at Normal (0.04 at Print). A left hand's flanks move in by up to 0.08 mm (0.02 at Print) and its hole is now clear all round. The trade-off: a left-hand worm was nearer its smooth shape before. In script tests, cuts through a worm now export open far less often (18 of 4,320, was 219). Nothing was printed, and no worm and wheel were run together.
-
-**Options:**
-- **Keep it (Recommended):** no work. Both hands are built alike.
-- **Leave gears as they were:** fix twisted sketches only. A small change in `twistedExtrude` and `groove.js`; right-hand helical gears keep their old, slightly thinner teeth.
-- **Leave worms as they were:** a one-line change in `leadExtrude`; right-hand worms stay lighter than left-hand ones and many cuts through a bored worm export open again.
-- **Explain more**
-
-**If deferred:** the new shapes stay, and they ship in the next release.
-
-#### Q326 · Keep saved Lofts between irregular outlines changing shape (core-178)?
-
-**Question:** Assumed that building a mirrored Loft as the mirror image is worth some saved Lofts between irregular outlines changing shape when opened. An L of 15 x 20 mm with 4 mm arms under a 16 x 6 mm rectangle, 6 mm tall, goes from 450 mm3 (pinched in the middle) to 703 mm3. Keep that?
-
-**Background:** Before, that L made 450 to 703 mm3 depending on which way it faced; now always 703. Unchanged in every case tried: rectangle and circle Lofts in any order, regular polygons, circle to ellipse, L to L, trapezoids, rectangle to rhombus, sharp-edged wings and the test fixtures' Lofts. Random irregular pairs change by a median of 1.4 to 7.4 % of volume, the worst over 100 % with Twist. Blunt-edged wings change by under 1 % (2.2 % drawn facing the other way). It is not released yet, so it can be reverted. Measured by script; the L was driven in the app.
-
-**Options:**
-- **Keep it (Recommended):** no work. The release note says saved Lofts can change.
-- **Revert before the release:** saved Lofts stay as they were, and mirrored ones differ again.
-- **Explain more**
-
-**If deferred:** it stays as it is.
-
-**Answer:** question
-
 #### Q325 · Keep our own corrected copy of one part of the geometry library (core-177)?
 
 **Question:** Assumed that the fix for wings splitting into open pieces should be a corrected copy, inside WarpCad, of one routine from the geometry library we use (JSCAD, MIT licence, about 300 lines, notice kept), rather than editing the installed library or adding a patching tool. Keep that?
@@ -387,37 +300,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Options:**
 - **Keep 176 px (Recommended):** no work. The slider and Done stay in sight at any height.
 - **Always stop above the buttons:** a small change; in a window 600 px tall the panel would be about 130 px and the slider or the buttons would scroll.
-- **Explain more**
-
-**If deferred:** it stays as it is.
-
-**Answer:** question
-
-#### Q319 · Keep a twisted Loft that narrows in the middle (core-173)?
-
-**Question:** A two-slice Loft twisted 90 degrees now really turns, so its middle narrows: a 20 mm square on an equal one, 6 mm tall, goes from 2,400 to 1,600 mm3, and saved projects change when opened. Past roughly 130 to 170 degrees the walls would cross, so corners are joined as before with no message. Keep that?
-
-**Background:** Before, past about 30 to 65 degrees the solid slipped to the next corner instead of turning. Extra slices give a fuller twist (2,166 mm3 with one in between, 2,339 with three). Irregular outlines can fall back sooner, the worst of 200 random pairs at 46.5 degrees. To look at it: drag in **Sketch**, draw a 20 mm square, **Slices**, **+ Slice**, Z `6`, Twist `90`, draw the same square, **Extrude**, **Loft**, **Done**.
-
-**Options:**
-- **Keep it (Recommended):** no work. The docs say to add a slice every 30 to 45 degrees.
-- **Refuse such a twist:** a message asks for more slices; saved projects with one would need handling.
-- **Build in-between sections automatically:** the solid keeps its width, as Linear's Twist does (`core-183`); heavier solids.
-- **Explain more**
-
-**If deferred:** it stays as it is.
-
-**Answer:** question
-
-#### Q318 · Keep four flat facets on each curved Loft wall (core-171)?
-
-**Question:** Assumed that a curved Loft wall drawn as four flat triangles is good enough, and that saved Lofts may change size when next opened. Keep that?
-
-**Background:** A rectangle lofted to a rhombus now has the smooth shape's volume (800 mm3, was 600), and left and right twists come out the same size. On screen each curved wall shows four flat shades meeting at its middle, a low-poly X; no edge lines are drawn. A rim Fillet on such a Loft may now be refused. Looked at in Chromium and in WebKit at phone size, not on a real device or a printed part.
-
-**Options:**
-- **Keep it (Recommended):** no work. Points per slice already gives a finer wall.
-- **Make curved walls smoother by default:** a follow-up; finer walls make cuts and unions slower (the plain four facets already take a 40-slice twisted vase's cut from 127 to 319 ms).
 - **Explain more**
 
 **If deferred:** it stays as it is.
@@ -5085,6 +4967,7 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-28 · Q318, Q319, Q326, Q327, Q328, Q337, Q338, Q342 · Keep all eight, answered together: saved Lofts, helical gears and worms may change shape when opened, and the release note says so · `docs/decisions/geometry-kernel.md`; `core-171`; `core-173`; `core-183` stays deferred, not wanted; `core-178`; `core-179`, `core-193`; `core-180`, `core-181`, `core-195`; `core-191`; `core-192`; `core-212`
 - 2026-12-28 · Q336 · Settled by later work, not by an answer of yours: `core-204` makes Open, restore and links keep the good steps and name the one that can't be built (the recommended option), so the release is no longer held by it. A session already copied to `autosave-unreadable` still can't be recovered in the app; only builds since `core-187` could do that, and none has been released · `core-204`
 - 2026-12-27 · W9 · Settled by an agent: `npm view @playwright/test version` prints 1.66.1, so `testing-059` is back in the runner's queue · `testing-059`
 - 2026-12-27 · K0 · Settled by an agent: `warpcad.github.io` has nothing unpushed, its `pages` run of 2026-12-24 passed, and all 58 Help slugs are linked from warpcad.com (to `/docs/` pages since `build-048`) · `build-039`

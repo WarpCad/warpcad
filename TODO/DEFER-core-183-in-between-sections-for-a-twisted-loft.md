@@ -4,7 +4,7 @@ category: core
 kind: feature
 priority: low
 model: opus
-milestone: deferred 2026-12-26, until OWNER.md Q319 is answered
+milestone: deferred; the owner kept the narrowing 2026-12-28 (Q319), so not wanted unless asked for again
 depends: [core-173]
 status: deferred
 ---
@@ -12,7 +12,7 @@ status: deferred
 ## Goal
 
 A two-slice Loft with a large Twist keeps its width instead of narrowing in the middle, as a Linear extrude's Twist does,
-by building sections between the two drawn ones. Only wanted if Q319 asks for it.
+by building sections between the two drawn ones. The owner kept the narrowing on 2026-12-28 (Q319), so this waits until someone asks for it.
 
 ## Affected files
 

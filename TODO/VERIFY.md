@@ -81,7 +81,7 @@ under the docs' L, 581.620, and 610.456 with the L turned; hexagon r6 under 20 x
 | # | Check | Status | Notes |
 |---|---|---|---|
 | 1 | A circle lofted to a rectangle, both ways round, has the same volume in the app | OK | 531.811 mm3 both, laptop and phone. Seen from above at laptop size only. |
-| 2 | Keep that some saved Lofts change shape | Owner | → `TODO/OWNER.md` Q338. |
+| 2 | Keep that some saved Lofts change shape | OK | 2026-12-28 owner: keep it (Q338). |
 
 ### perf-018: the pocket layout's memory in WebKit (2026-12-27 23:00 UTC)
 
@@ -101,7 +101,7 @@ a project saved by the earlier code was not opened in the new build.
 
 | # | Check | Status | Notes |
 |---|---|---|---|
-| 1 | Some saved Lofts between irregular outlines change shape when opened | Owner | → `TODO/OWNER.md` Q337. |
+| 1 | Some saved Lofts between irregular outlines change shape when opened | OK | 2026-12-28 owner: keep it (Q337). |
 
 ### core-187 — Fillet and Chamfer refuse walls the sweep would build wrongly (2026-12-27)
 
@@ -371,7 +371,7 @@ navigation popup open over part of the finished solid.
 |---|---|---|---|
 | 1 | Volumes, preview against finished solid, save and reopen, STL at 90 degrees, console | OK | 712.102, 711.66, 592 and 834.487 mm3 on both sizes; square 1,600, 2,165.7 and 2,339.1 against 2,400; 592 after a reload; STL of the 90 degree part 20 triangles, no unmatched edges; wing tip trailing edge 2.443 mm above the root's; no console errors (WebGL driver and blocked service worker warnings only). |
 | 2 | The look of the shapes | OK | 90 degrees on two slices is plainly pinched at mid height; five slices keep the width, with faceted creased sides; 150 reads as a gentle turn the other way. |
-| 3 | Is the narrowing, the change to saved projects and the silent fallback acceptable? | Owner | → `TODO/OWNER.md` Q319. |
+| 3 | Is the narrowing, the change to saved projects and the silent fallback acceptable? | OK | 2026-12-28 owner: keep it (Q319). |
 
 
 ### core-169: the same pockets in every browser (2026-12-26)
@@ -403,7 +403,7 @@ without error. The app has no face picking, so "a wall and a cap" was a press on
 | # | Check | Status | Notes |
 |---|---|---|---|
 | 1 | The four facets and edges on screen | OK | No edge lines; each curved wall shows four flat shades meeting at its middle. |
-| 2 | Is that look, and the change of size for saved Lofts, acceptable? | Owner | → `TODO/OWNER.md` Q318. |
+| 2 | Is that look, and the change of size for saved Lofts, acceptable? | OK | 2026-12-28 owner: keep it (Q318). |
 | 3 | Printability check on the rhombus Loft | OK | Watertight. Thin-wall errors at its sharp corners; the old build sampled thinner spots there too. |
 
 ### ui-223: foot sheets over the offline and update strip on a phone (2026-12-26 04:05)
