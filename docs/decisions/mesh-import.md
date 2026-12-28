@@ -101,7 +101,8 @@ The part an import becomes:
 - The keys are sides (`minusX` to `plusZ`). Each value is the middle, by area, of the original's flat face on a side
   that was loaded or kept, in the stored mesh's coordinates. A side with no flat face has no entry, and a mesh with none
   has no field.
-- Only **Stress analysis** reads it (`core/analysis/loadLine.js`). The kernel does not, so the body is the same with or
+- **Stress analysis** reads it, and so does the panel's **Strength check** where both ends of a member have one
+  (`core-214`), both through `core/analysis/loadLine.js`. The kernel does not, so the body is the same with or
   without it. Anything that is not a side with three finite numbers is ignored.
 - A build that does not know the field ignores it and keeps it, and a file without it reads as before. A plain import
   never writes it.

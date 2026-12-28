@@ -41,7 +41,8 @@ import { createStrengthTool } from '../ai/tools/strength.js'
 import { createStressTool } from '../ai/tools/stress.js'
 import { createTippingTool } from '../ai/tools/tipping.js'
 import { createWingTool, wingDefaultSpanMm } from '../ai/tools/wing.js'
-import { beamPointsOf, oppositeSide, sidePointOf, sideDirection, stressSideName } from '../core/analysis/sidePoint.js'
+import { loadLinesOf } from '../core/analysis/loadLine.js'
+import { beamPointsOf, endPointsOf, oppositeSide, sideDirection, stressSideName } from '../core/analysis/sidePoint.js'
 import { userReason } from '../core/userReason.js'
 import { useAnalysisMarkerStore } from './analysisMarker.js'
 import { useDocumentStore } from './document.js'
@@ -215,9 +216,10 @@ export function stressInputOf(bodyId, inputs) {
  * @param {import('../core/kernel/group.js').Group | import('@jscad/modeling').geometries.geom3.Geom3} geometry
  * @param {string} bodyId
  * @param {StrengthInputs} inputs
+ * @param {import('../core/analysis/loadLine.js').FaceMiddles} [middles] The middles a lightened mesh's faces had (`TODO/core-214`).
  * @returns {{ input: Record<string, any> } | { error: string }}
  */
-export function strengthInputOf(geometry, bodyId, inputs) {
+export function strengthInputOf(geometry, bodyId, inputs, middles = {}) {
   const column = inputs.held === 'column'
   const direction = column ? sideDirection(/** @type {any} */ (inputs.side)) : sideDirection(/** @type {any} */ (inputs.direction))
   /** @type {Record<string, any>} */
@@ -231,18 +233,16 @@ export function strengthInputOf(geometry, bodyId, inputs) {
   }
   if (column) input.endCondition = inputs.endCondition
   if (inputs.held === 'beam') {
-    const points = beamPointsOf(geometry, /** @type {any} */ (inputs.axis), direction)
+    const points = beamPointsOf(geometry, /** @type {any} */ (inputs.axis), direction, middles)
     if (!points.ok) return { error: points.reason }
     input.heldAtMm = points.heldAtMm
     input.loadAtMm = points.loadAtMm
     return { input }
   }
-  const held = sidePointOf(geometry, /** @type {any} */ (inputs.side))
-  if (!held.ok) return { error: held.reason }
-  const load = sidePointOf(geometry, oppositeSide(/** @type {any} */ (inputs.side)))
-  if (!load.ok) return { error: load.reason }
-  input.heldAtMm = [held.pointMm]
-  input.loadAtMm = load.pointMm
+  const ends = endPointsOf(geometry, /** @type {any} */ (inputs.side), middles)
+  if (!ends.ok) return { error: ends.reason }
+  input.heldAtMm = [ends.heldMm]
+  input.loadAtMm = ends.farMm
   return { input }
 }
 
@@ -270,7 +270,7 @@ const RUNNERS = Object.freeze({
   strength: (document, bodyId, inputs) => {
     const body = document.bodies().find((candidate) => candidate.id === bodyId)
     if (body === undefined) return { error: 'That body is no longer in the model.' }
-    const request = strengthInputOf(body.geometry, bodyId, inputs)
+    const request = strengthInputOf(body.geometry, bodyId, inputs, loadLinesOf(document, body))
     if ('error' in request) return request
     return strength.run(/** @type {any} */ ({ document }), request.input)
   },

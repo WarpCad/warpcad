@@ -5675,6 +5675,8 @@ sentence and nothing changes; the stall speed comes from the same result, with C
 row and buttons while the ring is shown, and does not cover it; **See the figures** unfolds it); the spar adds its peak, margins and the g for PLA and PETG; the wrong spar and the
 block are refused in sentences that name only what the panel offers; nothing in the project changes.
 
+**Last run**: 2026-12-28 19:00 UTC (`core-214`, lane a1, uncommitted tree; by spec) — **PASS (step 6, by spec)**: the `ui-211` Wing loads and Strength check tests of `e2e/analysis-panel.e2e.js` green on chromium-laptop, firefox-laptop, webkit-laptop, chromium-phone and webkit-tablet. No live model.
+
 **Last run**: 2026-12-28 18:55 UTC (`ui-238`, lane a2, landing tree; spec vs driven: **spec**) — **PASS (step 6 (Wing loads), by spec)**: `e2e/analysis-panel.e2e.js` green on `chromium-phone` + `webkit-tablet` and, but for the new test's own right-edge probe (since corrected, green on all nine), on `firefox-laptop` + `webkit-phone`. Green again in the full landing run (`chromium-phone` + `webkit-tablet`). No live model.
 
 **Last run**: 2026-12-28 18:00 UTC (`core-195`, lane a1, uncommitted tree; by spec) — **PASS (step 6 and Wing loads, by spec)**: `e2e/analysis-panel.e2e.js` green on chromium-laptop, firefox-laptop, webkit-laptop and chromium-phone; `ai-wing.e2e.js` green in the dev run of the landing. No live model.
@@ -5781,6 +5783,8 @@ test on that edge at 16.7°; changing Z to 100 re-runs it at 31°; on a phone th
 panel steps aside while the Inspector sheet, History, the Assistant or the Library sheet is open. Nothing in the project changes. Covered by `e2e/analysis-panel.e2e.js`.
 
 **Hand-driven variant for the hull** (added by `ui-207`; no Assistant key needed): with a 300 x 100 x 60 box selected, tap **Analyse → Where does it float?**, type `1` in **Weight**, press Enter. **Expect**: **Stable**, a Draught of 33.3 mm, the sealing line, Salt gives 32.5 mm, **Show on part** draws the waterline, `20` says it sinks and gives 1.8 kg. Covered by `e2e/analysis-panel.e2e.js`.
+
+**Last run**: 2026-12-28 19:00 UTC (`core-214`, lane a1, uncommitted tree; by spec) — **PASS (the hand-driven tipping variant, by spec)**: the `ui-206` tests of `e2e/analysis-panel.e2e.js` green on chromium-laptop, firefox-laptop, webkit-laptop, chromium-phone and webkit-tablet. No live model.
 
 **Last run**: 2026-12-28 18:55 UTC (`ui-238`, lane a2, landing tree; spec vs driven: **spec**) — **PASS (the Will it tip? steps in `e2e/analysis-panel.e2e.js`, by spec)**: `e2e/analysis-panel.e2e.js` green on `chromium-phone` + `webkit-tablet` and, but for the new test's own right-edge probe (since corrected, green on all nine), on `firefox-laptop` + `webkit-phone`. Green again in the full landing run (`chromium-phone` + `webkit-tablet`). No live model.
 

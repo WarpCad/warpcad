@@ -6,8 +6,24 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-28 (asked for by the owner; noted by core-202)
 depends: [core-202]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-28).** Where a lightened mesh has a saved middle for **both** ends of a member
+(`faceMiddlesMm`, `core-202`), the panel's Strength check holds and loads it there (`endPointsOf` and `beamPointsOf`,
+`core/analysis/sidePoint.js`), for a cantilever, column or beam. With one saved end, or none, the points are read off the
+body as before: one end alone can tilt the line more than two wrong ones. Lighten saves a middle only for faces that are
+loaded or kept solid. The straight 200 lbf pull on the `pull` mesh went from 48.9 MPa to the plain bar's refusal. The
+figures, and the parts that are not straight bars (`corner`, `corner-55`, `post`), where the answer is farther from a
+full analysis, are in `docs/decisions/3d-print-analysis.md`, "Strength check on a landed mesh". An older fault found on
+the way, on ordinary bodies with one rounded end corner, is filed as `core-215`.
+
+**Release note.** Strength check no longer reads a straight pull on a lightened bar as bending, when the bar's two end
+faces were loaded or kept solid as it was lightened.
+
+**Driven (2026-12-28), by script, production builds, 1440 x 900, Chromium, Firefox and WebKit.** The 80 x 30 x 10 mm bar
+lightened to 40 % with **Use the mesh now**, then Apply: the straight pull gives the refusal, -Z 420 MPa and +Y 612 MPa,
+the same after a move and a quarter turn and after a reload. A production build of `HEAD` gave the old 48.9 MPa on the same pull (Chromium). Spec: `e2e/analysis-panel.e2e.js` (`core-214`) green on five projects, and red with the old source.
 
 ## Problem
 

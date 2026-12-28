@@ -11,6 +11,9 @@
  * - **A beam's points** ({@link beamPointsOf}) are the two ends of one axis (the supports) and the load
  *   midway between them, moved along the load's direction onto the body's surface: the first point the
  *   reverse ray from outside meets, so the point is on the body as the tool requires.
+ * - **A lightened mesh's ends** (`TODO/core-214`): what is left of a face is off the middle, so where the middles both
+ *   ends had are known (`./loadLine.js`), those are the points. With one alone the line between a right end and a wrong
+ *   one can tilt more than between two wrong ones (a 25 MPa answer became 90), so then both are read off the body.
  *
  * The vertices are those of the closed shells the strength check measures ({@link closedShellsOf}), so a
  * side and a check are of one surface. Framework-free (CLAUDE.md, Project Structure). Units: millimetres,
@@ -32,6 +35,7 @@ const { geometries } = modeling
 /** @typedef {'-x' | '+x' | '-y' | '+y' | '-z' | '+z'} Side */
 /** @typedef {'x' | 'y' | 'z'} Axis */
 /** @typedef {{ ok: false, reason: string }} Refusal */
+/** @typedef {import('./loadLine.js').FaceMiddles} FaceMiddles */
 
 /** Every side, in the order the chooser shows them. */
 export const SIDES = Object.freeze(/** @type {Side[]} */ (['-x', '+x', '-y', '+y', '-z', '+z']))
@@ -115,6 +119,35 @@ export function sidePointOf(geometry, side) {
 }
 
 /**
+ * The middles saved for a side and the one across from it: both, or `null`.
+ *
+ * @param {string} side
+ * @param {FaceMiddles} middles
+ * @returns {[Vec3, Vec3] | null}
+ */
+function savedEndsOf(side, middles) {
+  const [near, far] = [side, oppositeSide(/** @type {Side} */ (side))].map((name) => middles[/** @type {keyof FaceMiddles} */ (stressSideName(name))])
+  return near !== undefined && far !== undefined ? [near, far] : null
+}
+
+/**
+ * The two ends of a member held on one side and loaded on the one across from it.
+ *
+ * @param {Geom3 | Group} geometry Document millimetres.
+ * @param {string} side The held one of {@link SIDES}.
+ * @param {FaceMiddles} [middles] The body's from `loadLinesOf`, world mm. Used only when both ends have one.
+ * @returns {{ ok: true, heldMm: Vec3, farMm: Vec3 } | Refusal}
+ */
+export function endPointsOf(geometry, side, middles = {}) {
+  const held = sidePointOf(geometry, side)
+  if (!held.ok) return held
+  const far = sidePointOf(geometry, oppositeSide(/** @type {Side} */ (side)))
+  if (!far.ok) return far
+  const [heldMm, farMm] = savedEndsOf(side, middles) ?? [held.pointMm, far.pointMm]
+  return { ok: true, heldMm, farMm }
+}
+
+/**
  * @param {Vec3[]} vertices
  * @param {0 | 1 | 2} axis
  * @param {1 | -1} sign
@@ -185,9 +218,10 @@ function firstHit(shells, origin, direction) {
  * @param {Geom3 | Group} geometry Document millimetres.
  * @param {string} axis The beam's length (`x`, `y` or `z`): the two supports are this axis's two ends.
  * @param {Vec3} loadDirection The way the load acts (any length); it must cross the beam, not run along it.
+ * @param {FaceMiddles} [middles] As {@link endPointsOf}'s. Not used where the load line between them misses the body.
  * @returns {{ ok: true, heldAtMm: [Vec3, Vec3], loadAtMm: Vec3 } | Refusal}
  */
-export function beamPointsOf(geometry, axis, loadDirection) {
+export function beamPointsOf(geometry, axis, loadDirection, middles = {}) {
   const index = AXIS_INDEX[axis]
   if (index === undefined) return { ok: false, reason: `"${axis}" is not an axis: use X, Y or Z.` }
   const length = Math.hypot(loadDirection[0], loadDirection[1], loadDirection[2])
@@ -197,8 +231,8 @@ export function beamPointsOf(geometry, axis, loadDirection) {
   if (Math.abs(direction[index]) > 0.99) return { ok: false, reason: 'A beam is loaded across its length: choose a load direction that is not along the supports.' }
   const found = verticesOf(geometry)
   if (!found.ok) return found
-  const first = centroidAtExtreme(found.vertices, index, -1)
-  const second = centroidAtExtreme(found.vertices, index, 1)
+  const saved = savedEndsOf(`-${axis}`, middles)
+  const [first, second] = saved ?? [centroidAtExtreme(found.vertices, index, -1), centroidAtExtreme(found.vertices, index, 1)]
   /** @type {Vec3} */
   const middle = [(first[0] + second[0]) / 2, (first[1] + second[1]) / 2, (first[2] + second[2]) / 2]
   // Start the ray outside the body, behind the load, and take the first surface it meets.
@@ -208,6 +242,7 @@ export function beamPointsOf(geometry, axis, loadDirection) {
   /** @type {Vec3} */
   const origin = [middle[0] - direction[0] * reach, middle[1] - direction[1] * reach, middle[2] - direction[2] * reach]
   const hit = firstHit(found.shells, origin, direction)
+  if (hit === null && saved !== null) return beamPointsOf(geometry, axis, loadDirection)
   if (hit === null) return { ok: false, reason: 'The load line through the middle of the supports misses the body, so there is nowhere on it to put the load.' }
   return {
     ok: true,

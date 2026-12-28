@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDocument } from '../../core/document.js'
 import { parseProject, serializeProject } from '../../core/project.js'
 import { rotateRecord, translateRecord } from '../../core/transform.js'
-import { LOAD_LINES_PARAM } from '../../core/analysis/loadLine.js'
+import { LOAD_LINES_PARAM, loadLinesOf } from '../../core/analysis/loadLine.js'
+import { endPointsOf } from '../../core/analysis/sidePoint.js'
 import { createAnalysisRunner } from '../../core/analysis/analysisJob.js'
 import { setAnalysisClientDependencies } from '../../core/analysis/analysisClient.js'
 import { materialOf } from '../../core/analysis/materials.js'
@@ -639,6 +640,27 @@ describe('analyse_stress â€” a pull on a lightened mesh acts where the originalâ
       first ??= result
       expect(result).toEqual(first)
     }
+  })
+
+  it('check_strength reads it as the plain bar from the ends the Analyse panel gives it (TODO/core-214)', async () => {
+    const { document, id } = await opened()
+    const bar = createDocument()
+    bar.append({ id: 'bar', op: 'primitive.cuboid', name: 'Bar', params: { size: [80, 30, 10], center: [0, 0, 5] } }, op)
+    /** @param {any} doc @param {string} name @param {number[]} direction @param {boolean} [middles] */
+    const checked = (doc, name, direction, middles = true) => {
+      const body = doc.bodies().find((/** @type {any} */ entry) => entry.id === name)
+      const ends = /** @type {any} */ (endPointsOf(body.geometry, '-x', middles ? loadLinesOf(doc, body) : {}))
+      return call(makeContext({ document: doc }), 'check_strength', { ids: [name], loadCase: 'cantilever', heldAtMm: [ends.heldMm], loadAtMm: ends.farMm, load: pullOn('plusX').force, loadDirection: direction })
+    }
+    // The fault: a straight pull off the bar's axis, read as bending.
+    expect((await checked(document, id, [1, 0, 0], false)).peak.stressMPa).toBeGreaterThan(20)
+    const straight = await checked(document, id, [1, 0, 0])
+    expect(straight.error).toContain('nothing bends it')
+    expect(straight).toEqual(await checked(bar, 'bar', [1, 0, 0]))
+    // Two fifths of the material: more than the plain bar's 142 MPa. A full analysis at 60,000 cells gives 475.
+    const sideways = await checked(document, id, [0, 0, -1])
+    expect(sideways.peak.stressMPa).toBeGreaterThan(300)
+    expect(sideways.peak.stressMPa).toBeLessThan(500)
   })
 
   it('an ordinary body whose end is off to one side is pulled through the middle of that end, and a vibration takes no line', async () => {

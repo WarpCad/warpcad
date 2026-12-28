@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 
+import { LOAD_LINES_PARAM } from '../core/analysis/loadLine.js'
+import { rotateRecord, translateRecord } from '../core/transform.js'
+import { resetUserParts } from '../core/userPart.js'
+import { buildMeshAsset } from '../io/meshAsset.js'
+import { meshPartDefinition } from '../io/meshPart.js'
 import { useAnalysisPanelStore } from './analysisPanel.js'
 import { useDocumentStore } from './document.js'
 import { usePanelLayoutStore } from './panelLayout.js'
@@ -447,6 +452,86 @@ describe('strengthInputOf (TODO/ui-208)', () => {
     expect(column.input.loadAtMm[0]).toBeCloseTo(30, 6)
     const person = /** @type {any} */ (strengthInputOf(bar.geometry, 'bar', /** @type {any} */ (inputs({ holdsPerson: true }))))
     expect(person.input.holdsPerson).toBe(true)
+  })
+})
+
+describe('the Strength check on a lightened mesh (TODO/core-214)', () => {
+  // The parts here share one op, and the registry of parts is shared by every document.
+  afterEach(resetUserParts)
+
+  /** The 80 × 30 × 10 mm bar's middles, as Lighten saves them. */
+  const MIDDLES = { minusX: [-40, 0, 5], plusX: [40, 0, 5] }
+
+  /**
+   * That bar as Lighten's mesh leaves it: 2 mm bevels on two edges of each end, a different two at +X.
+   *
+   * @param {any} [middles]
+   */
+  async function landed(middles) {
+    const ring = (/** @type {number} */ x, /** @type {number[]} */ y, /** @type {number[]} */ z) => [x, y[0], z[0], x, y[1], z[0], x, y[1], z[1], x, y[0], z[1]]
+    const positions = Float32Array.from([...ring(-40, [-15, 9], [0, 8]), ...ring(-38, [-15, 15], [0, 10]), ...ring(38, [-15, 15], [0, 10]), ...ring(40, [-9, 15], [2, 10])])
+    const quads = [[0, 3, 2, 1], [12, 13, 14, 15]]
+    for (const a of [0, 4, 8]) for (let i = 0; i < 4; i += 1) quads.push([a + i, a + ((i + 1) % 4), a + 4 + ((i + 1) % 4), a + 4 + i])
+    const record = await buildMeshAsset({ positions, indices: Uint32Array.from(quads.flatMap(([a, b, c, d]) => [a, b, c, a, c, d])) })
+    const definition = /** @type {any} */ (meshPartDefinition({ record, name: 'Light', triangleCount: 28 }))
+    if (middles !== undefined) definition.records[1].params[LOAD_LINES_PARAM] = middles
+    const documentStore = useDocumentStore()
+    documentStore.raw.importUserPart(definition, () => [{ id: 'light', op: definition.op, name: 'Light 1', params: {} }], LOCAL)
+    return documentStore
+  }
+
+  /** @param {string} id @param {any} inputs */
+  function asked(id, inputs) {
+    const panel = useAnalysisPanelStore()
+    useSelectionStore().select(id)
+    panel.start('strength', id)
+    Object.assign(panel.strengthInputs, { load: 200, unit: 'lb', ...inputs })
+    panel.check()
+    return { status: panel.status, error: panel.error, stressMPa: panel.result?.peak.stressMPa }
+  }
+  const PULL = { held: 'cantilever', side: '-x', direction: '+x' }
+
+  it('refuses a straight pull with the plain bar’s own sentence, and reads a sideways load near the bar’s', async () => {
+    const documentStore = await landed(MIDDLES)
+    documentStore.append(cube('bar', [80, 30, 10], [0, 100, 5]), LOCAL)
+    expect(asked('bar', PULL)).toMatchObject({ status: 'failed', error: expect.stringContaining('nothing bends it') })
+    expect(asked('light', PULL)).toEqual(asked('bar', PULL))
+    for (const direction of ['+y', '-z']) {
+      const [light, bar] = ['light', 'bar'].map((id) => asked(id, { ...PULL, direction }))
+      expect(light.status).toBe('done')
+      // The held face is 24 × 8 mm of the bar's 30 × 10, 1.95 times the stress, and its bevel reads as an inside corner.
+      const times = /** @type {number} */ (light.stressMPa) / /** @type {number} */ (bar.stressMPa)
+      expect(times).toBeGreaterThan(1.9)
+      expect(times).toBeLessThan(4)
+    }
+    expect(asked('light', { held: 'beam', axis: 'x', direction: '-z' }).stressMPa).toBeCloseTo(/** @type {number} */ (asked('bar', { held: 'beam', axis: 'x', direction: '-z' }).stressMPa), 1)
+    expect(asked('light', { held: 'column', side: '-x', endCondition: 'fixed-free' }).status).toBe('done')
+  })
+
+  it('follows the mesh when it is moved, turned and mirrored', async () => {
+    const documentStore = await landed(MIDDLES)
+    const still = asked('light', { ...PULL, direction: '+y' })
+    documentStore.append(translateRecord(documentStore.raw, 'light', [100, -20, 7]), LOCAL)
+    documentStore.append(rotateRecord(documentStore.raw, 'light', [0, 0, 90]), LOCAL)
+    // The end at −X is at −Y now, and +Y at −X.
+    expect(asked('light', { ...PULL, side: '-y', direction: '+y' }).error).toContain('nothing bends it')
+    expect(asked('light', { ...PULL, side: '-y', direction: '-x' }).stressMPa).toBeCloseTo(/** @type {number} */ (still.stressMPa), 1)
+    const terminal = /** @type {any} */ (documentStore.raw.bodies().find((body) => body.id === 'light')).recordId
+    documentStore.append({ id: 'copy', op: 'transform.mirror', name: 'Mirror', target: terminal, params: { axis: 'y', pointMm: [0, 100, 0] } }, LOCAL)
+    expect(asked('copy', { ...PULL, side: '+y', direction: '-y' }).error).toContain('nothing bends it')
+    expect(asked('copy', { ...PULL, side: '+y', direction: '-x' }).stressMPa).toBeCloseTo(/** @type {number} */ (still.stressMPa), 1)
+  })
+
+  it('a mesh with no middles saved, or only one end’s, gets the points it got before', async () => {
+    const answers = []
+    for (const middles of [undefined, {}, { plusX: MIDDLES.plusX }, { minusX: MIDDLES.minusX }]) {
+      setActivePinia(createPinia())
+      resetUserParts()
+      await landed(middles)
+      answers.push(asked('light', PULL))
+    }
+    expect(answers[0].stressMPa).toBeGreaterThan(5)
+    for (const answer of answers) expect(answer).toEqual(answers[0])
   })
 })
 

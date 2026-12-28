@@ -182,6 +182,18 @@ Every reply lists what the check assumed and what it did not check. The main poi
 
 - **The middle of an end.** In the panel, tapping a side (**−X**, **+Z** and the rest) holds or loads the middle of that end
   of the part, found from its own shape, not a corner and not a point you typed.
+- **The ends of a lightened mesh.** A mesh from [Lighten](#lighten-a-part) has lopsided ends, so the panel uses the
+  middles the original's faces had, where it has them for **both** ends of the member. Lighten saves one for each flat
+  face that was loaded or kept solid (a face that was only held is not enough). Moving, turning, resizing or mirroring the
+  mesh carries them with it. With only one end's middle, or none (a mesh lightened before this was saved, or one you have
+  since cut or joined to something), both ends are found from what is left, and a straight pull can then show as bending:
+  use [Stress analysis](#full-analysis-where-a-part-is-stressed-and-how-it-vibrates) for it. Use Stress analysis too for a
+  lightened **L-shaped or stepped part**, whichever middles it has: Strength check is a hand formula for a straight member.
+
+  For example, **Cube** 80 × 30 × 10 mm, then in **Analyse → Lighten** choose **Held face** **−X**, **Load face** **+X**,
+  **Force** `200` lb **+X**, **Keep solid** **−X**, **Keep** `40` %, **Lighten** and **Apply**. In **Strength check**
+  leave **−X** held, enter `200` lb and **+X**: it says the load runs along the member, so nothing bends it, as it does for
+  the plain bar. Choose **−Z** instead and it gives a stress.
 - **A straight member.** The part between where it is held and where the load acts is treated as one straight
   bar. The check cuts sections across it along its length and uses the worst one, so a hollow part is read
   with its hole. An L-shaped hook is read correctly when it is held at the plate and loaded at the arm's tip;
@@ -313,8 +325,8 @@ snap-fit and a pressure part are not offered here: ask the Assistant.
 
 **A lightened mesh.** A load on a side of a mesh from [Lighten](#lighten-a-part) acts through the middle that face had
 before it was lightened, and **Assumptions** says so. A mesh you lightened before this was added keeps the old behaviour, which
-can show a straight pull bending the part; lighten the original again to replace it. **Strength check** still finds a
-lightened mesh's ends off the middle, so use **Stress analysis** for one.
+can show a straight pull bending the part; lighten the original again to replace it. **Strength check** uses those
+middles too, but only where it has one for both ends: see [What it assumes](#what-it-assumes).
 
 ## Lighten a part
 

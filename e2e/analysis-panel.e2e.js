@@ -4,6 +4,9 @@ import { join } from 'node:path'
 
 import { test, expect } from '@playwright/test'
 
+import { LOAD_LINES_PARAM } from '../src/core/analysis/loadLine.js'
+import { buildMeshAsset } from '../src/io/meshAsset.js'
+import { meshPartDefinition } from '../src/io/meshPart.js'
 import { clickAssistant } from './support/assistantEntry.js'
 import { expectNavClear } from './support/navChrome.js'
 import { wingPanelParams } from './support/wingPanel.js'
@@ -617,6 +620,48 @@ async function watchProgress(page) {
     w.__progressSeen.observe(document.body, { childList: true, subtree: true })
   })
 }
+
+/**
+ * An 80 × 30 × 10 mm bar as Lighten's mesh leaves it: 2 mm bevels on two edges of each end, a different two at +X,
+ * with the middles the original's end faces had. No Lighten run, so the test is quick.
+ */
+async function landedBar() {
+  const ring = (/** @type {number} */ x, /** @type {number[]} */ y, /** @type {number[]} */ z) => [x, y[0], z[0], x, y[1], z[0], x, y[1], z[1], x, y[0], z[1]]
+  const positions = Float32Array.from([...ring(-40, [-15, 9], [0, 8]), ...ring(-38, [-15, 15], [0, 10]), ...ring(38, [-15, 15], [0, 10]), ...ring(40, [-9, 15], [2, 10])])
+  const quads = [[0, 3, 2, 1], [12, 13, 14, 15]]
+  for (const a of [0, 4, 8]) for (let i = 0; i < 4; i += 1) quads.push([a + i, a + ((i + 1) % 4), a + 4 + ((i + 1) % 4), a + 4 + i])
+  const record = await buildMeshAsset({ positions, indices: Uint32Array.from(quads.flatMap(([a, b, c, d]) => [a, b, c, a, c, d])) })
+  const definition = /** @type {any} */ (meshPartDefinition({ record, name: 'Light', triangleCount: 28 }))
+  definition.records[1].params[LOAD_LINES_PARAM] = { minusX: [-40, 0, 5], plusX: [40, 0, 5] }
+  return definition
+}
+
+test.describe('TODO/core-214 — Strength check on a lightened mesh acts where the original faces had their middles', () => {
+  test('a straight 200 lb pull is refused as not bending, and a load downwards reads a stress', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await page.evaluate(async (definition) => {
+      const load = /** @type {any} */ (window).__e2eImport
+      const { useDocumentStore } = await load('/src/stores/document.js')
+      const { useSelectionStore } = await load('/src/stores/selection.js')
+      useDocumentStore().importPart(definition, () => [{ id: 'light', op: definition.op, name: 'Light 1', params: {} }])
+      useSelectionStore().select('light')
+    }, await landedBar())
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+
+    await tapStrengthCheck(page)
+    await page.getByTestId('analysis-panel-strength-unit-lb').click()
+    await page.getByTestId('analysis-panel-strength-direction').selectOption({ label: 'Towards +X' })
+    await page.getByTestId('analysis-panel-strength-load').fill('200')
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('analysis-panel-error')).toContainText('nothing bends it')
+
+    await page.getByTestId('analysis-panel-strength-direction').selectOption({ label: 'Down (−Z)' })
+    await page.getByTestId('analysis-panel-strength-check').click()
+    await expect(number(page, 'Peak stress')).toHaveText(/^[\d.]+ MPa$/)
+    await expect(page.getByTestId('analysis-panel-error')).toHaveCount(0)
+  })
+})
 
 test.describe('TODO/ui-209 — Analyse → Stress analysis, without the Assistant', () => {
   test('the bracket held at −X and pushed down 222 N at +X shows a progress bar, a peak stress, colours, and Stop', async ({ page }, info) => {

@@ -1339,7 +1339,39 @@ on a project saved by the build before.
 | Read the original from the document | The mesh held no link to it, and the original may have been edited or deleted since |
 
 **Limits.** A mesh landed before this change has no saved point and keeps the old answer until it is lightened again.
-**Strength check** and Vibration still read what is left of the face (`TODO/NOTICED.md`).
+Vibration still reads what is left of the face, and Strength check did too until `core-214`, below.
+
+### Strength check on a landed mesh (`core-214`, 2026-12-28)
+
+**Fault.** The panel's **Strength check** read a member's ends off the middle of what is left of them, so the `pull` mesh
+under a straight 200 lbf pull read 48.9 MPa at an inside corner, where the plain bar is refused as not bending.
+
+**Rule.** Where `faceMiddlesMm` gives a middle for **both** ends (the held side and the one across from it, or the two
+supports of a beam), those are the held and loaded points (`endPointsOf` and `beamPointsOf`, `core/analysis/sidePoint.js`).
+With one alone, or none, both ends are read off the body as before: one right end and one wrong one can tilt the line
+more than two wrong ones. A beam whose saved load line misses the body is read off the body too. Lighten saves a middle
+for loaded and kept faces only. The Assistant's `check_strength` takes points from its caller and is not changed.
+
+**Figures**, Node. The `pull` mesh, cantilever held at -X, 200 lbf:
+
+| Load | Strength check before → after, MPa | Full stress analysis, MPa |
+|---|---|---|
+| +X, a straight pull | 48.9 → refused, as the plain bar is | |
+| -Z | 653 → 420 | 475 |
+| +Y (-Y in the full analysis) | 582 → 612 | 490 |
+
+On the block-shaped parts of `bench/lighten-spread.mjs`, lightened, a straight pull is refused on all 11, as on their
+plain blocks, and a sideways load is nearer the full analysis in 14 of 18 cases. On the parts that are not straight bars
+(`corner`, `corner-55`, `post`) it is farther from it in 6 of 6, and the two corners read lower than before (`corner-55`
+-Y: 79 → 27 MPa, against 312). The user page says to use Stress analysis for such a part.
+
+**Why both ends.** With one saved end used alone, `long-z`'s pull went from 25.1 to 90.2 MPa and its -Y from 163 to 2,276.
+
+**Cost.** Once per check: about 2 ms for a usual mesh, 10 to 16 ms at 12,500 triangles, 58 to 78 ms at 80,000, and
+0.03 ms for an ordinary body.
+
+**Limits.** A mesh with one end saved, or landed before `core-202`, still reads a straight pull as bending. Beams and
+columns take the saved points too; the beam figures have no independent reference.
 
 ## A faster static solve
 

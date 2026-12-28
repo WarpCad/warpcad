@@ -7093,3 +7093,17 @@ Send ran past the sheet with the card offered -> e2e red run this session: 40 px
 it stays at the foot now -> measurement after the change, 481 to 1099 px wide, Chromium, Firefox and WebKit, this session
 the hosted app has no card -> the task file's Problem section
 **To Add:** a before and after at 1024x768
+
+## [2026-12-28T19:00:00Z] — Strength check stops bending a lightened bar that is only pulled (core-214)
+
+**Post:** In WarpCad, a lightened bar under a straight pull could read 48.9 MPa of bending: its ends were no longer centred. Strength check now uses the middles the solid faces had, when both ends have one, and says a straight pull bends nothing. Built with Claude Code. #CAD #OpenSource
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+48.9 MPa before -> scripted drive of a HEAD production build this session
+refusal after -> scripted drives in Chromium, Firefox and WebKit this session
+only when both ends have one -> endPointsOf in src/core/analysis/sidePoint.js
+solid faces = loaded or kept -> src/ai/tools/lighten.js saves middles for loads and keep only
+**To Add:** nothing

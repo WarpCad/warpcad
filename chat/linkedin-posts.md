@@ -10266,3 +10266,24 @@ the card was squeezed to 22 px -> the same measurement run, and screenshots befo
 no single height -> measured 879 to 1187 px by state, Chromium, this session
 held at the foot, taller Half, folds after a message -> ChatPanel.vue and ConnectAgentCard.vue diff; e2e/ai-half-sheet.e2e.js
 **To Add:** a before and after at 1024x768
+
+## [2026-12-28T19:00:00Z] — Strength check and the lopsided ends of a lightened part (core-214)
+
+**Post:** WarpCad can lighten a part into a mesh, and that mesh's end faces come out slightly lopsided. Strength check took the middle of whatever was left as the point to load, so a straight 200 lbf pull on an 80 x 30 x 10 mm bar read as 48.9 MPa of bending.
+
+Lighten already records where the middle of each loaded or kept face was. Strength check now uses those points when both ends of the member have one, and the straight pull gets the same answer as the solid bar: nothing bends it.
+
+It does not cover everything. With one end recorded, the old points are used, and for an L-shaped or stepped lightened part the docs point to Stress analysis.
+
+Built with Claude Code.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+lopsided end faces -> core-201 / core-214 task file
+48.9 MPa -> scripted drive of a HEAD production build this session
+same answer as the solid bar -> analysisPanel.spec.js (core-214) and the plain bar's refusal in this session's drive
+records loaded or kept faces -> src/ai/tools/lighten.js
+limits -> docs/strength-checks.md in this commit
+**To Add:** nothing

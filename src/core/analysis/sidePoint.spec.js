@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import modeling from '@jscad/modeling'
 
-import { beamPointsOf, oppositeSide, sideDirection, sidePointOf, SIDES, stressSideName } from './sidePoint.js'
+import { beamPointsOf, endPointsOf, oppositeSide, sideDirection, sidePointOf, SIDES, stressSideName } from './sidePoint.js'
 
 const { primitives, transforms } = modeling
 
@@ -93,6 +93,48 @@ describe('beamPointsOf (TODO/ui-208)', () => {
     const left = box([10, 10, 10], [-25, 0, 0])
     const right = box([10, 10, 10], [25, 0, 0])
     expect(beamPointsOf(modeling.booleans.union(left, right), 'x', [0, 0, -1])).toMatchObject({ ok: false })
+  })
+})
+
+describe('the ends of a lightened mesh, whose faces’ own middles are known (TODO/core-214)', () => {
+  /** The 60 × 12 × 6 mm bar with an uneven +x end: 4 mm off one edge of it. */
+  const uneven = modeling.booleans.subtract(box([60, 12, 6]), box([4, 4, 8], [30, -5, 0]))
+  const plain = { ok: true, heldMm: point(uneven, '-x'), farMm: point(uneven, '+x') }
+  /** @type {import('./loadLine.js').FaceMiddles} */
+  const saved = { minusX: [-30, 0, 0], plusX: [30, 0, 0] }
+
+  it('are those middles when both ends have one, whichever end is held', () => {
+    expect(plain.farMm[1]).toBeGreaterThan(0.5)
+    expect(endPointsOf(uneven, '-x', saved)).toEqual({ ok: true, heldMm: [-30, 0, 0], farMm: [30, 0, 0] })
+    expect(endPointsOf(uneven, '+x', saved)).toEqual({ ok: true, heldMm: [30, 0, 0], farMm: [-30, 0, 0] })
+  })
+
+  it('are read off the body when neither end, or only one, has a middle: one right and one wrong tilts the line more', () => {
+    for (const middles of [undefined, {}, { plusX: saved.plusX }, { minusX: saved.minusX }, { plusZ: saved.plusX, minusZ: saved.minusX }]) {
+      expect(endPointsOf(uneven, '-x', /** @type {any} */ (middles))).toEqual(plain)
+      expect(beamPointsOf(uneven, 'x', [0, 0, -1], /** @type {any} */ (middles))).toEqual(beamPointsOf(uneven, 'x', [0, 0, -1]))
+    }
+  })
+
+  it('hold up a beam, with the load midway between them on the surface', () => {
+    const result = beamPointsOf(uneven, 'x', [0, 0, -1], saved)
+    if (!result.ok) throw new Error(result.reason)
+    expect(result.heldAtMm).toEqual([saved.minusX, saved.plusX])
+    expectPoint(result.loadAtMm, [0, 0, 3])
+  })
+
+  it('leave a beam as it was where the line between them misses the body', () => {
+    // Half of the +x end is cut away, so the line off the body's own ends is beside this 1 mm slot; the one down from (0, 0) falls through it.
+    const slotted = modeling.booleans.subtract(box([60, 12, 6]), box([4, 8, 8], [30, -4, 0]), box([10, 1, 8]))
+    const before = beamPointsOf(slotted, 'x', [0, 0, -1])
+    expect(before.ok).toBe(true)
+    expect(beamPointsOf(slotted, 'x', [0, 0, -1], saved)).toEqual(before)
+  })
+
+  it('refuse what a side refuses', () => {
+    expect(endPointsOf(uneven, 'up', saved)).toEqual(sidePointOf(uneven, 'up'))
+    const empty = modeling.geometries.geom3.create()
+    expect(endPointsOf(empty, '-x', saved)).toEqual(sidePointOf(empty, '-x'))
   })
 })
 
