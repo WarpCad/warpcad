@@ -148,8 +148,28 @@ Try it with a small block on top of a cube:
 
 5. Change the radius to **3** and press **Fillet**. The top of the small block rounds off.
 
-**Chamfer** says the same, and works the same way. A very small step is the exception: one that changes the outline's
-area by less than 1 % is not caught, and the rim cuts it off or fills it in.
+**Chamfer** says the same, and works the same way.
+
+A step counts however little of the face it takes: a narrow lip, a shallow notch in an edge, a small pocket in the
+middle. Try it with a pocket:
+
+1. Drag a **Cube** into the view. In the Inspector, under **Parameters**, set its **Size** to `100`, `100` and `10`,
+   and set its **Position** to `0`, `0` and `5`.
+2. Drag in a second **Cube**. Set its **Size** to `5`, `5` and `4`, and its **Position** to `0`, `0` and `10`. It now
+   dips 2 mm into the top of the first.
+3. Click an empty part of the view, click the large block, then hold **Shift** and click the small one (on a touch
+   screen, tick them in that order in the Objects list). Press **− Subtract**.
+4. Click **Fillet**, leave **Face** at **Top (+Z)**, type **3** and press **Fillet**. It is refused: the Fillet
+   rounds the pocket's rim as well as the outside edges, and 3 mm is deeper than the pocket.
+
+   > Fillet reaches 3 mm in from the face, but the shape has a step or floor 2 mm in: the radius must be less than 2 mm
+   > here, or pick another face.
+
+5. Change the radius to **1.9** and press **Fillet**. The outside edges and the pocket's own rim are rounded.
+
+Two kinds of step do not stop it. A step the rim cuts away completely is built as you would expect: a Chamfer cuts
+deeper than a Fillet of the same radius, so it can clear a small notch in the edge that a Fillet would fill. And a step
+of up to about 0.05 mm (less for a radius under 0.5 mm) is ignored: the rim cuts it off or fills it in.
 
 ## Two faces that share an edge
 
@@ -180,6 +200,10 @@ History at the step, where the reason is printed:
 
 > can't be built: Chamfer needs walls square to the face for 3 mm back from it, but here they slope or curve: pick
 > another face, or on a Loft, add a slice with the same outline more than 3 mm past that end.
+
+A step inside the radius can be left out in the same way, where an earlier version cut off a small lip or filled a
+small pocket ([A step inside the radius](#a-step-inside-the-radius)). Its History row gives that reason. To put the
+Fillet or Chamfer back, suppress the step as below and add it again with a smaller radius.
 
 **✕** hides the banner until you next open a project. The History row stays marked **broken**, and Export says what
 the file will be missing.

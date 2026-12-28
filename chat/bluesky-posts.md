@@ -6974,3 +6974,16 @@ three or four button tops on chromium-phone -> TODO/done/testing-082 file, Probl
 13 of 200 old check, 200 of 200 new check -> runs this session, 24 workers, old focus() put back
 removed by ui-234 before this task -> git log 75b699d7, and 200 of 200 on current code
 **To Add:** nothing
+
+## [2026-12-28T16:09:57Z] — Fillet and Chamfer refuse a rim op that loses a small step (core-205)
+
+**Post:** WarpCad's Fillet and Chamfer could silently cut off a narrow lip, or fill in a small pocket, inside their radius. Now they refuse and say how far in the step is, so you can pick a smaller one. Built with Claude Code. #CAD #OpenSource
+
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+0.5 mm lip cut off, pocket filled by a 3 mm rim -> TODO/done/core-205-rim-fills-a-small-step.md and docs/decisions/geometry-kernel.md
+refused with the step depth -> src/core/kernel/fillet.spec.js and e2e/fillet-chamfer-operation.e2e.js in this commit
+**To Add:** nothing

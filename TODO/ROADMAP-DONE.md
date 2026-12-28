@@ -1332,6 +1332,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `testing-059` | The tests run on Playwright 1.66.1, whose Firefox no longer drops the picked file; 26 pictures re-recorded after comparing old and new browsers on the same code. [`done/testing-059`](done/testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) | Finding | — | all (the e2e suite) |
 | ✅ `core-190` | Union, Subtract and Intersect, in every op and recipe that runs them on solids, use the corrected merge of flat faces. A wing with a box that exported with open sides now exports closed. No task filed. [`done/core-190`](done/core-190-other-booleans-still-use-the-faulty-merge.md) | Finding | `core-177` ✅ | 4, 5, 9, 11, 17 |
 | ✅ `testing-082` | The strength panel's side grid check no longer reads three rows: the panel scrolled between two of its six reads, a jump `ui-234` had already removed, and the spec now reads all six buttons at once. [`done/testing-082`](done/testing-082-strength-side-grid-check-reads-three-rows.md) | S |
+| ✅ `core-205` | A Fillet or Chamfer is refused, naming how far in the step is, instead of silently cutting off or filling in a small lip, notch, pocket or slit inside its radius. [`done/core-205`](done/core-205-rim-fills-a-small-step.md) | M |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2209,5 +2210,6 @@ convention going forward.
 | `testing-059` | 2026-12-28 05:10 | about 2h07m from the claim at 03:03 UTC to this row, the landing run still going; most of it test runs (the full matrix alone 55 minutes) and waiting for the shared test slot. Sonnet did it, Haiku ran the tests. |
 | `core-190` | 2026-12-28 06:34 | about 1h07m from the claim at 05:27 UTC to this row (Opus half, then Sonnet half); about half an hour of the Sonnet half was test runs |
 | `testing-082` | 2026-12-28 15:29 | about 23m from the start at 15:06 UTC to this row, the landing run still going; most of it repeated browser runs to reproduce and confirm |
+| `core-205` | 2026-12-28 15:53 | about 42m from the claim at 15:11 UTC to this row (Opus half, then Sonnet half), the landing run still going; some of it queued behind other lanes for the slot |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

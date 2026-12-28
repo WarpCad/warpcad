@@ -138,7 +138,38 @@ and throws when they diverge by more than 1%. Area says nothing about where the 
 must lie between the section's outline and the rim profile, within 0.05 mm (at most a tenth of the radius, at least
 0.002 mm). Measured: of 500 random Lofts, 308 are still accepted (at most 0.043 mm off) and 31 newly refused (at
 least 0.047 mm off); 250 random upright bodies did not change. It cost 0.3 to 1.2 ms on a 9,053-polygon body whose
-operation takes 4.4 s, and about 200 ms on a contrived 31,228 sloping polygons. Two further guards came out of the spike:
+operation takes 4.4 s, and about 200 ms on a contrived 31,228 sloping polygons.
+
+**Flat steps (`TODO/core-205`, 2026-12-28).** An upright step under 1 % of the face has no sloped polygon, so neither
+check above saw it: a 0.5 mm lip on a 100 x 100 mm block was cut off, and a 5 x 5 x 2 mm pocket in the middle of its top
+filled completely (50 mm³), with no message. A third check, `assertStepsFollowSweep`, runs last and applies the second
+check's rule to flat steps: at its height a step must be inside the outline and no further in than the rim profile,
+within the same tolerance plus 0.001 mm. Each polygon is tested whole, not at points. Upright walls still need no test:
+followed down, a wall that is out of place ends on a slope or a flat, and both are tested. A step no deeper than the
+tolerance passes. A step within 0.001 mm of the cut plane is wrong, facing up, only where the section has material, and
+facing down only where it has none.
+
+A failing step is refused, with `core-188`'s sentence, rather than kept: keeping it needs a loft with one outline above
+the step and another below. Before and after, on the code of 2026-12-28:
+
+| Bodies | Accepted, identical by hash | Already refused, same message | Newly refused |
+|---|---|---|---|
+| 53 library parts | 665 | 1,720 | 2 (`raspberrypi.spacer`, 3 mm on Top: it had lost 1,119 of 2,440 mm³) |
+| 149 handmade bodies | 3,736 | 5,165 | 202 |
+| Every step of 17 bundled and fixture projects | 6,621 | 5,474 | 0 |
+
+About 7,600 runs, mostly on heavy bodies, were skipped by a time limit per body. On 750 random bodies (1,500 runs) all
+880 new refusals had had wrong material, and the 342 accepted results were identical. Errors now refused include
+counterbores (5.6 to 117 mm³ filled), magnet pockets (11 to 70), a groove (76 to 80), a rabbet (5.5 to 32) and slits of
+0.005 to 0.3 mm under the top (11 to 719). Cost: 2.3 ms on a plate with 100 holes (operation 1.8 s), 0.8 ms on a
+2,048-sided cylinder, 21 ms on a 2,048-sided shoulder in the band (140 ms before the sides were sorted into strips).
+
+The limits. The depth named is a limit, not a promise: of 874 random refusals, 52 had a second step or a narrow face. On
+a notch, a larger Chamfer can also work, because it cuts deeper. Steps up to 0.05 mm are still cut off or filled in. A
+slit of 0.05 mm or less under the face is refused although a step that small passes, as `core-187` likewise refuses a
+hidden hole of any size.
+
+Two further guards came out of the spike:
 
 - **`expand({delta: -δ})` on a solid throws**, despite `expand.js`'s own docstring
   promising *"Contract is expand using a negative delta"* — `expandGeom3` unions the

@@ -987,3 +987,106 @@ describe('rim ops do not depend on where an upright holed body stands or how it 
     expect(() => runRim(op, { radius: 0.7 }, solid)).not.toThrow()
   })
 })
+
+describe('rim ops refuse a small upright step the sweep would remove or fill (TODO/core-205)', () => {
+  // All under 1 % of a 100 x 100 mm face, so the areas at the cut plane and at the face pass as equal.
+  const ops = /** @type {const} */ ([['Fillet', filletRim], ['Chamfer', chamferRim]])
+  /** @param {number[]} size @param {number[]} [center] */
+  const box = (size, center = [0, 0, 0]) => primitives.cuboid({ size: /** @type {any} */ (size), center: /** @type {any} */ (center) })
+  /** @param {number} radius @param {number} height @param {number} z */
+  const peg = (radius, height, z) => primitives.cylinder({ radius, height, center: [0, 0, z], segments: 32 })
+  /** Its top is at z = 5. */
+  const block = () => box([100, 100, 10])
+  /** The top `depth` mm sticks out `width` mm on +X. @param {number} width @param {number} depth */
+  const lip = (width, depth) => booleans.union(block(), box([1 + width, 100, depth], [49.5 + width / 2, 0, 5 - depth / 2]))
+  /** The top `depth` mm is set in `width` mm on +X. @param {number} width @param {number} depth */
+  const notch = (width, depth) => booleans.subtract(block(), box([width + 1, 102, depth + 1], [50.5 - width / 2, 0, 5.5 - depth / 2]))
+  /** A pocket in the middle of the face. @param {number} depth */
+  const pocket = (depth) => booleans.subtract(block(), box([5, 5, depth * 2], [0, 0, 5]))
+  /** @param {typeof filletRim} op @param {{ radius: number, orientation?: string }} options @param {Geom3} solid */
+  const messageOf = (op, options, solid) => {
+    try {
+      op({ segments: 16, ...options }, solid)
+    } catch (error) {
+      return /** @type {Error} */ (error).message
+    }
+    return 'accepted'
+  }
+  /** @param {string} name @param {number} size @param {number} depth @param {string} [what] */
+  const sentence = (name, size, depth, what = 'radius') =>
+    `modify.${name.toLowerCase()}Rim: ${name} reaches ${size} mm in from the face, but the shape has a step or floor ${depth} mm in: ` +
+    `the ${what} must be less than ${depth} mm here, or pick another face.`
+  /** @param {Geom3} result @param {Geom3} solid Material the op put where there was none. */
+  const added = (result, solid) => volumeOf(booleans.subtract(result, solid))
+
+  it.each([
+    ['a lip', () => lip(0.5, 1.5), 1.5, 3],
+    ['a pocket in the middle of the face', () => pocket(2), 2, 3],
+    ['a gap hidden under the face', () => booleans.subtract(block(), box([5, 5, 1], [0, 0, 3.5])), 1, 3],
+    ['a counterbore wider than the rim cuts there', () => booleans.subtract(block(), peg(2, 20, 0), peg(4, 4, 5)), 2, 3],
+    ['a lip and a notch that cancel in area', () => booleans.union(notch(0.5, 1.5), box([1.5, 100, 1.5], [-49.75, 0, 4.25])), 1.5, 3],
+    ['a tier shifted sideways, the same size as the one below', () => booleans.union(cube20(), box([20, 20, 2], [3, 0, 11])), 2, 3],
+    ['a notch exactly as deep as the radius', () => notch(0.5, 3), 3, 3],
+    ['a lip exactly as deep as the radius', () => lip(0.5, 3), 3, 3],
+    ['a notch a hair deeper than the radius', () => notch(0.5, 3.0005), 3, 3],
+    ['a lip a hair shallower than the radius', () => lip(0.5, 2.9995), 2.999, 3],
+    ['two pockets: the one nearest the face', () => booleans.subtract(pocket(2), box([5, 5, 2], [20, 0, 5])), 1, 3],
+    ['a pocket below a nick too shallow to matter', () => booleans.subtract(pocket(2), box([5, 5, 0.06], [20, 0, 5])), 2, 3],
+    ['a moved and turned part', () => transforms.translate([500, -300, 77.7], transforms.rotateZ(0.4, lip(0.5, 1.5))), 1.5, 3],
+  ])('refuses %s, and a radius under the step is accepted', (_label, make, depth, radius) => {
+    const solid = make()
+    for (const [name, op] of ops) {
+      expect(messageOf(op, { radius }, solid)).toBe(sentence(name, radius, depth))
+      expect(messageOf(op, { radius: depth - 0.01 }, solid)).toBe('accepted')
+    }
+  })
+
+  it.each(RIM_ORIENTATIONS)('refuses a pocket in the %s face', (orientation) => {
+    const axis = 'xyz'.indexOf(orientation[0])
+    const [size, center] = [[5, 5, 5], [0, 0, 0]]
+    size[axis] = 4
+    center[axis] = orientation[1] === '+' ? 50 : -50
+    const solid = booleans.subtract(box([100, 100, 100]), box(size, center))
+    for (const [name, op] of ops) expect(messageOf(op, { radius: 3, orientation }, solid)).toBe(sentence(name, 3, 2))
+  })
+
+  it('a notch: a Chamfer that cuts deeper than it at every height is right, a Fillet would fill part of it in', () => {
+    const solid = notch(0.5, 1.5)
+    const chamfered = chamferRim({ radius: 3 }, solid)
+    expect(added(chamfered, solid)).toBeCloseTo(0, 6)
+    // The same rim as on the plain block.
+    expect(volumeOf(chamfered)).toBeCloseTo(volumeOf(chamferRim({ radius: 3 }, block())), 3)
+    expect(messageOf(filletRim, { radius: 3 }, solid)).toBe(sentence('Fillet', 3, 1.5))
+    // At 1.7 mm the Chamfer is only 0.2 mm in at the shoulder.
+    expect(messageOf(chamferRim, { radius: 1.7 }, solid)).toBe(sentence('Chamfer', 1.7, 1.5))
+  })
+
+  it('a square counterbore the Chamfer cuts away, corners included, is still built', () => {
+    // At the shoulder the rim is 1.2 mm in, and the counterbore's corners are 1.41 mm from the hole's.
+    const solid = booleans.subtract(block(), box([4, 4, 20]), box([6, 6, 1.6], [0, 0, 5]))
+    expect(added(chamferRim({ radius: 2 }, solid), solid)).toBeCloseTo(0, 6)
+  })
+
+  it('a flare: a lip it grows past is built, a notch it would fill is not', () => {
+    for (const [name, op] of ops) expect(messageOf(op, { radius: -3 }, notch(0.5, 1.5))).toBe(sentence(name, 3, 1.5, 'flare'))
+    expect(messageOf(chamferRim, { radius: -3 }, lip(0.5, 1.5))).toBe('accepted')
+  })
+
+  it.each([
+    ['a lip 0.05 mm out', () => lip(0.05, 1.5)],
+    ['a notch 0.05 mm in', () => notch(0.05, 2.9)],
+    ['a pocket 0.05 mm deep', () => pocket(0.05)],
+    ['a collar 0.05 mm out all round', () => booleans.union(block(), box([100.1, 100.1, 1.5], [0, 0, 4.25]))],
+    ['a lip that starts a hair under the cut plane, which the sweep carries up', () => lip(0.5, 3.0005)],
+  ])('still builds %s', (_label, make) => {
+    for (const [, op] of ops) expect(messageOf(op, { radius: 3 }, make())).toBe('accepted')
+  })
+
+  it('refuses the same steps at 0.07 mm', () => {
+    for (const solid of [lip(0.07, 1.5), pocket(0.07)]) {
+      for (const [, op] of ops) expect(messageOf(op, { radius: 3 }, solid)).toMatch(/has a step or floor/)
+    }
+    // A Chamfer is 0.1 mm in at 2.9 mm, past this notch.
+    expect(messageOf(filletRim, { radius: 3 }, notch(0.07, 2.9))).toMatch(/has a step or floor 2\.9 mm in/)
+  })
+})

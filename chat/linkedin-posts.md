@@ -10100,3 +10100,20 @@ three or four button tops on chromium-phone -> TODO/done/testing-082 file, Probl
 13 of 200 old check, 200 of 200 new check -> runs this session, 24 workers, old focus() put back
 removed by ui-234 before this task -> git log 75b699d7, and 200 of 200 on current code
 **To Add:** nothing
+
+## [2026-12-28T16:09:57Z] — Fillet and Chamfer refuse a rim op that loses a small step (core-205)
+
+**Post:** Fillet and Chamfer in WarpCad could get a part wrong without saying so. On a 100 mm square block, a 0.5 mm lip near the top face was cut off by a 3 mm rim, and a 5 mm pocket in the middle of the face was filled in completely.
+
+The existing checks compared cross-section areas and tested sloped walls. A step smaller than 1 % of the face has neither a large area change nor a slope. A third check now tests every flat step inside the radius against the rim profile. If the rim would lose it or bury it, the operation is refused and the message says how far in the step is.
+
+Built with Claude Code.
+
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+0.5 mm lip cut off, pocket filled by a 3 mm rim -> TODO/done/core-205-rim-fills-a-small-step.md and docs/decisions/geometry-kernel.md
+refused with the step depth -> src/core/kernel/fillet.spec.js and e2e/fillet-chamfer-operation.e2e.js in this commit
+**To Add:** nothing

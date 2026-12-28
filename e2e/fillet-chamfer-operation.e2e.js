@@ -466,6 +466,41 @@ test('a radius that reaches past a step is refused in plain words, and a smaller
   await expect.poll(async () => (await sceneBodies(page))[0].volumeMm3).toBeLessThan(8071)
 })
 
+test('a small pocket inside the radius is refused instead of filled in, and a smaller radius works (TODO/core-205)', async ({ page }) => {
+  // 100 x 100 x 10 mm with a 5 x 5 x 2 mm pocket in the top: a quarter of 1 % of the face.
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    const documentStore = useDocumentStore()
+    const local = { origin: 'local' }
+    documentStore.append({ id: 'block-1', op: 'primitive.cuboid', name: 'Block', params: { size: [100, 100, 10], center: [0, 0, 5] } }, local)
+    documentStore.append({ id: 'cutter-1', op: 'primitive.cuboid', name: 'Cutter', params: { size: [5, 5, 4], center: [0, 0, 10] } }, local)
+    documentStore.append({ id: 'part-1', op: 'boolean.subtract', name: 'Pocketed', target: 'block-1', operands: ['cutter-1'], consumes: ['block-1', 'cutter-1'] }, local)
+    useSelectionStore().select('part-1')
+  })
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  await expect.poll(async () => (await sceneBodies(page))[0].volumeMm3).toBeCloseTo(99950, 1)
+
+  for (const op of ['fillet', 'chamfer']) {
+    const name = op === 'fillet' ? 'Fillet' : 'Chamfer'
+    await (await opsMember(page, `operation-${op}`)).click()
+    await page.getByTestId('fillet-chamfer-radius').fill('3')
+    await page.getByTestId('fillet-chamfer-commit').click()
+    await expect(page.getByTestId('fillet-chamfer-error')).toHaveText(
+      `${name} reaches 3 mm in from the face, but the shape has a step or floor 2 mm in: ` +
+        'the radius must be less than 2 mm here, or pick another face.',
+    )
+    await page.getByTestId('fillet-chamfer-cancel').click()
+  }
+  expect((await sceneBodies(page))[0].volumeMm3).toBeCloseTo(99950, 1)
+
+  await (await opsMember(page, 'operation-fillet')).click()
+  await page.getByTestId('fillet-chamfer-radius').fill('1.9')
+  await page.getByTestId('fillet-chamfer-commit').click()
+  await expect(page.getByTestId('fillet-chamfer-popover')).toHaveCount(0)
+  await expect.poll(async () => (await sceneBodies(page))[0].volumeMm3).toBeLessThan(99900)
+})
+
 test('a plate with a hole takes a Fillet and a Chamfer after it is turned and moved, as it did before (TODO/core-206)', async ({ page }, info) => {
   // Two identical 20 x 15 x 10 mm plates with a 4 mm hole. `still` stays where it was made and says what
   // the volume should be; `part` is turned and moved in the Inspector.

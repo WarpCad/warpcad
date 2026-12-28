@@ -3186,6 +3186,7 @@ reopens with the result intact, and **Edit sketch** on a fresh tube still opens 
 outlines after a reload. Step 10 works with no modifier key; at 390 px the toolbar clears
 the orientation gizmo (finding #2) and nothing pops up over the drawing plane (finding #3).
 
+**Last run**: 2026-12-28 16:09 UTC (`core-205`, lane a2; by spec) — **PASS**: `sketch-primitive.e2e.js` green on chromium-phone, chromium-laptop and webkit-tablet, and in the landing pair chromium-laptop + firefox-phone. Re-driven because the rim Fillet and Chamfer, which an extruded sketch can take, refuse more.
 **Last run**: 2026-12-28 06:14 UTC (`core-190`, lane a1, uncommitted tree; by spec) — **PASS**: `sketch-primitive.e2e.js` green, pair chromium-phone + webkit-tablet.
 
 **Last run**: 2026-12-28 01:38 UTC (`core-206`, lane a2) — **PASS**. Driven by script on a production build, Chromium 390x844, 820x1180 and 1440x900, light and dark: tube drawn (two circles, Hole, Linear 30), a Cube set over part of it and Subtract (52560.8 mm3, the same after reload), with a mouse; steps 2 to 7 again at 390x844 by real touch. Then a 20 x 15 x 10 mm plate less a 4 mm Cylinder, turned 17 degrees and moved in the Inspector: a 1 mm Fillet on Top and a 1 mm Chamfer on Bottom were accepted (2877.541, 2857.02, 2816.049 mm3). `sketch-primitive.e2e.js` and `fillet-chamfer-operation.e2e.js` (core-176, core-187, core-188) green in the landing pair chromium-laptop + firefox-phone (1903 passed, 408 skipped, 0 failed).

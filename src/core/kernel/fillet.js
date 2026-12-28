@@ -24,9 +24,10 @@
  * this limitation and never checked it, which is precisely the "real edge-case coverage
  * was never characterized" risk `Initial design.md` §11 flagged: on a non-prismatic rim
  * (a domed top, a taper) the loft silently *adds* material instead of removing it and
- * returns a wrong solid with no error. {@link assertPrismaticBand} (areas) and
- * {@link assertWallsFollowSweep} (where the walls are) turn that silent wrong answer into
- * a loud one, per `CLAUDE.md`'s reject-degenerate-input-at-the-boundary convention.
+ * returns a wrong solid with no error. {@link assertPrismaticBand} (areas),
+ * {@link assertWallsFollowSweep} (where the sloped walls are) and {@link assertStepsFollowSweep}
+ * (where the flat steps are) turn that silent wrong answer into a loud one, per `CLAUDE.md`'s
+ * reject-degenerate-input-at-the-boundary convention.
  *
  * @module core/kernel/fillet
  */
@@ -832,12 +833,22 @@ function slopeDepth(solid, cutZ, faceZ) {
  */
 function stepDepth(solid, cutZ, faceZ) {
   let depth = Infinity
-  for (const polygon of geometries.geom3.toPolygons(solid)) {
-    if (!(Math.abs(geometries.poly3.plane(polygon)[2]) >= 1 - 1e-6)) continue
-    const z = Math.max(...polygon.vertices.map((vertex) => vertex[2]))
-    if (z >= cutZ - SECTION_EPSILON_MM && z < faceZ - SECTION_EPSILON_MM) depth = Math.min(depth, faceZ - z)
-  }
+  for (const polygon of geometries.geom3.toPolygons(solid)) depth = Math.min(depth, faceZ - stepHeight(polygon, cutZ, faceZ))
   return depth
+}
+
+/**
+ * The height of a flat polygon square to the face, inside the rim band and not the face itself.
+ *
+ * @param {import('@jscad/modeling').geometries.poly3.Poly3} polygon In the canonical +Z frame.
+ * @param {number} cutZ Millimetres.
+ * @param {number} faceZ Millimetres.
+ * @returns {number} Millimetres, `-Infinity` for any other polygon.
+ */
+function stepHeight(polygon, cutZ, faceZ) {
+  if (!(Math.abs(geometries.poly3.plane(polygon)[2]) >= 1 - 1e-6)) return -Infinity
+  const z = Math.max(...polygon.vertices.map((vertex) => vertex[2]))
+  return z >= cutZ - SECTION_EPSILON_MM && z < faceZ - SECTION_EPSILON_MM ? z : -Infinity
 }
 
 /**
@@ -872,6 +883,53 @@ function stepSentence(tool, radius, depthMm) {
 const WALL_TOLERANCE_MM = 0.05
 const WALL_TOLERANCE_SHARE = 0.1
 const WALL_TOLERANCE_FLOOR_MM = 2 * SECTION_EPSILON_MM
+
+/**
+ * @param {number} r Signed radius.
+ * @returns {number} Millimetres.
+ */
+function wallTolerance(r) {
+  return Math.max(WALL_TOLERANCE_FLOOR_MM, Math.min(WALL_TOLERANCE_MM, bandOf(r) * WALL_TOLERANCE_SHARE))
+}
+
+/**
+ * How far in the profile is at a height, between the slices as lofted.
+ *
+ * @param {Array<{ inset: number, rise: number }>} steps The profile as lofted, cut plane first.
+ * @param {number} rise Millimetres above the cut plane.
+ * @returns {number} Millimetres, unsigned.
+ */
+function insetAt(steps, rise) {
+  let index = 1
+  while (index < steps.length - 1 && steps[index].rise < rise) index += 1
+  const [below, above] = [steps[index - 1], steps[index]]
+  const share = Math.max(0, Math.min(1, (rise - below.rise) / (above.rise - below.rise)))
+  return Math.abs(below.inset + share * (above.inset - below.inset))
+}
+
+/** @typedef {[number, number, number, number]} Side A side of an outline: from x, y to x, y. */
+
+/**
+ * @param {Vec2[][]} rings
+ * @returns {Side[]}
+ */
+function sidesOfRings(rings) {
+  return rings.flatMap((ring) => ring.map((from, index) => /** @type {Side} */ ([...from, ...ring[(index + 1) % ring.length]])))
+}
+
+/**
+ * @param {Side[]} sides
+ * @param {number} x
+ * @param {number} y
+ * @returns {boolean} Whether the outline has material there.
+ */
+function hasMaterialAt(sides, x, y) {
+  let inside = false
+  for (const side of sides) {
+    if (side[1] > y !== side[3] > y && x < ((side[2] - side[0]) * (y - side[1])) / (side[3] - side[1]) + side[0]) inside = !inside
+  }
+  return inside
+}
 
 /** Points tested along each edge of a sloped polygon, and again half-way to its middle, so a wall is seen between its corners. */
 const WALL_SAMPLES_PER_EDGE = 4
@@ -909,7 +967,7 @@ function clipAbove(vertices, z) {
  *   the face next to one already chamfered.
  *
  * A flare is the mirror image. Upright walls need no test: one that is off the outline is
- * joined to it by a slope, tested here, or by a flat step, which is not this check's concern.
+ * joined to it by a slope, tested here, or by a flat step, tested by {@link assertStepsFollowSweep}.
  *
  * @param {object} args
  * @param {Geom3} args.solid In the canonical +Z frame.
@@ -925,17 +983,8 @@ function assertWallsFollowSweep({ solid, contours, steps, cutZ, faceZ, r, op }) 
   const sloped = geometries.geom3.toPolygons(solid).filter((polygon) => slopesThroughBand(polygon, cutZ, faceZ))
   if (sloped.length === 0) return
 
-  const tolerance = Math.max(WALL_TOLERANCE_FLOOR_MM, Math.min(WALL_TOLERANCE_MM, bandOf(r) * WALL_TOLERANCE_SHARE))
-  const sides = contours.flatMap((ring) => ring.map((from, index) => [...from, ...ring[(index + 1) % ring.length]]))
-
-  /** @param {number} rise @returns {number} The profile's inset there, unsigned. */
-  const insetAt = (rise) => {
-    let index = 1
-    while (index < steps.length - 1 && steps[index].rise < rise) index += 1
-    const [below, above] = [steps[index - 1], steps[index]]
-    const share = Math.max(0, Math.min(1, (rise - below.rise) / (above.rise - below.rise)))
-    return Math.abs(below.inset + share * (above.inset - below.inset))
-  }
+  const tolerance = wallTolerance(r)
+  const sides = sidesOfRings(contours)
 
   /** @param {number[]} side @param {number} x @param {number} y */
   const squaredDistance = (side, x, y) => {
@@ -945,14 +994,6 @@ function assertWallsFollowSweep({ solid, contours, steps, cutZ, faceZ, r, op }) 
     const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((x - side[0]) * dx + (y - side[1]) * dy) / lengthSquared))
     return (x - side[0] - t * dx) ** 2 + (y - side[1] - t * dy) ** 2
   }
-  /** @param {number} x @param {number} y @returns {boolean} Whether the outline has material there. */
-  const isInside = (x, y) => {
-    let inside = false
-    for (const side of sides) {
-      if (side[1] > y !== side[3] > y && x < ((side[2] - side[0]) * (y - side[1])) / (side[3] - side[1]) + side[0]) inside = !inside
-    }
-    return inside
-  }
 
   // Neighbouring points are mostly nearest the same side, so the last one goes first.
   let nearestSide = sides[0]
@@ -960,8 +1001,8 @@ function assertWallsFollowSweep({ solid, contours, steps, cutZ, faceZ, r, op }) 
   const isBuiltInPlace = (x, y, z) => {
     let nearest = squaredDistance(nearestSide, x, y)
     if (nearest <= tolerance * tolerance) return true
-    const allowed = (insetAt(z - cutZ) + tolerance) ** 2
-    const rightSide = isInside(x, y) === r > 0
+    const allowed = (insetAt(steps, z - cutZ) + tolerance) ** 2
+    const rightSide = hasMaterialAt(sides, x, y) === r > 0
     if (rightSide && nearest <= allowed) return true
     for (const side of sides) {
       const distance = squaredDistance(side, x, y)
@@ -1000,6 +1041,145 @@ function assertWallsFollowSweep({ solid, contours, steps, cutZ, faceZ, r, op }) 
         check((x + middle[0]) / 2, (y + middle[1]) / 2, (z + middle[2]) / 2)
       }
     }
+  }
+}
+
+/** A flat step the sweep would build in the wrong place, and how far in from the face it is. */
+class StepOffSweepError extends Error {
+  /** @param {string} message @param {number} depthMm */
+  constructor(message, depthMm) {
+    super(message)
+    this.depthMm = depthMm
+  }
+}
+
+/** @typedef {(from: number, to: number) => Side[][]} SidesNear The sides that may reach a range of Y; one more than once. */
+
+/**
+ * An outline's sides sorted into strips across Y, so that testing every polygon of a finely cut
+ * step does not go through every side each time (2048 of each: 140 ms). Few enough strips that
+ * sides as long as the outline is wide do not fill them all.
+ *
+ * @param {Side[]} sides
+ * @returns {SidesNear}
+ */
+function inStrips(sides) {
+  const count = Math.ceil(2 * Math.sqrt(sides.length))
+  let [low, high] = [Infinity, -Infinity]
+  for (const side of sides) {
+    low = Math.min(low, side[1], side[3])
+    high = Math.max(high, side[1], side[3])
+  }
+  /** @param {number} y */
+  const stripAt = (y) => Math.max(0, Math.min(count - 1, Math.floor(((y - low) / (high - low)) * count)))
+  /** @type {Side[][]} */
+  const strips = Array.from({ length: count }, () => [])
+  for (const side of sides) {
+    const last = stripAt(Math.max(side[1], side[3]))
+    for (let index = stripAt(Math.min(side[1], side[3])); index <= last; index += 1) strips[index].push(side)
+  }
+  return (from, to) => strips.slice(stripAt(from), stripAt(to) + 1)
+}
+
+/**
+ * Whether a convex polygon lies wholly outside an outline (`false` material) or wholly inside
+ * it: its middle is on that side, and no side of the outline passes through it.
+ *
+ * @param {number[][]} vertices Convex, seen from above; either winding.
+ * @param {SidesNear} sidesNear The outline.
+ * @param {boolean} material Which of the two is asked.
+ * @returns {boolean}
+ */
+function liesWholly(vertices, sidesNear, material) {
+  const count = vertices.length
+  const middle = [0, 1].map((axis) => vertices.reduce((sum, vertex) => sum + vertex[axis], 0) / count)
+  if (hasMaterialAt(sidesNear(middle[1], middle[1])[0], middle[0], middle[1]) !== material) return false
+  const xs = vertices.map((vertex) => vertex[0])
+  const ys = vertices.map((vertex) => vertex[1])
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const winding = Math.sign(ringArea(/** @type {Vec2[]} */ (/** @type {unknown} */ (vertices))))
+  /** @param {Side} side */
+  const passesThrough = ([x0, y0, x1, y1]) => {
+    if (Math.max(x0, x1) <= minX || Math.min(x0, x1) >= maxX || Math.max(y0, y1) <= minY || Math.min(y0, y1) >= maxY) return false
+    // The stretch of the side on the inner side of every edge of the polygon.
+    let [start, end] = [0, 1]
+    for (let index = 0; index < count && start < end; index += 1) {
+      const a = vertices[index]
+      const b = vertices[(index + 1) % count]
+      const [dx, dy] = [(b[0] - a[0]) * winding, (b[1] - a[1]) * winding]
+      const from = dx * (y0 - a[1]) - dy * (x0 - a[0])
+      const to = dx * (y1 - a[1]) - dy * (x1 - a[0])
+      if (from <= 0 && to <= 0) return false
+      if (from < 0) start = Math.max(start, from / (from - to))
+      else if (to < 0) end = Math.min(end, from / (from - to))
+    }
+    return start < end
+  }
+  return !sidesNear(minY, maxY).some((strip) => strip.some(passesThrough))
+}
+
+/**
+ * Reject a flat step the sweep would cut off or fill in (`TODO/core-205`): a shoulder, a pocket
+ * floor, an overhang too small for {@link assertPrismaticBand}'s 1 % of the area to notice.
+ *
+ * The rule is {@link assertWallsFollowSweep}'s. At its height a step must be inside the outline,
+ * or the sweep cuts material off, and no further in than the profile, or it puts material where
+ * there was none. In between, the rim cuts the step away whatever it is: a 3 mm Chamfer over a
+ * notch 0.5 mm wide and 1.5 mm deep is right. With both checks passed, nothing in the band is out
+ * of place. Follow an upright wall down: it reaches the cut plane, and is on the outline, or it
+ * ends on a slope or a step, whose place is allowed there and so at every height above.
+ *
+ * Both limits are whole outlines moved by the tolerance, so a corner counts as the rim cuts it,
+ * and a polygon is tested whole rather than at points. A step no deeper than the tolerance is
+ * let through: that is all the material it can gain or lose. Nearest the face first, so the
+ * depth reported is the one a smaller radius has to stay short of.
+ *
+ * @param {object} args As for {@link assertWallsFollowSweep}.
+ * @param {Geom3} args.solid
+ * @param {Vec2[][]} args.contours
+ * @param {Array<{ inset: number, rise: number }>} args.steps
+ * @param {number} args.cutZ
+ * @param {number} args.faceZ
+ * @param {number} args.r
+ * @param {string} args.op
+ * @returns {void}
+ */
+function assertStepsFollowSweep({ solid, contours, steps, cutZ, faceZ, r, op }) {
+  // A step exactly as far out as the tolerance is within it, whatever the section's own error.
+  const tolerance = wallTolerance(r) + SECTION_EPSILON_MM
+  const flats = geometries.geom3
+    .toPolygons(solid)
+    .map((polygon) => ({ polygon, z: stepHeight(polygon, cutZ, faceZ) }))
+    .filter(({ z }) => faceZ - z > tolerance && z > -Infinity)
+    .sort((a, b) => b.z - a.z)
+
+  /** @param {number} inset Signed, into the material. */
+  const movedBy = (inset) => inStrips(sidesOfRings(contours.map((ring) => mitresOf(ring, inset))))
+  let height = NaN
+  /** @type {SidesNear} */
+  let kept = () => []
+  /** @type {SidesNear} */
+  let reached = kept
+  for (const { polygon, z } of flats) {
+    if (!(Math.abs(z - height) <= STRAIGHT_MM)) {
+      height = z
+      const inset = Math.min(bandOf(r), insetAt(steps, z - cutZ) + tolerance)
+      // What the solid must have at this height, and what it must stay within.
+      kept = movedBy(r > 0 ? inset : tolerance)
+      reached = movedBy(r > 0 ? -tolerance : -inset)
+    }
+    // The section is read just under the cut plane. Beside that plane a step facing up is wrong
+    // only where the section has material, and one facing down only where it has none.
+    const atCut = z <= cutZ + SECTION_EPSILON_MM
+    const facesUp = geometries.poly3.plane(polygon)[2] > 0
+    const fillsIn = (!atCut || facesUp) && !liesWholly(polygon.vertices, kept, false)
+    const cutsOff = (!atCut || !facesUp) && !liesWholly(polygon.vertices, reached, true)
+    if (!fillsIn && !cutsOff) continue
+    throw new StepOffSweepError(
+      `${op}: a flat step ${(faceZ - z).toFixed(3)}mm in from the face is not where a sweep of the cross-section at the cut plane ` +
+        `would put it (tolerance ${tolerance.toFixed(3)}mm), so the result would ${fillsIn ? 'have it filled in' : 'be missing it'}`,
+      faceZ - z
+    )
   }
 }
 
@@ -1051,6 +1231,7 @@ function sweepRim({ solid, radius, orientation, slices, profile, op }) {
     if (namesTheRadius(message, r, bounds)) throw error
     const tool = op === 'modify.filletRim' ? 'Fillet' : 'Chamfer'
     const size = bandOf(r)
+    if (error instanceof StepOffSweepError) throw new Error(`${op}: ${stepSentence(tool, r, error.depthMm)}`, { cause: error })
     const slope = slopeDepth(canonical, cutZ, faceZ)
     // A step explains only a changing or empty section; every later check reads one section.
     const step = /is not prismatic|cut plane is empty/.test(message) ? stepDepth(canonical, cutZ, faceZ) : Infinity
@@ -1124,6 +1305,7 @@ function sweepBand({ canonical, bounds, r, cutZ, slices, profile, op }) {
   )
   // Last, so a radius that is too large for the face is still reported as that.
   assertWallsFollowSweep({ solid: canonical, contours, steps, cutZ, faceZ, r, op })
+  assertStepsFollowSweep({ solid: canonical, contours, steps, cutZ, faceZ, r, op })
 
   const sidesOf = sidesInBaseOrder(base, contours, op)
   const loft = extrusions.extrudeFromSlices(
