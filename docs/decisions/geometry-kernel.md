@@ -500,7 +500,7 @@ chance. Print with 4 starts was not swept.
 |---|---|---|---|---|
 | `extrudeLinear`, as it was | 0 / 23 | 2 / 3 | 39 / 3 | The two hands differ |
 | `buildTwist` as for gears | 63 / 36 | 15 / 0 | 12 / 14 | More open cuts |
-| The left hand mirrored | 0 / 0 | 1 / 1 | 39 / 39 | Equal hands, but the worse Print rate for both |
+| The left hand as it was, and mirrored for the right | 0 / 0 | 2 / 1 | 39 / not run | Equal hands, but a mirror image would have the left hand's Print rate too |
 | Straight bore, all of the outline widened | 0 / 0 | 1 / 0 | 9 / 11 | Right hand worse than before at Print, though nearest the true volume (0.3 %) |
 | Straight bore, a middle point | 2 / 0 | 2 / 1 | 2 / 1 | About 1.7 times the polygons |
 | Straight bore, all of the outline narrowed | not run | not run | 2 / 2 | Up to 2.8 % too light |
