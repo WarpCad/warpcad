@@ -52,6 +52,7 @@ import { checkLoadCase } from '../../core/analysis/loadCases.js'
 import { knownMaterials, materialOf } from '../../core/analysis/materials.js'
 import { SIDES, pointText, regionNodes, whereIn } from '../../core/analysis/mesh/regions.js'
 import { createResultField, registerResultField } from '../../core/analysis/resultField.js'
+import { layerBreakLine, marginText, roundedMargin } from '../analysisCard.js'
 import { LIMITS } from './limits.js'
 import { findBody } from './read.js'
 import { objectSchema, vectorSchema } from './schema.js'
@@ -497,7 +498,7 @@ async function analyse(ctx, input, body, material, fixed, loads, forces) {
       ...fieldOut,
       summary:
         `Peak von Mises ${text(vonMises.valueMpa)} MPa, ${peakWhere}; largest movement ${text(result.peak.displacement.valueMm)} mm.` +
-        (pressure ? ' Not a pass: see the warning.' : layer !== null && layer.margin !== null ? ` Across-layer margin ${text(layer.margin)}, no safety factor.` : ''),
+        (pressure ? ' Not a pass: see the warning.' : layer !== null && layer.margin !== null ? ` Across-layer margin ${marginText(layer.margin)}, no safety factor.` : ''),
       method: solution.method,
       assumptions: [
         ...solution.assumptions,
@@ -508,10 +509,20 @@ async function analyse(ctx, input, body, material, fixed, loads, forces) {
       notChecked: [...cut.notChecked, ...solution.notChecked],
       safetyFactorApplied: false,
     }
+    // A pressure part gets no margin, so no line about one.
     if (pressure) out.warning = PRESSURE_WARNING
+    else {
+      const [x, y, z] = input.buildDirection ?? [0, 0, 1]
+      const breaks = layerBreakLine({ material: material.name, margin: layer?.margin, loads: forces.length, placed: x === 0 && y === 0 && z > 0 })
+      if (breaks !== null) out.warning = breaks
+    }
   }
   if (input.holdsPerson === true || input.overhead === true) out.loadTest = LOAD_TEST_LINE
-  return rounded(out)
+  const shown = rounded(out)
+  // Never up to 1 from below (`TODO/core-200`).
+  const margin = out.layerCheck?.margin
+  if (typeof margin === 'number') shown.layerCheck.margin = roundedMargin(margin)
+  return shown
 }
 
 /** How near its line a load has to act to be on it, in cells. */

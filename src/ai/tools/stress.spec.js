@@ -660,3 +660,36 @@ describe('analyse_stress — a pull on a lightened mesh acts where the original�
     expect(JSON.stringify(worker.sent.at(-1).modal ?? worker.sent.at(-1))).not.toContain('throughMm')
   })
 })
+
+describe('analyse_stress — a margin below 1 (TODO/core-200)', () => {
+  /** @param {number} newtons @param {any} [extra] */
+  async function run(newtons, extra = {}) {
+    const { document, id } = bar()
+    return call(makeContext({ document }), 'analyse_stress', { ids: [id], ...CANTILEVER, loads: [{ side: 'plusX', force: { value: newtons, unit: 'N' } }], cellCount: 1000, ...extra })
+  }
+  /** Standing on end: the bar's bending pulls its layers apart. */
+  const UPRIGHT = { buildDirection: [1, 0, 0] }
+
+  it('carries the line in `warning` below 1, and none at 1 and above', async () => {
+    const heavy = await run(2000, UPRIGHT)
+    expect(heavy.layerCheck.margin).toBeLessThan(1)
+    expect(heavy.warning).toMatch(/^At this load the part would break across its layers, printed in the direction given \(PLA margin 0\.\d+, below 1\)\. Lower the load or make the part bigger\.$/)
+    expect(heavy.summary).not.toMatch(/would break/)
+    const light = await run(20, UPRIGHT)
+    expect(light.layerCheck.margin).toBeGreaterThan(1)
+    expect(light).not.toHaveProperty('warning')
+  })
+
+  it('judges the unrounded margin', async () => {
+    const at20 = (await run(20, UPRIGHT)).layerCheck.margin
+    const result = await run((20 * at20) / 0.9999999, UPRIGHT)
+    expect(result.layerCheck.margin).toBeLessThan(1)
+    expect(result.warning).toContain('PLA margin 0.999,')
+    expect(result.summary).toContain('Across-layer margin 0.999,')
+  })
+
+  it('a pressure part keeps the pressure warning and no margin line', async () => {
+    const result = await run(2000, { ...UPRIGHT, holdsPressure: true })
+    expect(result.warning).toBe(PRESSURE_WARNING)
+  })
+})

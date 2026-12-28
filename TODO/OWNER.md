@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 238 (numbers between Q16 and Q340, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 239 (numbers between Q16 and Q341, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 43 | about 200 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 24 + 22 + 15 | ~65 + 54 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q341 · Should Stress analysis also say "would break" when the peak itself is over the plastic's strength (core-200)?
+
+**Question:** Stress analysis now says the part would break when its margin is below 1. That margin is only across the print layers. Assumed it stays that way; should it also say so when the highest stress anywhere is over the plastic's strength along the layers?
+
+**Background:** The docs' own L bracket at 222 N reads a peak of 135 MPa, far over PETG (about 47 MPa) and PLA (about 52 MPa), with an across-layer margin of 1.25 (PETG), so the card shows no line and no margin figure. Strength check on a straight part is not affected. The peak of a full analysis also grows with finer cells at sharp corners and held faces, so a line from it could be said of a part that holds.
+
+**Options:**
+- **Say it too (Recommended):** a small task: a second sentence, worded as the highest stress being over the plastic's strength, naming that it may be a corner or a held face.
+- **Only the margin the analysis gives:** no work; the docs page says to compare the peak with a Strength check.
+- **Explain more**
+
+**If deferred:** it stays as shipped.
+
+**Answer:** question
 
 #### Q339 · Keep Text's Stroke width drawing strokes twice as wide as the number (core-213)?
 

@@ -2116,6 +2116,33 @@ const lengthenBar = (page) =>
     documentStore.revise([{ id: 'bar-1', record: { ...record, params: { ...record.params, size: [80, 12, 6] } } }])
   })
 
+test.describe('TODO/core-200 — a margin below 1 is said on the Strength check card', () => {
+  test('the 60 × 12 × 6 bar says it would break at 10 kg, and says nothing at 2 kg', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await openBarStrength(page)
+    const load = page.getByTestId('analysis-panel-strength-load')
+    const line = page.getByTestId('analysis-panel-warning')
+    await load.fill('2')
+    await page.keyboard.press('Enter')
+    await expect(number(page, 'Load')).toHaveText('19.6 N')
+    await expect(line).toHaveCount(0)
+
+    await load.fill('10')
+    await page.keyboard.press('Enter')
+    await expect(number(page, 'Load')).toHaveText('98.1 N')
+    await expect(line).toHaveText(
+      /^At this load the part would break, printed as placed \(PLA margin 0\.\d+ and PETG margin 0\.\d+, below 1\)\. Lower the load or make the part bigger\.$/,
+    )
+    await expect(line).toHaveAttribute('role', 'alert')
+    await line.scrollIntoViewIfNeeded()
+    await expectInPanelView(line, 'the whole line')
+    // Wrapped, not cut off: nothing of it runs past its own box.
+    expect(await line.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-strength-below-one.png`) })
+  })
+})
+
 test.describe('TODO/ui-232 — a new answer comes into view in the Analyse panel', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')

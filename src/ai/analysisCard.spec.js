@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { analysisCardOf, belowOne, clearLine, hullPanelCardOf, lightenPanelCardOf, marginLine, tippingCardOf, wingCardOf } from './analysisCard.js'
+import { analysisCardOf, belowOne, clearLine, layerBreakLine, roundedMargin, strengthBreakLine, hullPanelCardOf, lightenPanelCardOf, marginLine, tippingCardOf, wingCardOf } from './analysisCard.js'
 import { PRESSURE_WARNING } from './tools/strength.js'
 
 const stress = {
@@ -414,5 +414,85 @@ describe('the peak away from where it is held and loaded (TODO/core-186)', () =>
   it('says one figure once: the same to three figures, or nothing to compare', () => {
     for (const clear of [14.96, 14.959, 15.2, undefined, null, 0, -1, Number.NaN, Infinity]) expect(clearLine(14.96, clear, true)).toBeNull()
     for (const peak of [undefined, Number.NaN, Infinity]) expect(clearLine(peak, 13.8, true)).toBeNull()
+  })
+})
+
+describe('the Strength check and Stress analysis margin below 1 (TODO/core-200)', () => {
+  /** @param {number} value */
+  const margin = (value) => ({ value, min: value * 0.8, max: value * 1.2 })
+  /** @param {string} name @param {number} placed @param {number} turned @param {string} [governedBy] */
+  const material = (name, placed, turned, governedBy) => ({
+    id: name.toLowerCase(),
+    name,
+    orientations: [
+      { orientation: 'as placed', margin: margin(placed), ...(governedBy ? { governedBy } : {}) },
+      { orientation: 'turned', margin: margin(turned), ...(governedBy ? { governedBy } : {}) },
+    ],
+  })
+  const line = (/** @type {any[]} */ materials, loadCase = 'cantilever', recommended = 'as placed') => strengthBreakLine({ loadCase, materials, recommended })
+
+  it('names every material below 1 in the recommended orientation', () => {
+    expect(line([material('PLA', 0.93, 0.5), material('PETG', 0.5, 0.3)])).toBe(
+      'At this load the part would break, printed as placed (PLA margin 0.93 and PETG margin 0.5, below 1). Lower the load or make the part bigger.',
+    )
+    expect(line([material('PLA', 0.3, 0.93)], 'cantilever', 'turned')).toBe(
+      'At this load the part would break, printed turned (PLA margin 0.93, below 1). Lower the load or make the part bigger.',
+    )
+  })
+
+  it('says which other material or orientation reaches 1, with its range and no approval', () => {
+    expect(line([material('PLA', 0.93, 0.5), material('PETG', 1.1, 0.6)])).toBe(
+      'At this load the part would break, printed as placed (PLA margin 0.93, below 1). Lower the load; PETG printed as placed has a margin of 1.1 (0.88 to 1.32), which goes below 1 at its low end and is not a pass.',
+    )
+    expect(line([material('PLA', 0.9, 1.2)])).toBe(
+      'At this load the part would break, printed as placed (PLA margin 0.9, below 1). Lower the load; PLA printed turned has a margin of 1.2 (0.96 to 1.44), which goes below 1 at its low end and is not a pass.',
+    )
+  })
+
+  it('a range wholly at 1 or above is still not a pass', () => {
+    expect(line([material('PLA', 0.9, 0.5), material('PETG', 2, 0.6)])).toContain('PETG printed as placed has a margin of 2 (1.6 to 2.4), which is not a pass.')
+  })
+
+  it('says nothing at 1 and above, or with no judged margin', () => {
+    expect(line([material('PLA', 1, 0.5), material('PETG', 2, 0.5)])).toBeNull()
+    expect(line([material('PLA', Number.NaN, 0.5)])).toBeNull()
+    expect(line([])).toBeNull()
+    expect(strengthBreakLine({ loadCase: 'pressure', materials: undefined, recommended: undefined })).toBeNull()
+  })
+
+  it('a margin just below 1 is never written as 1, and an alternative just at 1 stays one', () => {
+    expect(line([material('PLA', 0.9996, 0.5)])).toContain('PLA margin 0.999, below 1')
+    expect(line([material('PLA', 0.999999, 0.5), material('PETG', 1.0004, 0.5)])).toContain('PETG printed as placed has a margin of 1 (')
+  })
+
+  it('a snap fit is bent less, never made bigger; a column that buckles says so', () => {
+    expect(line([material('PLA', 0.5, 0.2)], 'snap_fit')).toBe(
+      'At this deflection the part would break, printed as placed (PLA margin 0.5, below 1). Bend it less, or make the arm longer or thinner.',
+    )
+    expect(line([material('PLA', 0.5, 0.2, 'buckling')], 'column')).toContain('the part would buckle, printed as placed')
+  })
+
+  it('the stress analysis line is about the layers it was analysed with', () => {
+    expect(layerBreakLine({ material: 'PLA', margin: 0.62, loads: 1, placed: true })).toBe(
+      'At this load the part would break across its layers, printed as placed (PLA margin 0.62, below 1). Lower the load or make the part bigger.',
+    )
+    expect(layerBreakLine({ material: 'PETG', margin: 0.9999, loads: 2, placed: false })).toBe(
+      'At these loads the part would break across its layers, printed in the direction given (PETG margin 0.999, below 1). Lower the loads or make the part bigger.',
+    )
+    for (const margin of [1, 3, null, undefined, Number.NaN, Infinity]) expect(layerBreakLine({ material: 'PLA', margin, loads: 1, placed: true })).toBeNull()
+  })
+
+  it('rounding for a result never carries a margin below 1 up to 1, and the card does not show it as 1', () => {
+    expect(roundedMargin(0.9999999)).toBe(0.99999)
+    expect(roundedMargin(1)).toBe(1)
+    expect(roundedMargin(0.5123456)).toBe(0.51235)
+    const card = analysisCardOf({
+      peak: { stressMPa: 10 },
+      orientation: { recommended: 'as placed' },
+      materials: [{ name: 'PLA', orientations: [{ orientation: 'as placed', margin: { value: 0.99999, min: 0.9996, max: 1.2 } }] }],
+      warning: 'the line',
+    })
+    expect(card?.margins).toEqual([{ material: 'PLA', value: '0.999 (0.999 to 1.2)' }])
+    expect(card?.warning).toBe('the line')
   })
 })

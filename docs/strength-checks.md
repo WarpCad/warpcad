@@ -52,6 +52,34 @@ load would break it; 1 means it breaks at this load. No safety factor is applied
 part safe: it gives you the numbers and you decide. The reply also gives a margin for a load left on for
 months, which is much lower, because plastic creeps (PLA most of all).
 
+### When a margin is below 1
+
+A margin below 1 means the part would break at this load, and the card says so in a line of its own, outlined
+in red. The same line is in the Assistant's answer and in what an agent gets from `check_strength` and
+`analyse_stress`.
+
+**Example.** Select the 60 × 12 × 6 mm bar, tap **Strength check** (see
+[Strength check without the Assistant](#strength-check-without-the-assistant)), tap **−X**, type `10` in
+**Load** with **kg** chosen, and tap **Check**. The margins are 0.64 in PLA and 0.575 in PETG, and the card reads:
+
+> At this load the part would break, printed as placed (PLA margin 0.64 and PETG margin 0.575, below 1). Lower
+> the load or make the part bigger.
+
+At 6 kg only PETG is below 1, so the line names PETG alone and, in place of *make the part bigger*, gives the
+other figure:
+
+> At this load the part would break, printed as placed (PETG margin 0.959, below 1). Lower the load; PLA
+> printed as placed has a margin of 1.07 (0.979 to 1.1), which goes below 1 at its low end and is not a pass.
+
+The line judges the best figure of each margin, in the print orientation the card names. No line does not mean
+the part is safe: a margin of 1.07 has no safety factor in it, its range can go below 1, and a load left on for
+months breaks a part sooner. A snap-fit clip is told to bend less, or to have a longer or thinner arm.
+
+A **Stress analysis** has one margin, across the print layers, so its line says *would break across its
+layers* and it speaks only for them. Its card can show a peak stress far over the plastic's strength with no
+line, when that stress runs along the layers: compare the peak with the hand formula's margins. The peak it
+uses also grows with finer cells at a sharp inside corner or where the part is held.
+
 You can give a load in kilograms, pounds or newtons. Say where the part is held and where the load acts. If you
 leave either out, the Assistant asks rather than guessing.
 

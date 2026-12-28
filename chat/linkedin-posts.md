@@ -10117,3 +10117,23 @@ Built with Claude Code.
 0.5 mm lip cut off, pocket filled by a 3 mm rim -> TODO/done/core-205-rim-fills-a-small-step.md and docs/decisions/geometry-kernel.md
 refused with the step depth -> src/core/kernel/fillet.spec.js and e2e/fillet-chamfer-operation.e2e.js in this commit
 **To Add:** nothing
+
+## [2026-12-28T16:15:09Z] — Strength and stress cards say when a part would break (core-200)
+
+**Post:** In WarpCad, a margin below 1 means a printed part would break under the load you gave it. Strength check and Stress analysis listed it beside the other figures, with only "No safety factor, and not a pass."
+
+The card now says it in a line of its own, naming each plastic it is true of, and the same line is in the tool's answer to an AI agent. It is judged on the unrounded figure, so 0.9999 is never shown as 1. A margin of 1 or more still gets no approval.
+
+Stress analysis has one margin, across the print layers, so its line speaks only for the layers.
+
+Built with Claude Code.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+a margin below 1 was listed like any other -> TODO/done/core-200 task text
+line on the card and in the tools' answers -> diff of src/ai/tools/strength.js and stress.js; e2e/analysis-panel.e2e.js, 9 of 9 projects this session
+unrounded judgement, never shown as 1 -> src/ai/tools/strength.spec.js and stress.spec.js in this commit
+Stress analysis margin is across layers only -> layerCheck in src/core/analysis/fem/solveStatic.js
+**To Add:** a screenshot of the card with the line

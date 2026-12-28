@@ -16,6 +16,7 @@ closed task's file, a decision record, a spec). No task file, no roadmap row, no
 
 | Date | Seen by | What | Detail |
 |---|---|---|---|
+| 2026-12-28 | `core-200` | The **Wing loads** card lists a spar margin below 1 like any other, with no line saying the spar would break (only the g it fails at). From the code, not driven | [`done/core-200`](done/core-200-strength-and-stress-show-a-margin-below-one-with-no-line.md); `wingCardOf` in `src/ai/analysisCard.js` |
 | 2026-12-28 | `testing-059` | The 2026-12-18 `SelectInput` change (`c6f2281c`) also removed the form, label and phone-stacking rules of **Live MCP access…** (`ConnectClaudeCode.vue`): the duration label is body-sized and the copy buttons no longer stack full width on a phone. Local and native builds only | [`done/testing-059`](done/testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) |
 | 2026-12-28 | `testing-059` | `npm run docs:screenshots:dev` fails on five dev-only stills, both themes (`ai-chat-panel`, `ai-chat-overlay-phone` and `-tablet`, `ai-live-bridge`, `ai-connect-starter`), last recorded 2026-12-17: the toolbar, the Section button, the setup command and the card above have changed. No landing run compares them | [`done/testing-059`](done/testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) |
 | 2026-12-28 | `testing-059` | Three Firefox snapshots stayed green for days on a restyled dropdown, a moved tick box and new Help pages: the specs' tolerance let each through | `TROUBLESHOOTING.md`, 2026-12-28 |

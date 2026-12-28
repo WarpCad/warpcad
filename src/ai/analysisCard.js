@@ -64,7 +64,71 @@ const finite = (value) => typeof value === 'number' && Number.isFinite(value)
 export const belowOne = (margin) => finite(margin) && margin < 1
 
 /** @param {number} margin @returns {string} Three significant figures, never rounding a margin below 1 up to "1". */
-const marginText = (margin) => (margin < 1 && three(margin) === '1' ? '0.999' : three(margin))
+export const marginText = (margin) => (margin < 1 && three(margin) === '1' ? '0.999' : three(margin))
+
+/**
+ * A margin as a tool's result carries it (five significant figures), never rounded from below 1 up to 1,
+ * so a reader of the result and the line beside it agree.
+ *
+ * @param {number} margin
+ * @returns {number}
+ */
+export const roundedMargin = (margin) => (margin < 1 ? Math.min(Number(margin.toPrecision(5)), 0.99999) : Number(margin.toPrecision(5)))
+
+/** @param {string[]} names @returns {string} "a", "a and b" or "a, b and c". */
+const listed = (names) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
+
+/**
+ * The line a `check_strength` result carries when a margin is below 1 (`TODO/core-200`), for the part as it
+ * is: each material it is true of, in the recommended print orientation, and what to do. Where another
+ * material or orientation on the same result is not below 1 it is named, with its range, in place of making
+ * the part bigger. That is a comparison of two figures, so the line says it is not a pass, and says so when
+ * the range's low end is below 1.
+ *
+ * @param {object} result The check's own, before rounding.
+ * @param {string} result.loadCase
+ * @param {any[] | undefined} result.materials Per material, `orientations` with a `margin`; none for pressure.
+ * @param {string | undefined} result.recommended The orientation the card shows.
+ * @returns {string | null} `null` when no margin in that orientation is below 1.
+ */
+export function strengthBreakLine({ loadCase, materials, recommended }) {
+  const rows = (materials ?? []).flatMap((material) =>
+    (material.orientations ?? []).map((/** @type {any} */ row) => ({ ...row, name: material.name })),
+  )
+  const below = rows.filter((row) => row.orientation === recommended && belowOne(row.margin?.value))
+  if (below.length === 0) return null
+  // The recommended orientation first, then the higher margin.
+  const other = rows
+    .filter((row) => finite(row.margin?.value) && row.margin.value >= 1)
+    .sort((a, b) => Number(b.orientation === recommended) - Number(a.orientation === recommended) || b.margin.value - a.margin.value)[0]
+  const snap = loadCase === 'snap_fit'
+  const verb = below.every((row) => row.governedBy === 'buckling') ? 'buckle' : 'break'
+  const names = listed(below.map((row) => `${row.name} margin ${marginText(row.margin.value)}`))
+  const found = `At this ${snap ? 'deflection' : 'load'} the part would ${verb}, printed ${recommended} (${names}, below 1).`
+  const less = snap ? 'Bend it less' : 'Lower the load'
+  if (other === undefined) return `${found} ${less}${snap ? ', or make the arm longer or thinner' : ' or make the part bigger'}.`
+  const range = `${marginText(other.margin.min)} to ${marginText(other.margin.max)}`
+  const low = belowOne(other.margin.min) ? 'goes below 1 at its low end and is not a pass' : 'is not a pass'
+  return `${found} ${less}; ${other.name} printed ${other.orientation} has a margin of ${three(other.margin.value)} (${range}), which ${low}.`
+}
+
+/**
+ * The same for an `analyse_stress` result (`TODO/core-200`), whose only margin is across the print layers,
+ * in the one material and orientation it was analysed with.
+ *
+ * @param {object} analysis
+ * @param {string} analysis.material Its name.
+ * @param {number | null | undefined} analysis.margin Across the layers, before rounding.
+ * @param {number} analysis.loads How many loads it was given.
+ * @param {boolean} analysis.placed Printed as the part sits, not turned by a `buildDirection`.
+ * @returns {string | null} `null` when the margin is not below 1.
+ */
+export function layerBreakLine({ material, margin, loads, placed }) {
+  if (!belowOne(margin)) return null
+  const [these, lower] = loads > 1 ? ['these loads', 'loads'] : ['this load', 'load']
+  const printed = placed ? 'as placed' : 'in the direction given'
+  return `At ${these} the part would break across its layers, printed ${printed} (${material} margin ${marginText(/** @type {number} */ (margin))}, below 1). Lower the ${lower} or make the part bigger.`
+}
 
 /**
  * The line said beside a lightened part's margin when it is below 1 (`TODO/core-184`). `lighten_part`
@@ -119,8 +183,8 @@ function marginsOf(result) {
     const row = (material?.orientations ?? []).find((/** @type {any} */ entry) => entry?.orientation === recommended) ?? material?.orientations?.[0]
     const margin = row?.margin
     if (!finite(margin?.value)) continue
-    const range = finite(margin.min) && finite(margin.max) ? ` (${three(margin.min)} to ${three(margin.max)})` : ''
-    margins.push({ material: String(material.name ?? material.id ?? ''), value: `${three(margin.value)}${range}` })
+    const range = finite(margin.min) && finite(margin.max) ? ` (${marginText(margin.min)} to ${marginText(margin.max)})` : ''
+    margins.push({ material: String(material.name ?? material.id ?? ''), value: `${marginText(margin.value)}${range}` })
   }
   return margins
 }
@@ -255,7 +319,7 @@ export function lightenPanelCardOf(result, margin) {
     bodyId: typeof result.original?.id === 'string' ? result.original.id : '',
     numbers,
     where: typeof result.stress.where === 'string' ? result.stress.where : '',
-    margins: margin === null ? [] : [{ material: String(result.material?.name ?? ''), value: `${marginText(margin.value)} (${three(margin.min)} to ${three(margin.max)})` }],
+    margins: margin === null ? [] : [{ material: String(result.material?.name ?? ''), value: `${marginText(margin.value)} (${marginText(margin.min)} to ${marginText(margin.max)})` }],
     orientation: 'and pulled across the layers, its weakest way',
     warning: typeof result.warning === 'string' ? result.warning : '',
     loadTest: typeof result.loadTest === 'string' ? result.loadTest : '',

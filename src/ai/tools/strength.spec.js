@@ -463,3 +463,42 @@ describe('check_strength — trust and wording', () => {
     expect(quoted).toContain(PRESSURE_WARNING)
   })
 })
+
+describe('check_strength — a margin below 1 (TODO/core-200)', () => {
+  /** @param {number} kg */
+  const check = (kg, extra = {}) => {
+    const { document, id } = bar()
+    return call(document, 'check_strength', { ids: [id], ...CANTILEVER, load: { value: kg, unit: 'kg' }, ...extra })
+  }
+  /** @param {any} result @param {string} id */
+  const placedMargin = (result, id) => orientationOf(materialOf(result, id), result.orientation.recommended).margin.value
+
+  it('carries the line in `warning`, naming each material; 1 and above carry none', () => {
+    const heavy = check(10)
+    expect(placedMargin(heavy, 'pla')).toBeLessThan(1)
+    expect(heavy.warning).toMatch(/^At this load the part would break, printed as placed \(PLA margin 0\.\d+ and PETG margin 0\.\d+, below 1\)\. Lower the load or make the part bigger\.$/)
+    // The summary does not say it again: the Assistant shows the summary above the card that shows the line.
+    expect(heavy.summary).not.toMatch(/would break/)
+    const light = check(2)
+    expect(light).not.toHaveProperty('warning')
+  })
+
+  it('judges the unrounded margin: just below 1 is said and not shown as 1; just above is not said', () => {
+    const at2 = placedMargin(check(2), 'petg')
+    for (const target of [0.996, 0.9999999]) {
+      const result = check((2 * at2) / target)
+      expect(placedMargin(result, 'petg')).toBeLessThan(1)
+      expect(result.warning).toContain(`PETG margin ${target === 0.996 ? '0.996' : '0.999'}`)
+      expect(result.summary).not.toMatch(/PETG 1[ ,(]/)
+    }
+    const above = check((2 * at2) / 1.000001)
+    expect(above.warning).toBeUndefined()
+  })
+
+  it('a pressure part keeps the pressure warning and gets no margin line', () => {
+    const document = createDocument()
+    const id = create(document, { op: 'primitive.tube', positionMm: [0, 0, 0], params: { diameter: 26, innerDiameter: 20, height: 40 } })
+    const result = call(document, 'check_strength', { ids: [id], loadCase: 'pressure', loadAtMm: [0, 0, 20], axisDirection: [0, 0, 1], pressure: { value: 500, unit: 'bar' } })
+    expect(result.warning).toBe(PRESSURE_WARNING)
+  })
+})

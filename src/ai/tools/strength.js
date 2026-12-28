@@ -18,6 +18,7 @@
  */
 
 import { END_CONDITIONS, LOAD_CASES, checkLoadCase } from '../../core/analysis/loadCases.js'
+import { marginText, roundedMargin, strengthBreakLine } from '../analysisCard.js'
 import { resolveBodies, round3 } from './read.js'
 import { objectSchema, vectorSchema } from './schema.js'
 
@@ -75,6 +76,8 @@ function rounded(value, key = '') {
       // A material figure's long source citation stays with list_print_materials.
       if (name === 'source' && key !== 'formula' && key !== 'stressConcentration') continue
       out[name] = rounded(entry, name)
+      // Never up to 1 from below (`TODO/core-200`).
+      if (name === 'margin' && typeof entry?.value === 'number') out[name].value = roundedMargin(entry.value)
     }
     return out
   }
@@ -112,7 +115,7 @@ function summaryOf(result) {
   const amount = result.peak.strain !== undefined ? `strain ${text(result.peak.strain * 100)} %` : `stress ${text(result.peak.stressMPa)} MPa`
   if (result.materials === undefined) return `Peak ${amount}, ${result.peak.where}. Not a pass: see the warning.`
   const margins = result.materials
-    .map((/** @type {any} */ row) => `${row.name} ${text(row.orientations.find((/** @type {any} */ entry) => entry.orientation === result.orientation.recommended).margin.value)}`)
+    .map((/** @type {any} */ row) => `${row.name} ${marginText(row.orientations.find((/** @type {any} */ entry) => entry.orientation === result.orientation.recommended).margin.value)}`)
     .join(', ')
   return `Peak ${amount}, ${result.peak.where}. Margin ${margins} (${result.orientation.recommended}), no safety factor.`
 }
@@ -237,6 +240,9 @@ export function createStrengthTool() {
         summary: summaryOf(result),
         safetyFactorApplied: false,
       }
+      // A pressure result has no margin, so the two warnings never meet.
+      const breaks = strengthBreakLine({ loadCase: input.loadCase, materials: /** @type {any} */ (result).materials, recommended: /** @type {any} */ (result).orientation?.recommended })
+      if (breaks !== null) out.warning = breaks
       if (input.loadCase === 'pressure') out.warning = PRESSURE_WARNING
       if (input.holdsPerson === true || input.overhead === true) out.loadTest = LOAD_TEST_LINE
       return out
