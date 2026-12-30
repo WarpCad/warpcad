@@ -3,6 +3,22 @@
 What each release lets you do, newest first. The web app [updates itself](help.md#updating-warpcad). Every change, fixes included, is in the
 [full changelog](https://github.com/WarpCad/warpcad/blob/main/CHANGELOG.md).
 
+## 1.38.0 (30 December 2026)
+
+- Capture_view draws analyse_hull's waterline
+- Lighten_part and Analyse -> Lighten land editable pockets
+- Hold the topology optimiser to straight-through cuts
+- Lighten cuts a bracket along two axes
+- Trace a cut layout into a sketch of pockets
+- Add Lighten to the Analyse section
+- Add Wing loads to the Analyse section
+- Ask which way a lightened part prints
+- Compress exported 3MF files
+- Export a 3MF that keeps each part's colour
+- Add Use the mesh now to end Lighten's pocket search
+
+Also 85 fixes.
+
 ## 1.37.0 (24 December 2026)
 
 - Analyse_tipping, the angle a standing part tips over at
