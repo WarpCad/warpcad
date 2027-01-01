@@ -272,6 +272,7 @@ without it the Help pages show broken GIFs.
 git clone https://github.com/WarpCad/warpcad.git
 cd warpcad
 npm install
+npm run mcp:install   # MCP server dependencies, needed to build (npm install also runs this)
 npm start
 ```
 

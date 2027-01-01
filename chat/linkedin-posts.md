@@ -10306,3 +10306,21 @@ same answer as the solid bar -> analysisPanel.spec.js (core-214) and the plain b
 records loaded or kept faces -> src/ai/tools/lighten.js
 limits -> docs/strength-checks.md in this commit
 **To Add:** nothing
+
+## 2027-01-01T15:43:27-06:00 — npm install now also installs the MCP server's dependencies
+
+**Post:** WarpCad's MCP server is a separate package with its own dependencies. A build failed while loading vite.config.js, because that package had never been installed.
+
+The root prepare script now runs the MCP install as part of npm install, and the README quick start names the step. The cost: if the MCP install fails, the root npm install fails too.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:**
+build failed loading vite.config.js, package not found -> pasted build error from the user, this session
+prepare runs the MCP install -> package.json diff in this commit
+quick start names the step -> README.md diff in this commit
+failed MCP install fails root npm install -> package.json diff (prepare chains with &&)
+**To Add:** nothing

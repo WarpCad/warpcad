@@ -7121,3 +7121,14 @@ refusal after -> scripted drives in Chromium, Firefox and WebKit this session
 only when both ends have one -> endPointsOf in src/core/analysis/sidePoint.js
 solid faces = loaded or kept -> src/ai/tools/lighten.js saves middles for loads and keep only
 **To Add:** nothing
+
+## 2027-01-01T15:43:27-06:00 — npm install now also installs the MCP server's dependencies
+
+**Post:** npm install now also installs the MCP server's own dependencies, so a fresh WarpCad checkout can run npm run build without an extra step. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+npm run build failed on a missing @modelcontextprotocol/server -> pasted build error from the user, this session
+root prepare script now runs the MCP install -> package.json diff in this commit
+**To Add:** nothing
